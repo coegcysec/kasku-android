@@ -413,7 +413,10 @@
         existing.sub = [...new Set([...existing.sub, ...sub])];
         category.sub = existing.sub;
       } else {
-        categories.push({ name, icon: 'fa-tag', color: 'bg-slate-500', sub });
+        const lainnyaIndex = categories.findIndex(item => item.name === 'Lainnya');
+        const entry = { name, icon: 'fa-tag', color: 'bg-slate-500', sub };
+        if (lainnyaIndex >= 0) categories.splice(lainnyaIndex, 0, entry);
+        else categories.push(entry);
       }
     }
   }
@@ -581,7 +584,7 @@
   function renderCustomCategories() {
     const list = document.getElementById('customCategoryList');
     list.replaceChildren();
-    const userCategories = customCategories.filter(category => category.isCustom !== false);
+    const userCategories = customCategories.filter(category => category.isCustom === true);
     if (!userCategories.length) {
       const empty = document.createElement('p');
       empty.className = 'text-sm text-slate-500';
@@ -643,19 +646,28 @@
       ? addedSubcategories
       : [...new Set([...existing.sub, ...addedSubcategories])];
     const category = { name: newName || existing.name, type, sub, isCustom: Boolean(newName) };
-    const nextCategories = [
-      ...customCategories.filter(item =>
-        item.type !== type || item.name.toLowerCase() !== category.name.toLowerCase()
-      ),
-      category
-    ];
+    const isBuiltIn = !newName && existing;
+    // Kategori bawaan tidak dimasukkan ke customCategories, sehingga tidak
+    // muncul dalam daftar kategori custom dan tidak dapat dihapus lewat sana.
+    const nextCategories = isBuiltIn
+      ? customCategories
+      : [
+          ...customCategories.filter(item =>
+            item.type !== type || item.name.toLowerCase() !== category.name.toLowerCase()
+          ),
+          category
+        ];
     try {
       await window.KasKuStore.setSetting(CUSTOM_CATEGORIES_KEY, nextCategories);
       customCategories = nextCategories;
       if (existing) {
         existing.sub = sub;
-      } else {
-        categories.push({ name: category.name, icon: 'fa-tag', color: 'bg-slate-500', sub });
+      } else if (!isBuiltIn) {
+        const targetCategories = transactionCategories[type];
+        const lainnyaIndex = targetCategories.findIndex(item => item.name === 'Lainnya');
+        const entry = { name: category.name, icon: 'fa-tag', color: 'bg-slate-500', sub };
+        if (lainnyaIndex >= 0) targetCategories.splice(lainnyaIndex, 0, entry);
+        else targetCategories.push(entry);
       }
       document.getElementById('customCategoryName').value = '';
       document.getElementById('customSubcategories').value = '';
@@ -1166,7 +1178,9 @@
   }
 
   function renderCategoryGrid(type, selected) {
-    const categories = transactionCategories[type] || transactionCategories.expense;
+    const categories = [...(transactionCategories[type] || transactionCategories.expense)];
+    // "Lainnya" selalu posisi akhir, walaupun kategori custom ditambahkan di tengah.
+    categories.sort((a, b) => (a.name === 'Lainnya' ? 1 : 0) - (b.name === 'Lainnya' ? 1 : 0));
     const selectedCategory = categories.some(item => item.name === selected) ? selected : categories[0].name;
     document.getElementById('categoryGrid').innerHTML = categories.map(category => `
       <button type="button" class="cat-btn${category.name === selectedCategory ? ' selected' : ''}"
@@ -2736,6 +2750,10 @@
       clearTimeout(moneyKeypadState.holdTimer);
       moneyKeypadState.holdTimer = null;
     }
+    // Lepas fokus agar tombol Back yang menutup keypad tidak membuat input
+    // tetap difokus; tanpa ini tap berikutnya pada input yang sama tidak
+    // memicu focusin dan keypad tidak muncul kembali.
+    moneyKeypadState.input?.blur();
     root.hidden = true;
     moneyKeypadState.input = null;
     moneyKeypadState.longFired = false;
