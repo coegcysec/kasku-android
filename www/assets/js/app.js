@@ -1309,7 +1309,9 @@
     if (event.touches.length !== 1 || !pagerScreens.includes(currentScreen) || isAppLocked()) return;
     const target = event.target instanceof Element ? event.target : null;
     if (!target || !target.closest('.screen.active') ||
-      target.closest('input, textarea, select, option, a, button, [contenteditable="true"], .carousel, .home-account-tabs, .modal-overlay.show, #mainFab, .bottom-nav, [data-swipe-ignore]')) {
+      const swipeIgnore = target.closest('input, textarea, select, option, a, button, [contenteditable="true"], .carousel, .home-account-tabs, .modal-overlay.show, #mainFab, .bottom-nav, [data-swipe-ignore]');
+      // home-account-row tombol tetap boleh memulai swipe pager (kartu saldo akun).
+      if (!target || !target.closest('.screen.active') || (swipeIgnore && !target.closest('.home-account-row'))) {
       return;
     }
     const index = pagerScreens.indexOf(currentScreen);
