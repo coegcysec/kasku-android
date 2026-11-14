@@ -682,7 +682,7 @@ input[type="date"] {
   background: #0f172a !important; border-color: #2dd4bf !important;
   box-shadow: 0 0 0 4px rgba(45,212,191,0.22);
 }
-.phone-frame.dark-mode .cat-btn { color: #94a3b8; }
+.phone-frame.dark-mode .cat-btn { color: #94a3b8; background: #1e293b; border: 2px solid #334155; }
 .phone-frame.dark-mode .cat-btn.selected { background: #134e4a; color: #5eead4; border-color: #0d9488; }
 .phone-frame.dark-mode .date-chip { background: #1e293b; color: #94a3b8; }
 .phone-frame.dark-mode .date-chip.active { background: #134e4a; color: #5eead4; border-color: #0d9488; }
