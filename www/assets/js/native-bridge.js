@@ -531,9 +531,17 @@
         ? sampleTx.filter(item => item.transferGroupId === transaction.transferGroupId && !item.transferFee)
         : [transaction];
       linkedTransactions.forEach(item => adjustBalance(item, -1));
-      const linkedIds = new Set(linkedTransactions.map(item => item.id));
+      // Hapus juga catatan biaya admin (transferFee) yang terikat ke grup transfer ini,
+      // agar tidak tersisa catatan pengeluaran aneh setelah transfer dihapus.
+      const allLinkedIds = new Set(
+        transaction.transferGroupId
+          ? sampleTx
+              .filter(item => item.transferGroupId === transaction.transferGroupId)
+              .map(item => item.id)
+          : [transaction.id]
+      );
       for (let index = sampleTx.length - 1; index >= 0; index -= 1) {
-        if (linkedIds.has(sampleTx[index].id)) sampleTx.splice(index, 1);
+        if (allLinkedIds.has(sampleTx[index].id)) sampleTx.splice(index, 1);
       }
     }
     if (!await persistAndRender()) return;
