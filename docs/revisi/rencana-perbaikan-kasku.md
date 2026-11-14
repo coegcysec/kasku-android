@@ -52,17 +52,18 @@ Satu paket karena semuanya soal swipe, dikerjakan dalam satu sesi.
 
 ### Beranda
 
-- [ ] **P4.1** Donut persen berwarna per tingkat: hijau/teal di awal, kuning, oranye, lalu makin merah mendekati 100%. Tentukan ambang (mis. 0-50, 50-75, 75-90, 90-100) dan ambil warna dari token tema.
-- [ ] **P4.2** Jika pengeluaran melebihi pemasukan, donut penuh berwarna merah dan teks menampilkan persen lebihnya (mis. "+23% melebihi pemasukan"). Tangani pemasukan 0 agar tidak error (pembagian nol).
+- [x] **P4.1** Donut persen berwarna per tingkat: hijau/teal di awal, kuning, oranye, lalu makin merah mendekati 100%. Tentukan ambang (mis. 0-50, 50-75, 75-90, 90-100) dan ambil warna dari token tema. — **Selesai** (`6f5bdcc`): ring-progress warna bertingkat 0-50 hijau, 50-75 kuning, 75-90 oranye, 90-100 merah.
+- [x] **P4.2** Jika pengeluaran melebihi pemasukan, donut penuh berwarna merah dan teks menampilkan persen lebihnya (mis. "+23% melebihi pemasukan"). Tangani pemasukan 0 agar tidak error (pembagian nol). — **Selesai** (`6f5bdcc`): pemasukan 0 → donut merah 100% + teks "Pengeluaran tanpa pemasukan".
 
 ### Laporan
 
-- [ ] **P4.3** Hapus card Pemasukan, Pengeluaran, Arus, dan Periode.
-- [ ] **P4.4** Di bawah donut, ganti dengan riwayat transaksi sesuai tab aktif, dengan drill-down 3 tingkat:
-  - [ ] Tingkat 1: daftar kategori (sesuai tab)
-  - [ ] Tingkat 2: tap kategori, tampil sub kategorinya
-  - [ ] Tingkat 3: tap sub kategori, tampil seluruh transaksinya
-  - [ ] Back/breadcrumb untuk naik satu tingkat, total tiap tingkat konsisten dengan donut
+- [x] **P4.3** Hapus card Pemasukan, Pengeluaran, Arus, dan Periode. — **Selesai** (`f326d11`): card Pemasukan, Pengeluaran, dan Arus Kas Periode dihapus dari laporan.
+- [x] **P4.4** Di bawah donut, ganti dengan riwayat transaksi sesuai tab aktif, dengan drill-down 3 tingkat:
+  - [x] Tingkat 1: daftar kategori (sesuai tab)
+  - [x] Tingkat 2: tap kategori, tampil sub kategorinya
+  - [x] Tingkat 3: tap sub kategori, tampil seluruh transaksinya
+  - [x] Back/breadcrumb untuk naik satu tingkat, total tiap tingkat konsisten dengan donut
+  - **Selesai** (`f326d11`): container + JS `repDrillDown`/`repDrillUp`/`renderRepDrilldown`, tab Kategori/Akun/Merchant jadi level 1.
 
 **Selesai bila:** warna donut berubah sesuai persen, kelebihan tampil, dan drill-down Laporan bisa dilalui sampai transaksi.
 
