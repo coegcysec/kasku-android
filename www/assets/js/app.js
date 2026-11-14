@@ -1749,6 +1749,7 @@
     if (!input.matches('.amount-input, #transferAmount, #customAdminFee, #budgetAmountInput, #editAccountCurrentBalance, #accountBalanceInput, #paydayInput, .import-amount-input')) return;
     event.preventDefault();
     input.blur();
+    closeMoneyKeypad();
   });
   document.addEventListener('blur', event => {
     const input = event.target;
