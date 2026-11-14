@@ -40,9 +40,9 @@ Memperbaiki alur input harian.
 
 Satu paket karena semuanya soal swipe, dikerjakan dalam satu sesi.
 
-- [ ] **P3.1** Setelah berpindah tab lewat swipe, masih terasa patah. Cek render ulang berat saat tab aktif berubah, animasi snap, dan pekerjaan berat di JS thread. Gunakan animasi di UI thread dan render ulang halaman hanya jika perlu.
-- [ ] **P3.2** Swipe kurang responsif di area tertentu (mis. card saldo akun): kadang berhasil, kadang tidak. Biasanya konflik gesture antara scroll horizontal card dan pager. Atur prioritas gesture, ambang jarak/kecepatan, dan batas tepi.
-- [ ] **P3.3** Card di Beranda saat di-swipe terlihat seperti kotak di dalam kotak. Hilangkan lapisan background/shadow/border ganda dan samakan clipping dan radius saat card bergeser.
+- [x] **P3.1** Setelah berpindah tab lewat swipe, masih terasa patah. Cek render ulang berat saat tab aktif berubah, animasi snap, dan pekerjaan berat di JS thread. Gunakan animasi di UI thread dan render ulang halaman hanya jika perlu. — **Selesai** (`96f25a8`): `renderedScreens` mencegah re-render berat tiap pindah neighbor saat drag.
+- [x] **P3.2** Swipe kurang responsif di area tertentu (mis. card saldo akun): kadang berhasil, kadang tidak. Biasanya konflik gesture antara scroll horizontal card dan pager. Atur prioritas gesture, ambang jarak/kecepatan, dan batas tepi. — **Selesai** (`3bda148`): pager prioritas di `.home-account-row`, `data-swipe-ignore` pada `homeAccountTabs`.
+- [x] **P3.3** Card di Beranda saat di-swipe terlihat seperti kotak di dalam kotak. Hilangkan lapisan background/shadow/border ganda dan samakan clipping dan radius saat card bergeser. — **Selesai** (`5e408ca`): Card 2 Total Saldo hapus nested sub-card, radius/clipping konsisten.
 
 **Selesai bila:** swipe antar tab mulus tanpa patah, swipe di card saldo akun konsisten, dan tidak ada "kotak dalam kotak" saat card digeser.
 
