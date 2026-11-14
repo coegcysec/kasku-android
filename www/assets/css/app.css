@@ -1116,3 +1116,10 @@ textarea:-webkit-autofill {
 .phone-frame.keypad-open .modal-sheet {
   padding-bottom: calc(36px + var(--kasku-keypad-offset, 0px));
 }
+
+/* Indikator kolom nominal yang sedang aktif (P2.1): garis kursor terlihat. */
+input.kasku-nominal-aktif {
+  outline: 3px solid var(--kasku-primary, #0d9488);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 6px rgba(13, 148, 136, 0.18);
+}

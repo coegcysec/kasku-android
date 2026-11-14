@@ -2729,6 +2729,7 @@
       input.dispatchEvent(new Event('input', { bubbles: true }));
     }
     moneyKeypadState.input = input;
+    input.classList.add('kasku-nominal-aktif');
     root.hidden = false;
     document.getElementById('app')?.classList.add('keypad-open');
     moneyKeypadSyncOffset();
@@ -2754,6 +2755,7 @@
     // tetap difokus; tanpa ini tap berikutnya pada input yang sama tidak
     // memicu focusin dan keypad tidak muncul kembali.
     moneyKeypadState.input?.blur();
+    moneyKeypadState.input?.classList.remove('kasku-nominal-aktif');
     root.hidden = true;
     moneyKeypadState.input = null;
     moneyKeypadState.longFired = false;
