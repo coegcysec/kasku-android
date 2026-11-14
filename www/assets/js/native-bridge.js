@@ -352,6 +352,7 @@
   };
 
   function adjustBalance(transaction, direction) {
+    if (transaction.transferFee) return;
     if (transaction.type === 'transfer') {
       const from = accounts.find(account => account.name === transaction.fromAccount);
       if (from) from.balance -= direction * (transaction.amount + (transaction.fee || 0));
@@ -364,20 +365,43 @@
 
   window.adjustAccountBalance = adjustBalance;
 
+  function snapshotState() {
+    return {
+      tx: [...sampleTx],
+      accounts: accounts.map((account) => ({ ...account })),
+      budgets: [...budgets],
+    };
+  }
+
+  function restoreState(snap) {
+    sampleTx.splice(0, sampleTx.length, ...snap.tx);
+    accounts.splice(0, accounts.length, ...snap.accounts.map((account) => ({ ...account })));
+    budgets.splice(0, budgets.length, ...snap.budgets);
+  }
+
   async function persistAndRender() {
+    const snap = snapshotState();
+    let saveOk = false;
     try {
       await window.KasKuStore.saveState();
+      saveOk = true;
+    } catch (saveError) {
+      restoreState(snap);
+      logStorageError('KasKu: penyimpanan gagal', saveError);
+      await window.alert('Data gagal disimpan. Perubahan belum tersimpan.');
+      return false;
+    }
+    try {
       renderDashboard();
       renderTransactions();
       renderAccounts();
       renderBudgets();
       renderReports();
-      return true;
-    } catch (error) {
-      logStorageError('KasKu: data tidak dapat disimpan', error);
-      await window.alert('Data gagal disimpan. Perubahan belum tersimpan.');
-      return false;
+    } catch (renderError) {
+      // Simpan sudah berhasil; jangan tampilkan "data gagal disimpan" yang menyesatkan.
+      logStorageError('KasKu: render gagal setelah simpan', renderError);
     }
+    return true;
   }
 
   window.persistAndRender = persistAndRender;
@@ -449,7 +473,7 @@
       return;
     }
     const linkedTransactions = tx.transferGroupId
-      ? sampleTx.filter(item => item.transferGroupId === tx.transferGroupId)
+      ? sampleTx.filter(item => item.transferGroupId === tx.transferGroupId && !item.transferFee)
       : [tx];
     const isTransfer = tx.type === 'transfer' || Boolean(tx.transferGroupId);
     const accountName = isTransfer
@@ -504,7 +528,7 @@
     const transaction = sampleTx.find(item => item.id === editingId);
     if (transaction) {
       const linkedTransactions = transaction.transferGroupId
-        ? sampleTx.filter(item => item.transferGroupId === transaction.transferGroupId)
+        ? sampleTx.filter(item => item.transferGroupId === transaction.transferGroupId && !item.transferFee)
         : [transaction];
       linkedTransactions.forEach(item => adjustBalance(item, -1));
       const linkedIds = new Set(linkedTransactions.map(item => item.id));
@@ -881,6 +905,28 @@
     sampleTx.unshift(incomingTransaction, transaction);
     adjustBalance(transaction, 1);
     adjustBalance(incomingTransaction, 1);
+    if (fee > 0) {
+      const feeTransaction = {
+        id: nextTransactionId([transferId]),
+        transferGroupId: transferId,
+        transferFee: true,
+        type: 'expense',
+        amount: fee,
+        merchant: 'Biaya admin transfer',
+        category: 'Pengeluaran Keuangan Lainnya',
+        sub: 'Biaya admin',
+        account: fromAccount,
+        fromAccount,
+        toAccount: null,
+        fee: 0,
+        date,
+        time,
+        note: `Biaya admin transfer ${fromAccount} → ${toAccount}`
+      };
+      sampleTx.unshift(feeTransaction);
+      // Saldo pengirim sudah dikurangi biaya admin via adjustBalance transfer (amount + fee);
+      // catatan biaya admin ini hanya untuk laporan pengeluaran, tidak menambah beban saldo lagi.
+    }
     if (!await persistAndRender()) return;
     await rememberAccountUsage({ transferFrom: fromAccount, transferTo: toAccount });
     navigate('dashboard', false);
