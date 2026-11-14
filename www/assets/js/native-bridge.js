@@ -1041,6 +1041,31 @@
     }
   };
 
+  window.openResetBalanceConfirm = async function() {
+    const confirmed = await window.showAppConfirm(
+      'Hapus semua saldo dan transaksi akun? Akun, budget, dan kategori tetap disimpan.',
+      { title: 'Hapus saldo akun', confirmText: 'Hapus saldo' }
+    );
+    if (!confirmed) return;
+    await window.confirmResetAccountBalances();
+  };
+
+  window.confirmResetAccountBalances = async function() {
+    try {
+      // Reset semua saldo akun ke nol, akun itself tetap tersimpan.
+      accounts.forEach(account => { account.balance = 0; });
+      // Hapus semua transaksi, tapi jangan hapus akun.
+      sampleTx.splice(0, sampleTx.length);
+      if (await persistAndRender()) {
+        document.getElementById('clearDataModal')?.classList.remove('show');
+        await window.alert('Saldo dan transaksi akun telah direset.');
+      }
+    } catch (error) {
+      console.error('KasKu reset account balance failed', error);
+      alert('Gagal mereset saldo akun. Silakan coba lagi.');
+    }
+  };
+
   ready.then(async () => {
     await initializeApp();
     renderTransactions();
