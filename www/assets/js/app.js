@@ -1772,7 +1772,9 @@
   }, true);
 
   function formatTransactionAmount(tx) {
-    if (tx.type === 'transfer') return formatRp(-tx.amount - (tx.fee || 0));
+    // Transfer tampilkan -amount saja; biaya admin sudah tercatat sebagai
+    // transaksi pengeluaran terpisah (transferFee), jangan double-count di sini.
+    if (tx.type === 'transfer') return formatRp(-tx.amount);
     return `${tx.type === 'income' ? '+' : '-'}${formatRp(Math.abs(Number(tx.amount) || 0))}`;
   }
 
@@ -2385,7 +2387,7 @@
     rangeError.hidden = true;
     rangeError.classList.add('hidden');
     const rows = sampleTx.filter(tx =>
-      tx.type !== 'transfer' && !tx.transferGroupId && !isOpeningBalanceTx(tx) &&
+      tx.type !== 'transfer' && !(tx.type === 'income' && tx.transferGroupId) && !isOpeningBalanceTx(tx) &&
       tx.date >= startDate && tx.date <= endDate
     );
     const income = rows.filter(tx => tx.type === 'income').reduce((sum, tx) => sum + tx.amount, 0);
@@ -2513,7 +2515,7 @@
       const fromDate = prefix === startDate.slice(0, 7) ? startDate : monthStart;
       const toDate = prefix === endDate.slice(0, 7) ? endDate : monthEnd;
       const items = sampleTx.filter(tx =>
-        tx.type !== 'transfer' && !tx.transferGroupId && !isOpeningBalanceTx(tx) &&
+        tx.type !== 'transfer' && !(tx.type === 'income' && tx.transferGroupId) && !isOpeningBalanceTx(tx) &&
         tx.date >= fromDate && tx.date <= toDate
       );
       const monthExpenses = items.filter(tx => tx.type === 'expense');
@@ -2595,7 +2597,7 @@
     const title = document.getElementById('repDrillTitle');
     const totalEl = document.getElementById('repDrillTotal');
     if (!container) return;
-    const rows = sampleTx.filter(tx => tx.type !== 'transfer' && !tx.transferGroupId);
+    const rows = sampleTx.filter(tx => tx.type !== 'transfer' && !(tx.type === 'income' && tx.transferGroupId));
     const breadcrumbLabels = repDrillPath.map(p => p.name).filter(Boolean);
     breadcrumb.textContent = breadcrumbLabels.length ? breadcrumbLabels.join(' › ') : 'Laporan';
     let levelRows = [];
