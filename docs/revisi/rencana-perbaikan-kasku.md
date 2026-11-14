@@ -26,11 +26,11 @@ Dikerjakan pertama karena menyangkut kebenaran data dan kepercayaan user.
 
 Memperbaiki alur input harian.
 
-- [ ] **P2.1** Garis kursor berkedip pada semua kolom nominal saat aktif (seperti saat mengetik), agar user tahu kolom sedang aktif.
-- [ ] **P2.2** Kolom terakhir di form: tekan Enter/Done menutup keyboard (termasuk input sub kategori).
-- [ ] **P2.3** Dark mode: tombol di kategori/sub kategori menyatu dengan background, hanya teks yang terlihat. Beri warna latar/border dari token tema.
-- [ ] **P2.4** Transfer: pilihan akun dikelompokkan per jenis akun (Bank, E-Wallet, Tunai, dst.), sama seperti di pemasukan/pengeluaran. Pakai komponen pemilih akun yang sama.
-- [ ] **P2.5** Hapus Data Aplikasi: tambah satu tombol baru "Hapus saldo akun" yang me-reset saldo dan transaksi akun tanpa menghapus akun-akunnya. Beri konfirmasi dua langkah.
+- [x] **P2.1** Garis kursor berkedip pada semua kolom nominal saat aktif (seperti saat mengetik), agar user tahu kolom sedang aktif. — **Selesai** (`abc4d38`): class `kasku-nominal-aktif` + outline glow saat money keypad buka.
+- [x] **P2.2** Kolom terakhir di form: tekan Enter/Done menutup keyboard (termasuk input sub kategori). — **Selesai** (`0baf6fc`): handler Enter panggil `closeMoneyKeypad()`.
+- [x] **P2.3** Dark mode: tombol di kategori/sub kategori menyatu dengan background, hanya teks yang terlihat. Beri warna latar/border dari token tema. — **Selesai** (`3181863`): dark-mode `.cat-btn` dapat bg + border.
+- [x] **P2.4** Transfer: pilihan akun dikelompokkan per jenis akun (Bank, E-Wallet, Tunai, dst.), sama seperti di pemasukan/pengeluaran. Pakai komponen pemilih akun yang sama. — **Selesai** (`ae6b54d`): `openTransferAccountPicker` grouped by account type with header.
+- [x] **P2.5** Hapus Data Aplikasi: tambah satu tombol baru "Hapus saldo akun" yang me-reset saldo dan transaksi akun tanpa menghapus akun-akunnya. Beri konfirmasi dua langkah. — **Selesai** (`da60346`): tombol + `confirmResetAccountBalances()`.
 
 **Selesai bila:** semua kolom nominal punya kursor aktif, keyboard menutup di kolom terakhir, tombol terlihat di dark dan light mode, dan reset saldo tidak menghapus akun.
 
