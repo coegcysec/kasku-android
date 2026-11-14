@@ -694,17 +694,6 @@
       <button class="filter-btn" data-f="merchant" onclick="setRepFilter('merchant')">Merchant</button>
     </div>
 
-    <div class="grid grid-cols-2 gap-3 mb-5">
-      <div class="card p-4" id="repIncomeCard">
-        <p class="text-xs text-slate-500 mb-1">Pemasukan</p>
-        <p class="text-lg font-bold text-emerald-600" id="repIncomeTotal">Rp0</p>
-      </div>
-      <div class="card p-4" id="repExpenseCard">
-        <p class="text-xs text-slate-500 mb-1">Pengeluaran</p>
-        <p class="text-lg font-bold text-red-500" id="repExpenseTotal">Rp0</p>
-      </div>
-    </div>
-
     <!-- Statistik bulanan – grafik garis -->
     <div class="card p-5 mb-5" id="repTrendCard">
       <div class="flex justify-between items-center mb-4">
@@ -742,25 +731,19 @@
         </div>
         <div class="space-y-2 text-sm" id="repBreakdown"></div>
       </div>
+
+      <!-- Drill-down laporan 3 tingkat: Kategori/Akun/Merchant → Sub Kategori → Transaksi -->
+      <div id="repDrilldown" class="mt-6" hidden>
+        <div class="flex items-center gap-2 mb-2">
+          <button type="button" onclick="repDrillUp()" class="text-sm text-primary-600 hover:underline" aria-label="Kembali satu tingkat"><i class="fas fa-chevron-left"></i> Kembali</button>
+          <span id="repDrillBreadcrumb" class="text-sm font-semibold text-slate-600"></span>
+        </div>
+        <h3 id="repDrillTitle" class="text-sm font-semibold text-slate-800 mb-1"></h3>
+        <p id="repDrillTotal" class="text-xs text-slate-600 mb-3"></p>
+        <div id="repDrillList" class="space-y-1"></div>
+      </div>
     </div>
 
-    <div class="card p-5">
-      <p class="font-semibold text-slate-800 mb-4">Arus Kas Periode</p>
-      <div class="space-y-3">
-        <div id="repIncomeBar">
-          <div class="flex justify-between text-sm mb-1"><span class="text-slate-600">Pemasukan</span><span class="font-medium text-emerald-600" id="repIncomeBarValue">Rp0</span></div>
-          <div class="progress-bar"><div class="progress-fill bg-emerald-500" id="repIncomeBarFill"></div></div>
-        </div>
-        <div id="repExpenseBar">
-          <div class="flex justify-between text-sm mb-1"><span class="text-slate-600">Pengeluaran</span><span class="font-medium text-red-500" id="repExpenseBarValue">Rp0</span></div>
-          <div class="progress-bar"><div class="progress-fill bg-red-500" id="repExpenseBarFill"></div></div>
-        </div>
-      </div>
-      <div class="mt-4 pt-4 border-t border-slate-100 flex justify-between" id="repSisaRow">
-        <span class="font-medium text-slate-700">Sisa</span>
-        <span class="font-bold text-primary-600" id="repNetTotal">Rp0</span>
-      </div>
-    </div>
   </div>
 
   <!-- ==================== SETTINGS ==================== -->

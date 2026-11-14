@@ -2572,6 +2572,101 @@
     document.getElementById('repTrendGraph').innerHTML = hasTrendData
       ? `<svg class="report-line-chart" viewBox="0 0 ${chartW} ${chartH}" role="img" aria-label="Tren bulanan pemasukan dan pengeluaran">${gridLines}${seriesLines}${monthLabels}</svg>`
       : '<p class="text-slate-400 text-xs py-6 text-center">Belum ada data pemasukan atau pengeluaran untuk grafik.</p>';
+    renderRepDrilldown();
+  }
+
+  function repDrillDown(name) {
+    repDrillPath.push({ type: reportGrouping, name });
+    repDrillLevel = Math.min(3, repDrillLevel + 1);
+    renderRepDrilldown();
+  }
+
+  function repDrillUp() {
+    if (repDrillLevel > 1) {
+      repDrillPath.pop();
+      repDrillLevel -= 1;
+      renderRepDrilldown();
+    }
+  }
+
+  function renderRepDrilldown() {
+    const container = document.getElementById('repDrilldown');
+    const list = document.getElementById('repDrillList');
+    const breadcrumb = document.getElementById('repDrillBreadcrumb');
+    const title = document.getElementById('repDrillTitle');
+    const totalEl = document.getElementById('repDrillTotal');
+    if (!container) return;
+    const rows = sampleTx.filter(tx => tx.type !== 'transfer' && !tx.transferGroupId);
+    const breadcrumbLabels = repDrillPath.map(p => p.name).filter(Boolean);
+    breadcrumb.textContent = breadcrumbLabels.length ? breadcrumbLabels.join(' › ') : 'Laporan';
+    let levelRows = [];
+    let total = 0;
+    let label = '';
+    if (repDrillLevel === 1) {
+      label = { category: 'Kategori', account: 'Akun', merchant: 'Merchant' }[reportGrouping] || 'Kategori';
+      title.textContent = label;
+      totalEl.textContent = '';
+      const grouped = new Map();
+      rows.forEach(tx => {
+        const key = String(tx[reportGrouping] || 'Lainnya');
+        grouped.set(key, (grouped.get(key) || 0) + tx.amount);
+      });
+      const totalExpense = [...grouped.values()].reduce((a, b) => a + b, 0);
+      total = totalExpense;
+      levelRows = [...grouped.entries()]
+        .sort((a, b) => b[1] - a[1])
+        .map(([name, amount]) => ({
+          name, amount,
+          percent: totalExpense ? Math.round(amount / totalExpense * 100) : 0,
+          hasSub: true
+        }));
+    } else if (repDrillLevel === 2) {
+      const parent = repDrillPath[repDrillPath.length - 1];
+      label = `Sub Kategori – ${parent.name}`;
+      title.textContent = label;
+      const filtered = rows.filter(tx => String(tx[reportGrouping] || 'Lainnya') === parent.name);
+      const subGrouped = new Map();
+      filtered.forEach(tx => {
+        const key = tx.sub || '(tanpa sub kategori)';
+        subGrouped.set(key, (subGrouped.get(key) || 0) + tx.amount);
+      });
+      const totalExpense = [...subGrouped.values()].reduce((a, b) => a + b, 0);
+      total = totalExpense;
+      levelRows = [...subGrouped.entries()]
+        .sort((a, b) => b[1] - a[1])
+        .map(([name, amount]) => ({
+          name, amount,
+          percent: totalExpense ? Math.round(amount / totalExpense * 100) : 0,
+          hasSub: false
+        }));
+    } else {
+      const parent = repDrillPath[repDrillPath.length - 1];
+      label = `Transaksi – ${parent.name}`;
+      title.textContent = label;
+      const filtered = rows.filter(tx => String(tx[reportGrouping] || 'Lainnya') === parent.name && tx.sub);
+      const totalExpense = filtered.reduce((a, b) => a + b, 0);
+      total = totalExpense;
+      totalEl.textContent = total ? `Total: ${formatRp(total)}` : 'Total: Rp0';
+      levelRows = filtered.sort((a, b) => b.date.localeCompare(a.date) || Number(b.id) - Number(a.id))
+        .map(tx => ({
+          name: `${tx.date} · ${tx.merchant || tx.category}`,
+          amount: tx.amount,
+          percent: 0,
+          hasSub: false,
+          isTx: true
+        }));
+    }
+    totalEl.textContent = total ? `Total: ${formatRp(total)}` : 'Total: Rp0';
+    const html = levelRows.map(item => {
+      const cls = item.isTx ? 'text-left text-sm' : 'text-left text-sm cursor-pointer hover:bg-slate-50/50';
+      return `<div class="rep-drill-row ${cls}" ${item.hasSub ? `onclick="repDrillDown('${escapeHTML(item.name)}')"` : ''} role="button" aria-label="${escapeHTML(item.name)}">
+        <span class="font-medium">${escapeHTML(item.name)}</span>
+        <span class="font-semibold">${formatRp(item.amount)}${item.percent ? ` · ${item.percent}%` : ''}</span>
+        ${!item.isTx && item.hasSub ? '<i class="fas fa-chevron-right text-xs opacity-50"></i>' : ''}
+      </div>`;
+    }).join('');
+    list.innerHTML = html || '<p class="text-xs text-slate-400 text-center py-4">Belum ada data.</p>';
+    container.hidden = false;
   }
 
   function buildExpenseSummary(rows, dimension, totalExpense) {
@@ -4310,6 +4405,8 @@
 
   // ===== Filter laporan =====
   let reportGrouping = 'category';
+  let repDrillLevel = 1;
+  let repDrillPath = [];
   function filterReports() {
     const startDate = document.getElementById('repStartDate').value;
     const endDate = document.getElementById('repEndDate').value;

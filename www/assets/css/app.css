@@ -467,6 +467,13 @@ input[type="date"] {
   border-bottom: 1px solid #e2e8f0; text-transform: uppercase; letter-spacing: 0.05em;
 }
 .home-account-empty { padding: 14px 0 4px; color: #64748b; font-size: 13px; text-align: center; }
+.rep-drill-row {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 8px 10px; border-radius: 8px; border: 1px solid transparent;
+}
+.rep-drill-row:hover { background: rgba(13,148,136,0.08); border-color: rgba(13,148,136,0.2); }
+.rep-drill-row span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.rep-drill-row span:last-child { font-variant-numeric: tabular-nums; }
 .dark-card {
   background: #dce8e7;
   border-radius: 20px;
