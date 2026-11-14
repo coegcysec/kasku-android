@@ -1885,15 +1885,35 @@
   function renderDashboard() {
     const p = getPeriodInfo();
     const net = p.income - p.expense;
-    const percent = p.income ? Math.min(100, Math.round(p.expense / p.income * 100)) : 0;
+    let percent = p.income ? Math.min(100, Math.round(p.expense / p.income * 100)) : 0;
+    let ringColor;
+    let subText;
+    if (p.income === 0) {
+      // P4.2: pemasukan nol, hindari pembagian nol; donut penuh merah bila ada pengeluaran.
+      if (p.expense > 0) {
+        ringColor = '#ef4444';
+        percent = 100;
+        subText = 'Pengeluaran tanpa pemasukan';
+      } else {
+        ringColor = '#10b981';
+        subText = 'Belum ada pemasukan';
+      }
+    } else {
+      // P4.1: warna donut per tingkat pemakaian.
+      if (percent <= 50) ringColor = '#10b981';
+      else if (percent <= 75) ringColor = '#eab308';
+      else if (percent <= 90) ringColor = '#f97316';
+      else ringColor = '#ef4444';
+      subText = `Terpakai ${percent}% dari pemasukan`;
+    }
     document.getElementById('sisaHariCard').textContent = p.sisaHari + ' hari';
     document.getElementById('jatahPerHariCard').textContent = p.sisaSaldo > 0 ? formatRp(p.jatah) : '-';
     document.getElementById('saldoPeriodeLabel').textContent = `Periode gajian · ${p.label}`;
     document.getElementById('saldoPeriodeCard').textContent = formatRp(net);
-    document.getElementById('saldoPeriodeSub').textContent = `Terpakai ${percent}% dari pemasukan`;
+    document.getElementById('saldoPeriodeSub').textContent = subText;
     document.getElementById('saldoPeriodePercent').textContent = `${percent}%`;
     document.querySelector('.ring-progress').style.background =
-      `conic-gradient(#38bdf8 0% ${percent}%, rgba(255,255,255,0.15) ${percent}% 100%)`;
+      `conic-gradient(${ringColor} 0% ${percent}%, rgba(255,255,255,0.15) ${percent}% 100%)`;
     document.getElementById('pemasukanBulanCard').textContent = formatRp(p.income);
     document.getElementById('pengeluaranBulanCard').textContent = formatRp(p.expense);
     document.getElementById('totalSaldoCard').textContent = formatRp(p.sisaSaldo);
