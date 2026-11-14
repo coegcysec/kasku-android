@@ -1247,6 +1247,7 @@
   const pagerScreens = ['dashboard', 'transactions', 'budget', 'reports'];
   let pagerState = null;
   let pagerSettle = null;
+  const renderedScreens = new Set(['dashboard']);
 
   function pagerElement(name) {
     return document.getElementById('screen-' + name);
@@ -1377,7 +1378,10 @@
         pagerState = null;
         return;
       }
-      renderScreenContent(pagerScreens[nextIndex]);
+      if (!renderedScreens.has(pagerScreens[nextIndex])) {
+        renderScreenContent(pagerScreens[nextIndex]);
+        renderedScreens.add(pagerScreens[nextIndex]);
+      }
       neighbor.classList.add('active', 'pager-dragging');
       neighbor.style.transform = `translate3d(${(direction * state.width).toFixed(1)}px, 0, 0)`;
       state.toEl = neighbor;
