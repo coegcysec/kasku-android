@@ -462,6 +462,10 @@ input[type="date"] {
   text-overflow: ellipsis; white-space: nowrap;
 }
 .transfer-account-option-type { color: #64748b; font-size: 11px; }
+.transfer-account-type-header {
+  padding: 10px 12px 6px 12px; font-size: 12px; font-weight: 700; color: #64748b;
+  border-bottom: 1px solid #e2e8f0; text-transform: uppercase; letter-spacing: 0.05em;
+}
 .home-account-empty { padding: 14px 0 4px; color: #64748b; font-size: 13px; text-align: center; }
 .dark-card {
   background: #dce8e7;

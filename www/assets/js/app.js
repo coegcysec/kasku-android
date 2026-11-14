@@ -4369,17 +4369,32 @@
     const select = document.getElementById(direction === 'from' ? 'transferFrom' : 'transferTo');
     const list = document.getElementById('transferAccountOptions');
     list.replaceChildren();
+    const typeOrder = ['Cash', 'Bank', 'Bank Digital', 'E-Wallet', 'E-Money', 'Investasi'];
+    const byType = {};
     accounts.forEach(account => {
       const type = inferAccountType(account.name) || account.type;
-      const option = document.createElement('button');
-      option.type = 'button';
-      option.className = 'transfer-account-option';
-      option.setAttribute('role', 'option');
-      option.setAttribute('aria-selected', String(select.value === account.name));
-      option.addEventListener('click', () => window.selectTransferAccount(account.name));
+      if (!byType[type]) byType[type] = [];
+      byType[type].push(account);
+    });
+    const orderedTypes = [
+      ...typeOrder.filter(t => byType[t]),
+      ...Object.keys(byType).filter(t => !typeOrder.includes(t))
+    ];
+    orderedTypes.forEach(type => {
+      const header = document.createElement('div');
+      header.className = 'transfer-account-type-header';
+      header.textContent = type === 'Cash' ? 'Tunai' : type;
+      list.append(header);
+      byType[type].forEach(account => {
+        const option = document.createElement('button');
+        option.type = 'button';
+        option.className = 'transfer-account-option';
+        option.setAttribute('role', 'option');
+        option.setAttribute('aria-selected', String(select.value === account.name));
+        option.addEventListener('click', () => window.selectTransferAccount(account.name));
 
-      const icon = document.createElement('span');
-      icon.className = 'home-account-icon';
+        const icon = document.createElement('span');
+        icon.className = 'home-account-icon';
       renderAccountIcon(icon, account.name, type);
       option.append(icon);
 
