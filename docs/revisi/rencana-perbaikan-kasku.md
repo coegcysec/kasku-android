@@ -10,13 +10,13 @@ Kode item (P1.1, P2.3, dst.) dipakai supaya mudah dirujuk ke OpenCode. Urutan be
 
 Dikerjakan pertama karena menyangkut kebenaran data dan kepercayaan user.
 
-- [ ] **P1.1** Pop up "data tidak tersimpan" muncul padahal transaksi tercatat. Cari akar masalah (kemungkinan error palsu dari proses simpan/storage atau penanganan promise yang salah), log error aslinya, dan pastikan pop up hanya muncul saat benar-benar gagal.
-- [ ] **P1.2** Biaya admin transfer masuk ke riwayat transfer. Seharusnya dicatat sebagai **pengeluaran** (kategori biaya admin) yang dipotong dari **akun pengirim**, terpisah dari transaksi transfer. Saldo akun pengirim berkurang sebesar nominal transfer ditambah biaya admin.
-- [ ] **P1.3** Tombol kadang harus diklik 2x atau lebih. Audit semua tombol: overlay yang menutup, area sentuh terlalu kecil, fokus keyboard yang "memakan" tap pertama (`keyboardShouldPersistTaps` atau setara), state loading yang memblokir, debounce yang salah.
-- [ ] **P1.4** Keypad nominal tidak muncul lagi setelah ditutup dengan Back, harus klik tempat lain dulu. Sinkronkan state fokus dengan visibilitas keypad (reset fokus saat keypad ditutup lewat Back).
-- [ ] **P1.5** Tambah sub kategori membuat kategori hilang, terutama kategori baru. Periksa state/penyimpanan yang menimpa daftar kategori saat sub kategori ditambah.
-- [ ] **P1.6** Kategori "Lainnya" selalu paling akhir, meski ada penambahan atau penghapusan kategori (urutkan saat render dan saat simpan).
-- [ ] **P1.7** Tanggal gajian: input lebih dari 31 ditolak (validasi 1-31, tampilkan pesan singkat).
+- [x] **P1.1** Pop up "data tidak tersimpan" muncul padahal transaksi tercatat. Cari akar masalah (kemungkinan error palsu dari proses simpan/storage atau penanganan promise yang salah), log error aslinya, dan pastikan pop up hanya muncul saat benar-benar gagal. — **Selesai** (`6721bee`): `persistAndRender` snapshot/rollback state saat SQLite gagal; error simpan dipisah dari error render.
+- [x] **P1.2** Biaya admin transfer masuk ke riwayat transfer. Seharusnya dicatat sebagai **pengeluaran** (kategori biaya admin) yang dipotong dari **akun pengirim**, terpisah dari transaksi transfer. Saldo akun pengirim berkurang sebesar nominal transfer ditambah biaya admin. — **Selesai** (`6721bee` + `3bfcb1a`): transaksi pengeluaran terpisah via `transferGroupId` + flag `transferFee`; bersihkan catatan fee saat transfer dihapus.
+- [x] **P1.3** Tombol kadang harus diklik 2x atau lebih. Audit semua tombol: overlay yang menutup, area sentuh terlalu kecil, fokus keyboard yang "memakan" tap pertama (`keyboardShouldPersistTaps` atau setara), state loading yang memblokir, debounce yang salah. — **Selesai** (`e731423`): `closeMoneyKeypad` sekarang `blur()` input saat ditutup, sehingga tap berikutnya memicu `focusin` dan keypad muncul kembali.
+- [x] **P1.4** Keypad nominal tidak muncul lagi setelah ditutup dengan Back, harus klik tempat lain dulu. Sinkronkan state fokus dengan visibilitas keypad (reset fokus saat keypad ditutup lewat Back). — **Selesai** (`e731423`): `moneyKeypadState.input?.blur()` ditambahkan di `closeMoneyKeypad`.
+- [x] **P1.5** Tambah sub kategori membuat kategori hilang, terutama kategori baru. Periksa state/penyimpanan yang menimpa daftar kategori saat sub kategori ditambah. — **Selesai** (`e731423`): `isBuiltIn` guard mencegah kategori bawaan masuk `customCategories`; `renderCustomCategories` hanya `isCustom === true`; bawaan tidak bisa dihapus.
+- [x] **P1.6** Kategori "Lainnya" selalu paling akhir, meski ada penambahan atau penghapusan kategori (urutkan saat render dan saat simpan). — **Selesai** (`e731423`): `.sort()` di `renderCategoryGrid` dan `splice` sebelum "Lainnya" di `loadCustomCategories`/`saveCustomCategory`.
+- [x] **P1.7** Tanggal gajian: input lebih dari 31 ditolak (validasi 1-31, tampilkan pesan singkat). — **Selesai** (sudah ada): `savePayday` di `app.js:458-476` validasi 1-31.
 
 **Selesai bila:** simpan transaksi tanpa pop up palsu, biaya admin masuk pengeluaran dari akun pengirim, semua tombol responsif dengan 1x tap, dan kategori tidak hilang.
 
