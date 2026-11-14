@@ -1,0 +1,1000 @@
+(() => {
+  const TX_KEY = 'kasku.transactions.v1';
+  const ACCOUNT_KEY = 'kasku.accounts.v1';
+  const BUDGET_KEY = 'kasku.budgets.v1';
+  const DATABASE = 'kasku';
+  const nativePlatform = window.Capacitor?.isNativePlatform?.() === true;
+  const sqlite = nativePlatform
+    ? new window.CapacitorSQLiteConnection(window.CapacitorSQLite)
+    : null;
+  let database = null;
+  let activeType = 'expense';
+  let activeEditType = 'expense';
+  let accountPickerTarget = 'transaction';
+  let editingAccountName = null;
+  let editingBudgetCategory = null;
+
+  function parseStoredList(key, fallback) {
+    const raw = localStorage.getItem(key);
+    if (raw === null) return fallback;
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) throw new Error(`Data ${key} tidak valid.`);
+    return parsed;
+  }
+
+  function updateArray(target, next) {
+    target.splice(0, target.length, ...next);
+  }
+
+  function makeSecret() {
+    const bytes = crypto.getRandomValues(new Uint8Array(32));
+    return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
+  }
+
+  function logStorageError(context, error) {
+    const details = error && typeof error === 'object'
+      ? {
+        name: error.name,
+        message: error.message || String(error),
+        stack: error.stack,
+        cause: error.cause
+      }
+      : { message: String(error) };
+    console.error(context, details);
+    try {
+      window.__kaskuLastStorageError = {
+        context,
+        ...details,
+        at: new Date().toISOString()
+      };
+    } catch (_) {
+      // Diagnostics must never break storage initialization.
+    }
+  }
+
+  async function run(statement, values = [], transaction = true) {
+    return database.run(statement, values, transaction);
+  }
+
+  async function query(statement, values = []) {
+    const result = await database.query(statement, values);
+    return result.values || [];
+  }
+
+  async function saveState() {
+    if (!database) {
+      localStorage.setItem(TX_KEY, JSON.stringify(sampleTx));
+      localStorage.setItem(ACCOUNT_KEY, JSON.stringify(accounts));
+      localStorage.setItem(BUDGET_KEY, JSON.stringify(budgets));
+      return;
+    }
+
+    await database.beginTransaction();
+    try {
+      await database.execute('DELETE FROM transactions;', false);
+      await database.execute('DELETE FROM accounts;', false);
+      await database.execute('DELETE FROM budgets;', false);
+      for (const tx of sampleTx) {
+        await run(
+          `INSERT INTO transactions
+            (id, type, amount, merchant, category, subcategory, account, date, time, note, from_account, to_account, fee, transfer_group_id)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [
+            tx.id, tx.type, tx.amount, tx.merchant, tx.category, tx.sub || '',
+            tx.account, tx.date, tx.time || '', tx.note || '',
+            tx.fromAccount || null, tx.toAccount || null, tx.fee || 0,
+            tx.transferGroupId || null
+          ],
+          false
+        );
+      }
+      for (const account of accounts) {
+        await run(
+          'INSERT INTO accounts (name, type, balance) VALUES (?, ?, ?)',
+          [account.name, account.type, account.balance],
+          false
+        );
+      }
+      for (const budget of budgets) {
+        await run(
+          'INSERT INTO budgets (category, amount) VALUES (?, ?)',
+          [budget.category, budget.amount],
+          false
+        );
+      }
+      await database.commitTransaction();
+    } catch (error) {
+      await database.rollbackTransaction();
+      throw error;
+    }
+  }
+
+  async function migrateLegacyData() {
+    const migrated = await query(
+      "SELECT value FROM app_meta WHERE key = 'legacy_migrated'"
+    );
+    if (migrated.length) return;
+
+    const oldTransactions = parseStoredList(TX_KEY, []);
+    const oldAccounts = parseStoredList(ACCOUNT_KEY, [{ name: 'Cash', type: 'Cash', balance: 0 }]);
+    const oldBudgets = parseStoredList(BUDGET_KEY, []);
+    updateArray(sampleTx, oldTransactions);
+    updateArray(accounts, oldAccounts);
+    updateArray(budgets, oldBudgets);
+
+    for (const key of ['kasku.profile.v1', 'kasku.security.v1']) {
+      const raw = localStorage.getItem(key);
+      if (raw !== null) {
+        await run('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)', [key, JSON.stringify(JSON.parse(raw))]);
+      }
+    }
+    await saveState();
+    await run("INSERT INTO app_meta (key, value) VALUES ('legacy_migrated', '1')");
+
+    localStorage.removeItem(TX_KEY);
+    localStorage.removeItem(ACCOUNT_KEY);
+    localStorage.removeItem(BUDGET_KEY);
+    localStorage.removeItem('kasku.profile.v1');
+    localStorage.removeItem('kasku.security.v1');
+  }
+
+  async function createNativeConnection(mode) {
+    try {
+      return await sqlite.createConnection(DATABASE, true, mode, 1, false);
+    } catch (error) {
+      if (!/already exists/i.test(String(error?.message || error))) throw error;
+      logStorageError('KasKu: koneksi SQLite lama masih terbuka, menutup lalu mencoba ulang', error);
+      await sqlite.closeConnection(DATABASE, false);
+      return sqlite.createConnection(DATABASE, true, mode, 1, false);
+    }
+  }
+
+  async function initializeNativeDatabase() {
+    try {
+      const secretState = await sqlite.isSecretStored();
+      if (!secretState?.result) {
+        await sqlite.setEncryptionSecret(makeSecret());
+      }
+
+      let mode = 'secret';
+      try {
+        const exists = (await sqlite.isDatabase(DATABASE))?.result === true;
+        if (exists) {
+          const encrypted = (await sqlite.isDatabaseEncrypted(DATABASE))?.result;
+          if (encrypted === false) {
+            console.warn('KasKu: database lama belum terenkripsi, menjalankan migrasi enkripsi.');
+            mode = 'encryption';
+          }
+        }
+      } catch (error) {
+        logStorageError('KasKu: status enkripsi database tidak dapat diperiksa', error);
+      }
+
+      database = await createNativeConnection(mode);
+      await database.open();
+    } catch (error) {
+      logStorageError('KasKu: database tidak dapat dibuka', error);
+      throw error;
+    }
+  }
+
+  async function initializePersistence() {
+    if (!nativePlatform) {
+      updateArray(sampleTx, parseStoredList(TX_KEY, sampleTx));
+      updateArray(accounts, parseStoredList(ACCOUNT_KEY, [{ name: 'Cash', type: 'Cash', balance: 0 }]));
+      updateArray(budgets, parseStoredList(BUDGET_KEY, []));
+      if (addIncomingEntriesForExistingTransfers()) await saveState();
+      return;
+    }
+
+    await initializeNativeDatabase();
+    await database.execute(`
+      CREATE TABLE IF NOT EXISTS transactions (
+        id INTEGER PRIMARY KEY,
+        type TEXT NOT NULL CHECK (type IN ('expense', 'income', 'transfer')),
+        amount INTEGER NOT NULL CHECK (amount > 0),
+        merchant TEXT NOT NULL,
+        category TEXT NOT NULL,
+        subcategory TEXT NOT NULL DEFAULT '',
+        account TEXT NOT NULL,
+        date TEXT NOT NULL,
+        time TEXT NOT NULL DEFAULT '',
+        note TEXT NOT NULL DEFAULT '',
+        from_account TEXT,
+        to_account TEXT,
+        fee INTEGER NOT NULL DEFAULT 0,
+        transfer_group_id INTEGER
+      );
+      CREATE TABLE IF NOT EXISTS accounts (
+        name TEXT PRIMARY KEY COLLATE NOCASE,
+        type TEXT NOT NULL,
+        balance INTEGER NOT NULL DEFAULT 0
+      );
+      CREATE TABLE IF NOT EXISTS budgets (
+        category TEXT PRIMARY KEY COLLATE NOCASE,
+        amount INTEGER NOT NULL CHECK (amount > 0)
+      );
+      CREATE TABLE IF NOT EXISTS settings (
+        key TEXT PRIMARY KEY,
+        value TEXT NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS app_meta (
+        key TEXT PRIMARY KEY,
+        value TEXT NOT NULL
+      );
+    `);
+    const transactionColumns = await query('PRAGMA table_info(transactions)');
+    if (!transactionColumns.some(column => column.name === 'transfer_group_id')) {
+      await run('ALTER TABLE transactions ADD COLUMN transfer_group_id INTEGER');
+    }
+    await migrateLegacyData();
+
+    const [savedTransactions, savedAccounts, savedBudgets] = await Promise.all([
+      query('SELECT id, type, amount, merchant, category, subcategory AS sub, account, date, time, note, from_account AS fromAccount, to_account AS toAccount, fee, transfer_group_id AS transferGroupId FROM transactions ORDER BY date DESC, time DESC, id DESC'),
+      query('SELECT name, type, balance FROM accounts ORDER BY name COLLATE NOCASE'),
+      query('SELECT category, amount FROM budgets ORDER BY category COLLATE NOCASE')
+    ]);
+    updateArray(sampleTx, savedTransactions);
+    updateArray(accounts, savedAccounts);
+    updateArray(budgets, savedBudgets);
+    if (addIncomingEntriesForExistingTransfers()) await saveState();
+  }
+
+  const ready = initializePersistence();
+  window.KasKuStore = {
+    ready,
+    saveState,
+    async getSetting(key) {
+      await ready;
+      if (!database) {
+        const raw = localStorage.getItem(key);
+        return raw === null ? null : JSON.parse(raw);
+      }
+      const rows = await query('SELECT value FROM settings WHERE key = ?', [key]);
+      return rows.length ? JSON.parse(rows[0].value) : null;
+    },
+    async setSetting(key, value) {
+      await ready;
+      const raw = JSON.stringify(value);
+      if (!database) {
+        localStorage.setItem(key, raw);
+        return;
+      }
+      await run('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)', [key, raw]);
+    },
+    async removeSetting(key) {
+      await ready;
+      if (!database) {
+        localStorage.removeItem(key);
+        return;
+      }
+      await run('DELETE FROM settings WHERE key = ?', [key]);
+    },
+    async clearAll() {
+      await ready;
+      if (database) {
+        await database.beginTransaction();
+        try {
+          await database.execute('DELETE FROM transactions;', false);
+          await database.execute('DELETE FROM accounts;', false);
+          await database.execute('DELETE FROM budgets;', false);
+          await database.execute('DELETE FROM settings;', false);
+          await database.execute('DELETE FROM app_meta;', false);
+          await database.commitTransaction();
+        } catch (error) {
+          await database.rollbackTransaction();
+          throw error;
+        }
+        try {
+          await sqlite.closeConnection(DATABASE, false);
+        } catch (error) {
+          logStorageError('KasKu: koneksi database gagal ditutup setelah menghapus data', error);
+        }
+      } else {
+        for (const key of [
+          TX_KEY, ACCOUNT_KEY, BUDGET_KEY,
+          'kasku.profile.v1', 'kasku.security.v1', 'kasku.pin-attempts.v1',
+          'kasku.theme.v1', 'kasku.payday.v1', 'kasku.auto-lock.v1',
+          'kasku.custom-categories.v1'
+        ]) {
+          localStorage.removeItem(key);
+        }
+      }
+      updateArray(sampleTx, []);
+      updateArray(accounts, []);
+      updateArray(budgets, []);
+    }
+  };
+
+  const parseAmount = value => {
+    const amount = Number(String(value || '').replace(/[^\d]/g, ''));
+    return Number.isSafeInteger(amount) && amount >= 0 ? amount : 0;
+  };
+  function nextTransactionId(reserved = []) {
+    let id = Date.now() * 1000 + Math.floor(Math.random() * 1000);
+    while (reserved.includes(id) ||
+      sampleTx.some(transaction => Number(transaction.id) === id)) id += 1;
+    return id;
+  }
+  function addIncomingEntriesForExistingTransfers() {
+    let changed = false;
+    for (const transaction of [...sampleTx]) {
+      if (transaction.type !== 'transfer' || transaction.transferGroupId) continue;
+      const [legacyFrom, legacyTo] = String(transaction.account || '').split(' → ');
+      transaction.fromAccount ||= legacyFrom;
+      transaction.toAccount ||= legacyTo;
+      if (!transaction.fromAccount || !transaction.toAccount) continue;
+
+      transaction.transferGroupId = transaction.id;
+      sampleTx.unshift({
+        id: nextTransactionId(),
+        transferGroupId: transaction.transferGroupId,
+        type: 'income',
+        amount: transaction.amount,
+        merchant: `Transfer dari ${transaction.fromAccount}`,
+        category: 'Transfer',
+        sub: '',
+        account: transaction.toAccount,
+        fromAccount: transaction.fromAccount,
+        toAccount: transaction.toAccount,
+        fee: 0,
+        date: transaction.date,
+        time: transaction.time || '',
+        note: transaction.note || ''
+      });
+      changed = true;
+    }
+    return changed;
+  }
+  const todayISO = () => {
+    const date = new Date();
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+  };
+
+  function adjustBalance(transaction, direction) {
+    if (transaction.type === 'transfer') {
+      const from = accounts.find(account => account.name === transaction.fromAccount);
+      if (from) from.balance -= direction * (transaction.amount + (transaction.fee || 0));
+      return;
+    }
+    const account = accounts.find(item => item.name === transaction.account);
+    if (!account) return;
+    account.balance += direction * (transaction.type === 'income' ? transaction.amount : -transaction.amount);
+  }
+
+  window.adjustAccountBalance = adjustBalance;
+
+  async function persistAndRender() {
+    try {
+      await window.KasKuStore.saveState();
+      renderDashboard();
+      renderTransactions();
+      renderAccounts();
+      renderBudgets();
+      renderReports();
+      return true;
+    } catch (error) {
+      logStorageError('KasKu: data tidak dapat disimpan', error);
+      await window.alert('Data gagal disimpan. Perubahan belum tersimpan.');
+      return false;
+    }
+  }
+
+  window.persistAndRender = persistAndRender;
+
+  async function rememberAccountUsage(updates) {
+    try {
+      await window.rememberUsedAccounts(updates);
+    } catch (error) {
+      console.error('KasKu last-used account setting could not be saved', error);
+      await window.alert('Transaksi tersimpan, tetapi akun terakhir digunakan tidak dapat disimpan.');
+    }
+  }
+
+  const originalSetType = window.setType;
+  window.setType = function(type) {
+    activeType = type;
+    return originalSetType(type);
+  };
+  const originalSetEditType = window.setEditType;
+  window.setEditType = function(type) {
+    activeEditType = type;
+    return originalSetEditType(type);
+  };
+
+  window.saveTransaction = async function(keepOpen) {
+    const amount = parseAmount(document.getElementById('amountInput').value);
+    const merchant = document.getElementById('txMerchant').value.trim();
+    const categoryEl = document.querySelector('.cat-btn.selected');
+    const category = categoryEl?.dataset.cat || (activeType === 'income' ? 'Pemasukan' : 'Lainnya');
+    const account = document.getElementById('selectedAccName')?.textContent?.trim() || 'Cash';
+    const date = document.getElementById('txDate').value || todayISO();
+    if (!amount) {
+      alert('Masukkan nominal transaksi yang valid.');
+      return;
+    }
+    if (!accounts.some(item => item.name === account)) {
+      alert('Pilih akun yang masih tersedia.');
+      return;
+    }
+    const tx = {
+      id: Date.now() * 1000 + Math.floor(Math.random() * 1000),
+      type: activeType,
+      amount,
+      merchant: merchant || category,
+      category,
+      sub: document.getElementById('txSubCat').value,
+      account,
+      date,
+      time: new Date().toTimeString().slice(0, 5),
+      note: document.getElementById('txNote').value.trim()
+    };
+    sampleTx.unshift(tx);
+    adjustBalance(tx, 1);
+    if (!await persistAndRender()) return;
+    await rememberAccountUsage({ transaction: account });
+    if (keepOpen) clearAddFormForNextEntry();
+    else {
+      navigate('dashboard', false);
+      historyStack = [];
+    }
+  };
+
+  window.saveEdit = async function() {
+    const tx = sampleTx.find(item => item.id === editingId);
+    if (!tx) return;
+    const amount = parseAmount(document.getElementById('editAmount').value);
+    if (!amount) {
+      alert('Nominal tidak valid.');
+      return;
+    }
+    const linkedTransactions = tx.transferGroupId
+      ? sampleTx.filter(item => item.transferGroupId === tx.transferGroupId)
+      : [tx];
+    const isTransfer = tx.type === 'transfer' || Boolean(tx.transferGroupId);
+    const accountName = isTransfer
+      ? tx.account
+      : document.getElementById('editAccountValue').value;
+    if (!isTransfer && !accounts.some(item => item.name === accountName)) {
+      alert('Pilih akun yang masih tersedia.');
+      return;
+    }
+    linkedTransactions.forEach(transaction => adjustBalance(transaction, -1));
+    tx.amount = amount;
+    if (!isTransfer) {
+      tx.type = activeEditType;
+      tx.category = document.getElementById('editCategory').value;
+      tx.sub = document.getElementById('editSubcategory').value;
+      tx.account = accountName;
+    }
+    tx.merchant = document.getElementById('editMerchant').value.trim() || tx.category;
+    tx.date = document.getElementById('editDate').value || tx.date;
+    tx.note = document.getElementById('editNote').value.trim();
+    for (const transaction of linkedTransactions) {
+      if (transaction !== tx) {
+        transaction.amount = amount;
+        transaction.date = tx.date;
+        transaction.time = tx.time;
+        transaction.note = tx.note;
+      }
+      adjustBalance(transaction, 1);
+    }
+    if (!await persistAndRender()) return;
+    if (isTransfer) {
+      const transfer = linkedTransactions.find(transaction => transaction.type === 'transfer');
+      if (transfer) {
+        await rememberAccountUsage({
+          transferFrom: transfer.fromAccount,
+          transferTo: transfer.toAccount
+        });
+      }
+    } else {
+      await rememberAccountUsage({ transaction: accountName });
+    }
+    navigate('transactions', false);
+    historyStack = [];
+  };
+
+  window.deleteTransaction = async function() {
+    if (!await window.showAppConfirm('Hapus transaksi ini?', {
+      title: 'Hapus transaksi',
+      confirmText: 'Hapus',
+      destructive: true
+    })) return;
+    const transaction = sampleTx.find(item => item.id === editingId);
+    if (transaction) {
+      const linkedTransactions = transaction.transferGroupId
+        ? sampleTx.filter(item => item.transferGroupId === transaction.transferGroupId)
+        : [transaction];
+      linkedTransactions.forEach(item => adjustBalance(item, -1));
+      const linkedIds = new Set(linkedTransactions.map(item => item.id));
+      for (let index = sampleTx.length - 1; index >= 0; index -= 1) {
+        if (linkedIds.has(sampleTx[index].id)) sampleTx.splice(index, 1);
+      }
+    }
+    if (!await persistAndRender()) return;
+    navigate('transactions', false);
+    historyStack = [];
+  };
+
+  window.openAddAccount = async function() {
+    document.getElementById('accountNameInput').value = '';
+    document.getElementById('accountTypeInput').value = 'Bank';
+    window.syncAccountType('accountTypeInput');
+    document.getElementById('accountBalanceInput').value = 'Rp 0';
+    document.getElementById('accountInitialNote').value = '';
+    window.previewAccount();
+    document.getElementById('accountModal').classList.add('show');
+    document.getElementById('accountNameInput').focus();
+  };
+
+  window.previewAccount = function(inferType = true) {
+    const name = document.getElementById('accountNameInput').value.trim();
+    const inferredType = inferAccountType(name);
+    const typeInput = document.getElementById('accountTypeInput');
+    if (inferType && inferredType) typeInput.value = inferredType;
+    const type = typeInput.value;
+    window.syncAccountType('accountTypeInput');
+    document.getElementById('accountPreviewName').textContent = name || 'Akun baru';
+    document.getElementById('accountPreviewType').textContent = type;
+    renderAccountIcon(document.getElementById('accountLogoPreview'), name, type);
+  };
+
+  window.closeAccountModal = function(event) {
+    if (!event || event.target.id === 'accountModal') {
+      document.getElementById('accountModal').classList.remove('show');
+    }
+  };
+
+  window.saveNewAccount = async function() {
+    const name = document.getElementById('accountNameInput').value.trim();
+    const type = document.getElementById('accountTypeInput').value;
+    const balanceInput = document.getElementById('accountBalanceInput').value;
+    const balanceDigits = balanceInput.replace(/\D/g, '');
+    const balance = Number(balanceDigits || 0);
+    if (!name) {
+      alert('Masukkan nama akun.');
+      return;
+    }
+    if (accounts.some(account => account.name.toLowerCase() === name.toLowerCase())) {
+      alert('Akun dengan nama tersebut sudah ada.');
+      return;
+    }
+    if (!['Cash', 'Bank', 'Bank Digital', 'E-Wallet', 'E-Money', 'Investasi'].includes(type)) {
+      alert('Pilih jenis akun yang tersedia.');
+      return;
+    }
+    if (!Number.isSafeInteger(balance) || balance < 0) {
+      alert('Saldo awal tidak valid.');
+      return;
+    }
+    accounts.push({ name, type, balance: 0 });
+    if (balance > 0) {
+      const openingBalance = {
+        id: Date.now() * 1000 + Math.floor(Math.random() * 1000),
+        type: 'income',
+        amount: balance,
+        merchant: `Saldo awal - ${name}`,
+        category: 'Saldo awal',
+        sub: '',
+        account: name,
+        date: todayISO(),
+        time: new Date().toTimeString().slice(0, 5),
+        note: document.getElementById('accountInitialNote').value.trim()
+      };
+      sampleTx.unshift(openingBalance);
+      adjustBalance(openingBalance, 1);
+    }
+    if (!await persistAndRender()) return;
+    if (balance > 0) await rememberAccountUsage({ transaction: name });
+    window.closeAccountModal();
+  };
+
+  window.editAccount = function(name) {
+    const account = accounts.find(item => item.name === name);
+    if (!account) {
+      alert('Akun tidak ditemukan.');
+      return;
+    }
+    editingAccountName = name;
+    document.getElementById('editAccountNameInput').value = account.name;
+    document.getElementById('editAccountTypeInput').value =
+      inferAccountType(account.name) || account.type;
+    window.syncAccountType('editAccountTypeInput');
+    const currentBalance = Math.round(Number(account.balance) || 0);
+    document.getElementById('editAccountCurrentBalance').value =
+      `${currentBalance < 0 ? '-' : ''}Rp ${Math.abs(currentBalance).toLocaleString('id-ID')}`;
+    document.getElementById('editAccountNote').value = '';
+    document.getElementById('accountEditModal').classList.add('show');
+  };
+
+  // Keypad hanya mengetik angka; tombol ini menjaga kemampuan mengoreksi saldo negatif.
+  window.toggleEditAccountBalanceSign = function() {
+    const input = document.getElementById('editAccountCurrentBalance');
+    if (!input) return;
+    const negative = input.value.trimStart().startsWith('-');
+    const digits = input.value.replace(/\D/g, '');
+    input.value = `${negative ? '' : '-'}Rp ${digits ? Number(digits).toLocaleString('id-ID') : ''}`;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  };
+
+  window.closeEditAccountModal = function(event) {
+    if (!event || event.target.id === 'accountEditModal') {
+      document.getElementById('accountEditModal').classList.remove('show');
+      editingAccountName = null;
+    }
+  };
+
+  window.saveEditedAccount = async function() {
+    const account = accounts.find(item => item.name === editingAccountName);
+    if (!account) {
+      alert('Akun tidak ditemukan.');
+      return;
+    }
+    const previousName = account.name;
+    const name = document.getElementById('editAccountNameInput').value.trim();
+    const type = document.getElementById('editAccountTypeInput').value;
+    const balanceInput = document.getElementById('editAccountCurrentBalance').value;
+    const balanceDigits = balanceInput.replace(/\D/g, '');
+    const balanceMagnitude = Number(balanceDigits || 0);
+    const currentBalance = Math.round(Number(account.balance) || 0);
+    const targetBalance = balanceInput.trimStart().startsWith('-')
+      ? -balanceMagnitude
+      : balanceMagnitude;
+    const balanceDifference = targetBalance - currentBalance;
+    if (!name) {
+      alert('Nama akun tidak boleh kosong.');
+      return;
+    }
+    if (accounts.some(item =>
+      item !== account && item.name.toLowerCase() === name.toLowerCase()
+    )) {
+      alert('Akun dengan nama tersebut sudah ada.');
+      return;
+    }
+    if (!['Cash', 'Bank', 'Bank Digital', 'E-Wallet', 'E-Money', 'Investasi'].includes(type)) {
+      alert('Pilih jenis akun yang tersedia.');
+      return;
+    }
+    if (!Number.isSafeInteger(balanceMagnitude) || !Number.isSafeInteger(targetBalance) ||
+      !Number.isSafeInteger(balanceDifference)) {
+      alert('Masukkan saldo akun yang valid.');
+      return;
+    }
+
+    account.name = name;
+    account.type = type;
+    if (name !== previousName) {
+      sampleTx.forEach(transaction => {
+        if (transaction.type === 'transfer' || transaction.transferGroupId) {
+          if (transaction.fromAccount === previousName) transaction.fromAccount = name;
+          if (transaction.toAccount === previousName) transaction.toAccount = name;
+          if (transaction.fromAccount && transaction.toAccount) {
+            transaction.account = transaction.type === 'transfer'
+              ? `${transaction.fromAccount} → ${transaction.toAccount}`
+              : transaction.toAccount;
+          }
+        } else if (transaction.account === previousName) {
+          transaction.account = name;
+        }
+      });
+    }
+
+    if (balanceDifference !== 0) {
+      const increase = balanceDifference > 0;
+      const transaction = {
+        id: Date.now() * 1000 + Math.floor(Math.random() * 1000),
+        type: increase ? 'income' : 'expense',
+        amount: Math.abs(balanceDifference),
+        merchant: `Penyesuaian saldo - ${name}`,
+        category: increase ? 'Penambahan saldo' : 'Pengurangan saldo',
+        sub: '',
+        account: name,
+        date: todayISO(),
+        time: new Date().toTimeString().slice(0, 5),
+        note: document.getElementById('editAccountNote').value.trim()
+      };
+      sampleTx.unshift(transaction);
+      adjustBalance(transaction, 1);
+    }
+
+    if (!await persistAndRender()) return;
+    if (name !== previousName) {
+      const lastUsed = window.getLastUsedAccounts();
+      const usageUpdates = {};
+      for (const key of ['transaction', 'transferFrom', 'transferTo']) {
+        if (lastUsed[key] === previousName) usageUpdates[key] = name;
+      }
+      if (Object.keys(usageUpdates).length) await window.rememberUsedAccounts(usageUpdates);
+    }
+    window.closeEditAccountModal();
+  };
+
+  window.deleteAccount = async function() {
+    const account = accounts.find(item => item.name === editingAccountName);
+    if (!account) {
+      alert('Akun tidak ditemukan.');
+      return;
+    }
+    if (accounts.length <= 1) {
+      alert('Minimal harus ada satu akun. Tambahkan akun lain sebelum menghapus akun ini.');
+      return;
+    }
+    const balanceText = Math.abs(Number(account.balance) || 0).toLocaleString('id-ID');
+    const confirmed = await window.showAppConfirm(
+      `Hapus akun "${account.name}" dengan saldo Rp ${balanceText}? Riwayat transaksi tetap disimpan, tetapi saldo akun ini akan dihapus.`,
+      { title: 'Hapus akun', confirmText: 'Hapus akun', destructive: true }
+    );
+    if (!confirmed) return;
+
+    const removedName = account.name;
+    accounts.splice(accounts.indexOf(account), 1);
+    const selectedAccount = document.getElementById('selectedAccName');
+    if (selectedAccount?.textContent.trim() === removedName) {
+      selectedAccount.textContent = accounts[0].name;
+      renderAccountIcon(
+        document.getElementById('selectedAccLogo'),
+        accounts[0].name,
+        accounts[0].type
+      );
+    }
+    if (!await persistAndRender()) return;
+    window.closeEditAccountModal();
+  };
+
+  window.syncAccountType = function(inputId) {
+    const input = document.getElementById(inputId);
+    const label = document.getElementById(`${inputId.replace(/Input$/, '')}Value`);
+    if (input && label) label.textContent = input.value;
+  };
+
+  window.openAccountTypePicker = function(inputId) {
+    const input = document.getElementById(inputId);
+    if (!input) return;
+    const options = ['Cash', 'Bank', 'Bank Digital', 'E-Wallet', 'E-Money', 'Investasi']
+      .map(type => ({ value: type, label: type }));
+    window.openOptionPicker('Jenis akun', options, input.value, value => {
+      input.value = value;
+      window.syncAccountType(inputId);
+      if (inputId === 'accountTypeInput' && typeof window.previewAccount === 'function') {
+        window.previewAccount(false);
+      }
+    });
+  };
+
+  window.openAccountPicker = function(target = 'transaction') {
+    if (!accounts.length) {
+      alert('Tambahkan akun terlebih dahulu.');
+      return;
+    }
+    accountPickerTarget = target === 'edit' ? 'edit' : 'transaction';
+    const list = document.getElementById('accountPickerList');
+    list.replaceChildren();
+    const accountTypes = ['Cash', 'Bank', 'Bank Digital', 'E-Wallet', 'E-Money', 'Investasi'];
+    for (const type of accountTypes) {
+      const groupedAccounts = accounts.filter(account => (inferAccountType(account.name) || account.type) === type);
+      if (!groupedAccounts.length) continue;
+
+      const group = document.createElement('section');
+      group.className = 'space-y-2';
+      const heading = document.createElement('h3');
+      heading.className = 'px-1 pt-2 text-xs font-semibold uppercase tracking-wide text-slate-500';
+      heading.textContent = type;
+      group.append(heading);
+
+      for (const account of groupedAccounts) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'card p-3 w-full flex items-center gap-3 text-left';
+        const logo = document.createElement('div');
+        logo.className = 'account-logo';
+        renderAccountIcon(logo, account.name, type);
+        const details = document.createElement('span');
+        details.className = 'flex-1';
+        details.innerHTML = `<span class="block font-medium text-slate-800">${escapeHTML(account.name)}</span><span class="block text-xs text-slate-500">${escapeHTML(type)}</span>`;
+        const balance = document.createElement('span');
+        balance.className = 'text-sm font-semibold text-slate-700';
+        balance.textContent = `Rp${Math.round(account.balance || 0).toLocaleString('id-ID')}`;
+        button.append(logo, details, balance);
+        button.addEventListener('click', () => window.selectAccount(account.name));
+        group.append(button);
+      }
+      list.append(group);
+    }
+    document.getElementById('accountPickerModal').classList.add('show');
+  };
+
+  window.closeAccountPicker = function() {
+    document.getElementById('accountPickerModal').classList.remove('show');
+  };
+
+  window.selectAccount = function(name) {
+    const account = accounts.find(item => item.name === name);
+    if (!account) {
+      alert('Akun tidak ditemukan.');
+      return;
+    }
+    if (accountPickerTarget === 'edit') {
+      document.getElementById('editAccountValue').value = account.name;
+      document.getElementById('editAccountName').textContent = account.name;
+      renderAccountIcon(document.getElementById('editAccountLogo'), account.name, inferAccountType(account.name) || account.type);
+    } else {
+      document.getElementById('selectedAccName').textContent = account.name;
+      renderAccountIcon(document.getElementById('selectedAccLogo'), account.name, inferAccountType(account.name) || account.type);
+    }
+    window.closeAccountPicker();
+  };
+
+  window.saveTransfer = async function() {
+    const fromAccount = document.getElementById('transferFrom').value;
+    const toAccount = document.getElementById('transferTo').value;
+    const amount = parseAmount(document.getElementById('transferAmount').value);
+    const feeInput = document.getElementById('customAdminFee');
+    const activeFee = document.querySelector('#adminFeeChips .date-chip.active');
+    const fee = activeFee?.dataset.fee === 'custom'
+      ? parseAmount(feeInput.value)
+      : Number(activeFee?.dataset.fee || 0);
+    if (!fromAccount || !toAccount || fromAccount === toAccount) {
+      alert('Pilih dua akun yang berbeda.');
+      return;
+    }
+    if (!amount) {
+      alert('Masukkan nominal transfer yang valid.');
+      return;
+    }
+    const transferId = nextTransactionId();
+    const date = todayISO();
+    const time = new Date().toTimeString().slice(0, 5);
+    const note = document.getElementById('transferNote').value.trim();
+    const transaction = {
+      id: transferId,
+      transferGroupId: transferId,
+      type: 'transfer',
+      amount,
+      merchant: 'Transfer',
+      category: 'Transfer',
+      sub: '',
+      account: `${fromAccount} → ${toAccount}`,
+      fromAccount,
+      toAccount,
+      fee,
+      date,
+      time,
+      note
+    };
+    const incomingTransaction = {
+      id: nextTransactionId([transferId]),
+      transferGroupId: transferId,
+      type: 'income',
+      amount,
+      merchant: `Transfer dari ${fromAccount}`,
+      category: 'Transfer',
+      sub: '',
+      account: toAccount,
+      fromAccount,
+      toAccount,
+      fee: 0,
+      date,
+      time,
+      note
+    };
+    sampleTx.unshift(incomingTransaction, transaction);
+    adjustBalance(transaction, 1);
+    adjustBalance(incomingTransaction, 1);
+    if (!await persistAndRender()) return;
+    await rememberAccountUsage({ transferFrom: fromAccount, transferTo: toAccount });
+    navigate('dashboard', false);
+    historyStack = [];
+  };
+
+  window.openAddBudgetCat = function() {
+    editingBudgetCategory = null;
+    document.getElementById('budgetEditorTitle').textContent = 'Tambah Budget';
+    window.renderBudgetCategoryOptions('');
+    document.getElementById('budgetCategoryInput').disabled = false;
+    document.getElementById('budgetAmountInput').value = 'Rp ';
+    document.getElementById('budgetEditorModal').classList.add('show');
+  };
+
+  window.editBudget = function(category) {
+    const budget = budgets.find(item => item.category === category);
+    if (!budget) return;
+    editingBudgetCategory = category;
+    document.getElementById('budgetEditorTitle').textContent = 'Edit Budget';
+    window.renderBudgetCategoryOptions(category);
+    document.getElementById('budgetCategoryInput').disabled = false;
+    document.getElementById('budgetAmountInput').value = `Rp ${Number(budget.amount).toLocaleString('id-ID')}`;
+    document.getElementById('budgetEditorModal').classList.add('show');
+  };
+
+  window.closeBudgetEditor = function(event) {
+    if (!event || event.target.id === 'budgetEditorModal') {
+      document.getElementById('budgetEditorModal').classList.remove('show');
+    }
+  };
+
+  window.saveBudget = async function() {
+    const category = document.getElementById('budgetCategoryInput').value.trim();
+    const amount = parseAmount(document.getElementById('budgetAmountInput').value);
+    if (!category) {
+      alert('Masukkan nama kategori budget.');
+      return;
+    }
+    if (!amount) {
+      alert('Masukkan batas budget yang valid.');
+      return;
+    }
+    if (editingBudgetCategory) {
+      const budget = budgets.find(item => item.category === editingBudgetCategory);
+      if (!budget) {
+        alert('Budget tidak ditemukan.');
+        return;
+      }
+      if (budgets.some(item => item !== budget && item.category.toLowerCase() === category.toLowerCase())) {
+        alert('Kategori tersebut sudah memiliki budget.');
+        return;
+      }
+      budget.category = category;
+      budget.amount = amount;
+    } else {
+      if (budgets.some(budget => budget.category.toLowerCase() === category.toLowerCase())) {
+        alert('Kategori tersebut sudah memiliki budget.');
+        return;
+      }
+      budgets.push({ category, amount });
+    }
+    if (await persistAndRender()) window.closeBudgetEditor();
+  };
+
+  window.deleteBudget = async function(category) {
+    if (!await window.showAppConfirm(`Hapus budget ${category}?`, {
+      title: 'Hapus budget',
+      confirmText: 'Hapus',
+      destructive: true
+    })) return;
+    const index = budgets.findIndex(item => item.category === category);
+    if (index >= 0) budgets.splice(index, 1);
+    await persistAndRender();
+  };
+
+  window.clearAppData = async function() {
+    document.getElementById('clearConfirmInput').value = '';
+    document.getElementById('confirmClearButton').disabled = true;
+    document.getElementById('clearDataModal').classList.add('show');
+  };
+
+  window.closeClearDataModal = function(event) {
+    if (!event || event.target.id === 'clearDataModal') {
+      document.getElementById('clearDataModal').classList.remove('show');
+    }
+  };
+
+  window.validateClearConfirmation = function() {
+    document.getElementById('confirmClearButton').disabled =
+      document.getElementById('clearConfirmInput').value !== 'HAPUS';
+  };
+
+  window.confirmClearAppData = async function() {
+    if (document.getElementById('clearConfirmInput').value !== 'HAPUS') return;
+    try {
+      await window.KasKuStore.clearAll();
+      document.getElementById('clearDataModal').classList.remove('show');
+      await window.alert('Semua data KasKu telah dihapus.');
+      window.location.reload();
+    } catch (error) {
+      console.error('KasKu data could not be cleared', error);
+      alert('Data gagal dihapus. Silakan coba lagi.');
+    }
+  };
+
+  ready.then(async () => {
+    await initializeApp();
+    renderTransactions();
+    renderAccounts();
+    renderBudgets();
+    renderReports();
+  }).catch(error => {
+    logStorageError('KasKu: database tidak dapat dibuka', error);
+    alert('Penyimpanan lokal aman gagal dibuka. Data tidak dapat digunakan.');
+  });
+})();

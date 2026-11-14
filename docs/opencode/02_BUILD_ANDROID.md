@@ -1,0 +1,3 @@
+# Prompt OpenCode — Setup Android
+
+Baca `docs/opencode/MASTER_PROMPT.md`. Siapkan proyek Capacitor Android dari root folder. Periksa versi Node, JDK, Android SDK, dan Gradle. Jalankan `npm install`; jika native Android belum ada, jalankan `npx cap add android`; lalu build web dan `npx cap sync android`. Pastikan appId `com.kasku.app` dan appName `KasKu`. Perbaiki error konfigurasi yang ditemukan, tetapi jangan menonaktifkan pemeriksaan keamanan atau menghapus permission secara membabi buta. Buka proyek Android Studio dan dokumentasikan cara menjalankan di emulator/perangkat. Jangan mengklaim APK berhasil dibuat jika Gradle build belum sukses.

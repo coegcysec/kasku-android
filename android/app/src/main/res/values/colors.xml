@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Token warna window/splash mengikuti mode sistem.
+         Nilai gelap ada di values-night/colors.xml. -->
+    <color name="kasku_window_background">#edf1f0</color>
+    <color name="kasku_status_bar_background">#edf1f0</color>
+    <color name="kasku_navigation_bar_background">#edf1f0</color>
+
+    <!-- Warna eksplisit (tidak bergantung night mode sistem) untuk tema yang
+         dipilih user: terang atau gelap. -->
+    <color name="kasku_window_background_light">#edf1f0</color>
+    <color name="kasku_window_background_dark">#0f172a</color>
+</resources>

@@ -1,0 +1,37 @@
+{
+  "name": "kasku-android",
+  "version": "1.4.12",
+  "type": "module",
+  "private": true,
+  "description": "KasKu personal finance tracker - Android app scaffold based on supplied prototype",
+  "scripts": {
+    "web:build": "node scripts/prepare-web.mjs",
+    "android:init": "npx cap add android",
+    "android:sync": "npm run web:build && npx cap sync android",
+    "android:open": "npx cap open android",
+    "android:run": "npm run android:sync && npx cap run android",
+    "android:build:debug": "node scripts/build-android.mjs"
+  },
+  "dependencies": {
+    "@aparajita/capacitor-biometric-auth": "^10.0.0",
+    "@capacitor-community/sqlite": "^8.1.1",
+    "@capacitor-mlkit/text-recognition": "^8.2.2",
+    "@capacitor/android": "^8.6.2",
+    "@capacitor/app": "^8.1.2",
+    "@capacitor/camera": "^8.2.6",
+    "@capacitor/core": "^8.6.2",
+    "@capacitor/filesystem": "^8.1.5",
+    "@capacitor/preferences": "^8.0.1",
+    "@capacitor/splash-screen": "^8.0.2",
+    "@capacitor/status-bar": "^8.0.4",
+    "@fortawesome/fontawesome-free": "^7.3.1",
+    "jspdf": "^4.2.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.6.2",
+    "@tailwindcss/cli": "^4.3.5",
+    "esbuild": "^0.28.2",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.0.2"
+  }
+}

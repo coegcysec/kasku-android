@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Mode gelap sistem: window/splash/status bar mengikuti tema gelap. -->
+    <color name="kasku_window_background">#0f172a</color>
+    <color name="kasku_status_bar_background">#0f172a</color>
+    <color name="kasku_navigation_bar_background">#0f172a</color>
+</resources>

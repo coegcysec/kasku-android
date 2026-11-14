@@ -1,0 +1,1297 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>KasKu</title>
+  <script>
+    // Tema awal: baca mirror preferensi tema (localStorage) sebelum frame pertama
+    // digambar, sehingga tidak ada flash light saat pengguna memilih tema gelap.
+    (function () {
+      var mode = 'system';
+      try {
+        var raw = localStorage.getItem('kasku.theme.v1');
+        if (raw) {
+          var parsed = JSON.parse(raw);
+          if (parsed === 'light' || parsed === 'dark' || parsed === 'system') mode = parsed;
+        }
+      } catch (error) {
+        mode = 'system';
+      }
+      var dark = mode === 'dark' ||
+        (mode === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      window.__kaskuThemeMode = mode;
+      window.__kaskuThemeDark = dark;
+      var root = document.documentElement;
+      root.classList.add(dark ? 'theme-dark' : 'theme-light');
+      root.style.backgroundColor = dark ? '#0f172a' : '#edf1f0';
+    })();
+  </script>
+  <link rel="stylesheet" href="assets/css/tailwind.css" />
+  <link rel="stylesheet" href="assets/css/fontawesome.css" />
+  <link rel="stylesheet" href="assets/css/app.css" />
+  <link rel="stylesheet" href="assets/css/native.css" />
+
+</head>
+<body class="min-h-screen">
+
+<div class="phone-frame relative" id="app">
+  <script>
+    // Pasang tema awal ke container aplikasi sebelum frame pertama digambar.
+    (function () {
+      var app = document.getElementById('app');
+      if (app && window.__kaskuThemeDark) app.classList.add('dark-mode');
+    })();
+  </script>
+  <div id="appBootOverlay" class="app-boot-overlay" role="status" aria-live="polite">
+    <div class="app-boot-logo"><i class="fas fa-wallet" aria-hidden="true"></i></div>
+    <p class="app-boot-title">KasKu</p>
+    <p class="app-boot-subtitle" id="appBootMessage">Menyiapkan data...</p>
+  </div>
+  <div class="notch" hidden></div>
+  <div class="status-bar" hidden>
+    <span>9:41</span>
+    <div class="flex gap-1.5 items-center">
+      <i class="fas fa-signal text-xs"></i>
+      <i class="fas fa-wifi text-xs"></i>
+      <i class="fas fa-battery-full text-xs"></i>
+    </div>
+  </div>
+
+  <!-- ==================== ONBOARDING: NAMA ==================== -->
+  <div id="screen-onboard-name" class="screen active pt-16 px-6">
+    <div class="mt-8 mb-10 text-center">
+      <div class="w-20 h-20 rounded-3xl bg-primary-600 flex items-center justify-center mx-auto mb-5 shadow-lg shadow-primary-200">
+        <i class="fas fa-wallet text-white text-3xl"></i>
+      </div>
+      <h1 class="text-2xl font-bold text-slate-800 mb-2">Selamat datang di KasKu</h1>
+      <p class="text-slate-500 text-sm">Aplikasi pencatatan keuangan offline pribadi</p>
+    </div>
+
+    <div class="mb-8">
+      <label class="text-sm font-medium text-slate-600 mb-2 block">Nama kamu</label>
+      <input id="inputName" type="text" placeholder="Contoh: Budi" 
+        class="w-full card p-4 text-base outline-none border border-slate-200 focus:border-primary-500"
+        maxlength="30" />
+    </div>
+
+    <button onclick="goToCreatePin()" class="w-full py-3.5 rounded-xl bg-primary-600 text-white font-semibold text-base shadow-lg shadow-primary-200">
+      Lanjutkan
+    </button>
+  </div>
+
+  <!-- ==================== ONBOARDING: CREATE PIN ==================== -->
+  <div id="screen-onboard-pin" class="screen pin-screen">
+    <div class="pin-screen-wrapper">
+      <div class="text-center">
+        <h1 class="text-xl font-bold text-slate-800 mb-1">Buat PIN Keamanan</h1>
+        <p class="text-slate-500 text-sm">PIN 4 digit untuk melindungi data keuanganmu</p>
+      </div>
+
+      <div class="flex justify-center gap-4" id="pinDots" role="status" aria-live="polite">
+        <div class="pin-dot" data-idx="0"></div>
+        <div class="pin-dot" data-idx="1"></div>
+        <div class="pin-dot" data-idx="2"></div>
+        <div class="pin-dot" data-idx="3"></div>
+      </div>
+
+      <div class="grid grid-cols-3 gap-4 justify-items-center max-w-xs mx-auto">
+        <button type="button" class="keypad-btn" onclick="pressPin(1)" aria-label="1">1</button>
+        <button type="button" class="keypad-btn" onclick="pressPin(2)" aria-label="2">2</button>
+        <button type="button" class="keypad-btn" onclick="pressPin(3)" aria-label="3">3</button>
+        <button type="button" class="keypad-btn" onclick="pressPin(4)" aria-label="4">4</button>
+        <button type="button" class="keypad-btn" onclick="pressPin(5)" aria-label="5">5</button>
+        <button type="button" class="keypad-btn" onclick="pressPin(6)" aria-label="6">6</button>
+        <button type="button" class="keypad-btn" onclick="pressPin(7)" aria-label="7">7</button>
+        <button type="button" class="keypad-btn" onclick="pressPin(8)" aria-label="8">8</button>
+        <button type="button" class="keypad-btn" onclick="pressPin(9)" aria-label="9">9</button>
+        <div class="keypad-btn keypad-spacer" aria-hidden="true"></div>
+        <button type="button" class="keypad-btn" onclick="pressPin(0)" aria-label="0">0</button>
+        <button type="button" class="keypad-btn" onclick="deletePin()" aria-label="Hapus satu digit"><i class="fas fa-backspace text-xl" aria-hidden="true"></i></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== ONBOARDING: CONFIRM PIN ==================== -->
+  <div id="screen-onboard-confirm" class="screen pin-screen">
+    <div class="pin-screen-wrapper">
+      <div class="text-center">
+        <h1 class="text-xl font-bold text-slate-800 mb-1">Konfirmasi PIN</h1>
+        <p class="text-slate-500 text-sm">Masukkan ulang PIN yang sama</p>
+      </div>
+
+      <div class="flex justify-center gap-4" id="pinDotsConfirm" role="status" aria-live="polite">
+        <div class="pin-dot" data-idx="0"></div>
+        <div class="pin-dot" data-idx="1"></div>
+        <div class="pin-dot" data-idx="2"></div>
+        <div class="pin-dot" data-idx="3"></div>
+      </div>
+
+      <div class="grid grid-cols-3 gap-4 justify-items-center max-w-xs mx-auto">
+        <button type="button" class="keypad-btn" onclick="pressConfirm(1)" aria-label="1">1</button>
+        <button type="button" class="keypad-btn" onclick="pressConfirm(2)" aria-label="2">2</button>
+        <button type="button" class="keypad-btn" onclick="pressConfirm(3)" aria-label="3">3</button>
+        <button type="button" class="keypad-btn" onclick="pressConfirm(4)" aria-label="4">4</button>
+        <button type="button" class="keypad-btn" onclick="pressConfirm(5)" aria-label="5">5</button>
+        <button type="button" class="keypad-btn" onclick="pressConfirm(6)" aria-label="6">6</button>
+        <button type="button" class="keypad-btn" onclick="pressConfirm(7)" aria-label="7">7</button>
+        <button type="button" class="keypad-btn" onclick="pressConfirm(8)" aria-label="8">8</button>
+        <button type="button" class="keypad-btn" onclick="pressConfirm(9)" aria-label="9">9</button>
+        <div class="keypad-btn keypad-spacer" aria-hidden="true"></div>
+        <button type="button" class="keypad-btn" onclick="pressConfirm(0)" aria-label="0">0</button>
+        <button type="button" class="keypad-btn" onclick="deleteConfirm()" aria-label="Hapus satu digit"><i class="fas fa-backspace text-xl" aria-hidden="true"></i></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== DASHBOARD ==================== -->
+  <div id="screen-dashboard" class="screen px-5">
+    <div class="screen-header flex justify-between items-center mb-5">
+      <div class="flex items-baseline gap-1 min-w-0">
+        <p class="text-slate-500 text-sm shrink-0">Halo,</p>
+        <h1 class="text-xl font-bold text-slate-800 truncate" id="userNameDisplay">Budi</h1>
+      </div>
+      <button onclick="navigate('settings')" class="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center">
+        <i class="fas fa-cog text-slate-600"></i>
+      </button>
+    </div>
+
+    <!-- Carousel: card sesuai referensi -->
+    <div class="carousel mb-2" id="cardCarousel" onscroll="updateCarouselDots()">
+      <!-- Card 1: Saldo Periode (dark style seperti referensi) -->
+      <div class="carousel-slide dark-card p-5">
+        <div class="dashboard-summary-heading flex justify-between items-start mb-3">
+          <div class="min-w-0 flex-1">
+            <p class="text-sky-200 text-xs font-medium mb-1" id="saldoPeriodeLabel">Saldo bulan ini</p>
+            <h2 class="dashboard-amount dashboard-amount-primary text-3xl font-bold tracking-tight" data-min-font-size="15" id="saldoPeriodeCard">Rp0</h2>
+            <p class="text-sky-200/80 text-xs mt-1" id="saldoPeriodeSub">Pemasukan dikurangi pengeluaran</p>
+          </div>
+          <div class="ring-progress">
+            <span id="saldoPeriodePercent">0%</span>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3 mt-4">
+          <div class="bg-white/10 rounded-xl p-3">
+            <p class="text-sky-200 text-xs mb-0.5">Pemasukan</p>
+            <p class="dashboard-amount dashboard-amount-secondary text-base font-bold text-emerald-300" data-min-font-size="9.5" id="pemasukanBulanCard">Rp0</p>
+          </div>
+          <div class="bg-white/10 rounded-xl p-3">
+            <p class="text-sky-200 text-xs mb-0.5">Pengeluaran</p>
+            <p class="dashboard-amount dashboard-amount-secondary text-base font-bold text-rose-300" data-min-font-size="9.5" id="pengeluaranBulanCard">Rp0</p>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3 mt-3">
+          <div class="bg-white/10 rounded-xl p-3">
+            <p class="text-sky-200 text-xs mb-0.5">Hari tersisa</p>
+            <p class="text-base font-bold" id="sisaHariCard">13 hari</p>
+          </div>
+          <div class="bg-white/10 rounded-xl p-3">
+            <p class="text-sky-200 text-xs mb-0.5">Jatah per hari</p>
+            <p class="dashboard-amount dashboard-amount-secondary text-base font-bold" data-min-font-size="9.5" id="jatahPerHariCard">Rp420.843</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card 2: Total Saldo – warna senada dengan card 1 -->
+      <div class="carousel-slide dark-card p-5">
+        <div class="flex justify-between items-center mb-4">
+          <div class="flex items-center gap-2">
+            <div class="w-8 h-8 rounded-lg bg-teal-500/20 flex items-center justify-center">
+              <i class="fas fa-wallet text-teal-600 text-sm"></i>
+            </div>
+            <span class="text-sm font-medium text-sky-100">Total saldo</span>
+          </div>
+          <span class="text-xs bg-white/10 text-sky-200 px-2.5 py-1 rounded-full flex items-center gap-1">
+            <i class="fas fa-chart-line text-[10px]"></i> Bulan ini
+          </span>
+        </div>
+        <h2 class="dashboard-amount dashboard-amount-primary text-3xl font-bold tracking-tight mb-5" data-min-font-size="15" id="totalSaldoCard">Rp6.470.955</h2>
+        <div class="grid grid-cols-2 gap-3 mb-4">
+          <div class="bg-white/10 rounded-xl p-3">
+            <p class="text-sky-200 text-xs mb-0.5">Sisa saldo terakhir</p>
+            <p class="dashboard-amount dashboard-amount-secondary text-base font-bold" data-min-font-size="9.5" id="sisaSaldoTerakhirCard">Rp1.000.000</p>
+          </div>
+          <div class="bg-white/10 rounded-xl p-3">
+            <p class="text-sky-200 text-xs mb-0.5">Saldo periode ini</p>
+            <p class="dashboard-amount dashboard-amount-secondary text-base font-bold" data-min-font-size="9.5" id="saldoBulanIniCard">Rp5.470.955</p>
+          </div>
+        </div>
+        <button onclick="navigate('accounts')" class="w-full py-3 rounded-xl bg-primary-600 hover:bg-primary-700 text-white text-sm font-semibold flex items-center justify-center gap-2 transition">
+          <i class="fas fa-sliders-h"></i> Sesuaikan saldo akun
+          <i class="fas fa-chevron-right text-xs opacity-70"></i>
+        </button>
+      </div>
+    </div>
+    <div class="flex justify-center gap-1.5 mb-5" id="carouselDots">
+      <span class="dot active"></span>
+      <span class="dot"></span>
+    </div>
+
+    <!-- Quick Budget -->
+    <div class="flex justify-between items-center mb-3">
+      <h3 class="font-semibold text-slate-800">Budget Periode</h3>
+      <button onclick="navigate('budget')" class="text-primary-600 text-sm font-medium">Detail</button>
+    </div>
+    <div class="card p-3 mb-5">
+      <div class="flex justify-between text-sm mb-1">
+        <span class="text-slate-600">Terpakai</span>
+        <span class="font-medium text-slate-800" id="quickBudgetTotals">Belum ada budget</span>
+      </div>
+      <div class="progress-bar">
+        <div class="progress-fill bg-primary-500" id="quickBudgetProgress"></div>
+      </div>
+      <p class="text-xs text-slate-500 mt-2">Sisa budget: <span class="font-semibold text-primary-600" id="quickBudgetRemaining">Rp0</span></p>
+    </div>
+
+    <section id="homeAccountSummary" class="home-account-card mb-5" aria-labelledby="homeAccountTitle">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="homeAccountTitle" class="text-sm font-bold text-slate-800">Saldo akun</h3>
+        <button type="button" onclick="navigate('accounts')" class="text-xs font-semibold text-primary-600">Kelola</button>
+      </div>
+      <div id="homeAccountTabs" class="home-account-tabs mb-3" role="tablist" aria-label="Filter jenis akun"></div>
+      <p id="homeAccountSummaryLabel" class="home-account-meta">Total semua akun · 0 akun</p>
+      <p id="homeAccountTotal" class="home-account-total">Rp 0</p>
+      <div id="homeAccountRows" class="home-account-list" aria-live="polite"></div>
+    </section>
+
+    <!-- Recent -->
+    <div class="flex justify-between items-center mb-3">
+      <h3 class="font-semibold text-slate-800">Transaksi Terbaru</h3>
+      <button onclick="navigate('transactions')" class="text-primary-600 text-sm font-medium">Semua</button>
+    </div>
+    <div class="space-y-2" id="recentList"></div>
+  </div>
+
+  <!-- ==================== TRANSACTIONS ==================== -->
+  <div id="screen-transactions" class="screen px-5">
+    <div class="screen-header flex items-center gap-3 mb-4">
+      <button onclick="goBack()" class="w-9 h-9 rounded-full bg-slate-100 flex items-center justify-center">
+        <i class="fas fa-arrow-left text-slate-600"></i>
+      </button>
+      <h1 class="text-xl font-bold text-slate-800 flex-1">Transaksi</h1>
+    </div>
+
+    <div class="search-box mb-3">
+      <i class="fas fa-search text-slate-400"></i>
+      <input type="text" id="searchTx" placeholder="Cari transaksi, merchant, kategori..." oninput="filterTransactions()" />
+    </div>
+
+    <div class="card p-4 mb-4 tx-date-range">
+      <div class="flex items-center justify-between gap-3 mb-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-primary-100 text-primary-700 flex items-center justify-center">
+            <i class="fas fa-calendar-days"></i>
+          </div>
+          <div class="min-w-0">
+            <p class="text-sm font-semibold text-slate-800">Rentang tanggal</p>
+            <p id="txDateRangeSummary" class="text-xs text-slate-500 truncate">Semua tanggal</p>
+          </div>
+        </div>
+        <button type="button" onclick="clearTransactionDateFilter()" class="text-primary-600 text-xs font-semibold whitespace-nowrap">
+          Reset
+        </button>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <label class="min-w-0">
+          <span class="block text-xs text-slate-500 mb-1">Dari</span>
+          <span class="tx-range-field">
+            <input type="date" id="filterTxStartDate" class="tx-range-input app-date-input" readonly onclick="openDatePicker('filterTxStartDate')" onchange="filterTransactions()" aria-label="Tanggal mulai" />
+            <span class="tx-range-placeholder" aria-hidden="true">hh/bb/yyyy</span>
+          </span>
+        </label>
+        <label class="min-w-0">
+          <span class="block text-xs text-slate-500 mb-1">Sampai</span>
+          <span class="tx-range-field">
+            <input type="date" id="filterTxEndDate" class="tx-range-input app-date-input" readonly onclick="openDatePicker('filterTxEndDate')" onchange="filterTransactions()" aria-label="Tanggal akhir" />
+            <span class="tx-range-placeholder" aria-hidden="true">hh/bb/yyyy</span>
+          </span>
+        </label>
+      </div>
+      <p id="txDateRangeError" class="text-xs text-red-500 mt-2 hidden" role="status"></p>
+    </div>
+
+    <!-- Tab transaksi: Pengeluaran / Pemasukan / Transfer -->
+    <div class="tx-tabs mb-4" id="txTabs" role="tablist" aria-label="Jenis transaksi">
+      <button role="tab" class="tx-tab active" data-f="expense" onclick="setTxFilter('expense')" aria-selected="true">Pengeluaran</button>
+      <button role="tab" class="tx-tab" data-f="income" onclick="setTxFilter('income')" aria-selected="false">Pemasukan</button>
+      <button role="tab" class="tx-tab" data-f="transfer" onclick="setTxFilter('transfer')" aria-selected="false">Transfer</button>
+    </div>
+
+    <div class="space-y-2" id="txList"></div>
+  </div>
+
+  <!-- ==================== ADD TRANSACTION ==================== -->
+  <div id="screen-add" class="screen px-5">
+    <div class="screen-header flex items-center gap-3 mb-5">
+      <button onclick="goBack()" class="w-9 h-9 rounded-full bg-slate-100 flex items-center justify-center">
+        <i class="fas fa-arrow-left text-slate-600"></i>
+      </button>
+      <h1 class="text-xl font-bold text-slate-800" id="addTitle">Catat Transaksi</h1>
+    </div>
+
+    <div class="flex bg-slate-100 rounded-xl p-1 mb-5">
+      <button id="type-expense" onclick="setType('expense')" class="flex-1 py-2.5 rounded-lg text-sm font-semibold bg-white shadow text-red-500">Pengeluaran</button>
+      <button id="type-income" onclick="setType('income')" class="flex-1 py-2.5 rounded-lg text-sm font-medium text-slate-500">Pemasukan</button>
+      <button id="type-transfer" onclick="setType('transfer')" class="flex-1 py-2.5 rounded-lg text-sm font-medium text-slate-500">Transfer</button>
+    </div>
+
+    <div id="txEntryFields">
+
+    <div class="mb-5">
+      <input type="text" class="amount-input" value="Rp 0" id="amountInput" inputmode="numeric" autocomplete="off" data-money-input data-money-required readonly />
+    </div>
+
+    <!-- Date: Hari ini / Kemarin / Atur tanggal -->
+    <div class="mb-4">
+      <label class="text-xs font-medium text-slate-500 mb-2 block">Tanggal</label>
+      <div class="flex gap-2 mb-2" id="dateChips">
+        <button class="date-chip active" data-d="today" onclick="setDateChip('today')">Hari ini</button>
+        <button class="date-chip" data-d="yesterday" onclick="setDateChip('yesterday')">Kemarin</button>
+        <button class="date-chip" data-d="custom" onclick="setDateChip('custom')">Atur tanggal</button>
+      </div>
+      <input type="date" id="txDate" class="w-full date-custom app-date-input" readonly onclick="openDatePicker('txDate')" onchange="onCustomDate()" />
+    </div>
+
+    <p class="text-sm font-medium text-slate-600 mb-2">Kategori</p>
+    <div class="category-grid mb-3" id="categoryGrid">
+      <div class="cat-btn selected" data-cat="Makan" onclick="selectCat(this)">
+        <div class="cat-icon bg-orange-500"><i class="fas fa-utensils"></i></div><span>Makan</span>
+      </div>
+      <div class="cat-btn" data-cat="Transport" onclick="selectCat(this)">
+        <div class="cat-icon bg-blue-500"><i class="fas fa-bus"></i></div><span>Transport</span>
+      </div>
+      <div class="cat-btn" data-cat="Belanja" onclick="selectCat(this)">
+        <div class="cat-icon bg-purple-500"><i class="fas fa-shopping-bag"></i></div><span>Belanja</span>
+      </div>
+      <div class="cat-btn" data-cat="Tagihan" onclick="selectCat(this)">
+        <div class="cat-icon bg-slate-500"><i class="fas fa-bolt"></i></div><span>Tagihan</span>
+      </div>
+      <div class="cat-btn" data-cat="Kesehatan" onclick="selectCat(this)">
+        <div class="cat-icon bg-pink-500"><i class="fas fa-heart"></i></div><span>Kesehatan</span>
+      </div>
+      <div class="cat-btn" data-cat="Hiburan" onclick="selectCat(this)">
+        <div class="cat-icon bg-indigo-500"><i class="fas fa-gamepad"></i></div><span>Hiburan</span>
+      </div>
+      <div class="cat-btn" data-cat="Rumah" onclick="selectCat(this)">
+        <div class="cat-icon bg-emerald-500"><i class="fas fa-home"></i></div><span>Rumah</span>
+      </div>
+      <div class="cat-btn" data-cat="Lainnya" onclick="selectCat(this)">
+        <div class="cat-icon bg-teal-500"><i class="fas fa-ellipsis-h"></i></div><span>Lainnya</span>
+      </div>
+    </div>
+
+    <!-- Sub Kategori -->
+    <div class="mb-4">
+      <label class="text-xs font-medium text-slate-500 mb-1 block">Sub Kategori (opsional)</label>
+      <input type="hidden" id="txSubCat" value="" />
+      <div id="txSubCatChips" class="flex flex-wrap gap-2" role="group" aria-label="Pilihan sub kategori"></div>
+    </div>
+
+    <!-- Merchant -->
+    <div class="mb-4">
+      <label class="text-xs font-medium text-slate-500 mb-1 block">Merchant / Toko</label>
+      <input type="text" id="txMerchant" placeholder="Contoh: Indomaret, Gojek, Gaji" 
+        class="w-full card p-3 text-sm outline-none border border-slate-100" />
+    </div>
+
+    <!-- Catatan -->
+    <div class="mb-4">
+      <label class="text-xs font-medium text-slate-500 mb-1 block">Catatan (opsional)</label>
+      <textarea id="txNote" rows="2" placeholder="Contoh: Makan siang bareng teman, promo cashback..." 
+        class="w-full card p-3 text-sm outline-none border border-slate-100 resize-none"></textarea>
+    </div>
+
+    <div class="mb-6">
+      <label class="text-xs font-medium text-slate-500 mb-1 block">Akun</label>
+      <div class="card p-3 flex items-center justify-between cursor-pointer" onclick="openAccountPicker()">
+        <div class="flex items-center gap-3">
+          <div class="account-logo bg-emerald-500" id="selectedAccLogo">C</div>
+          <span class="text-sm font-medium text-slate-800" id="selectedAccName">Cash</span>
+        </div>
+        <i class="fas fa-chevron-down text-slate-400 text-xs"></i>
+      </div>
+    </div>
+
+    </div>
+
+    <!-- Transfer antar akun (dicatat manual dari form ini) -->
+    <div id="transferFields" class="space-y-4 hidden" hidden>
+      <div>
+        <label class="text-xs font-medium text-slate-500 mb-1 block">Nominal</label>
+        <input type="text" id="transferAmount" value="Rp 0" inputmode="numeric" autocomplete="off" class="amount-input" data-money-input data-money-required readonly />
+      </div>
+      <div>
+        <label class="text-xs font-medium text-slate-500 mb-1 block">Dari</label>
+        <div class="transfer-account-picker">
+          <button type="button" id="transferFromButton" class="transfer-account-trigger" onclick="window.openTransferAccountPicker('from')" aria-haspopup="dialog">
+            <span id="transferFromIcon" class="account-logo transfer-account-icon" aria-hidden="true"></span>
+            <span id="transferFromLabel" class="transfer-account-name">Pilih akun sumber</span>
+            <i class="fas fa-chevron-down text-slate-500" aria-hidden="true"></i>
+          </button>
+          <input type="hidden" id="transferFrom" value="" />
+        </div>
+      </div>
+      <div class="flex justify-center">
+        <div class="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center text-slate-500">
+          <i class="fas fa-arrow-down"></i>
+        </div>
+      </div>
+      <div>
+        <label class="text-xs font-medium text-slate-500 mb-1 block">Ke</label>
+        <div class="transfer-account-picker">
+          <button type="button" id="transferToButton" class="transfer-account-trigger" onclick="window.openTransferAccountPicker('to')" aria-haspopup="dialog">
+            <span id="transferToIcon" class="account-logo transfer-account-icon" aria-hidden="true"></span>
+            <span id="transferToLabel" class="transfer-account-name">Pilih akun tujuan</span>
+            <i class="fas fa-chevron-down text-slate-500" aria-hidden="true"></i>
+          </button>
+          <input type="hidden" id="transferTo" value="" />
+        </div>
+      </div>
+      <div>
+        <label class="text-xs font-medium text-slate-500 mb-2 block">Biaya admin</label>
+        <div class="flex flex-wrap gap-2" id="adminFeeChips">
+          <button type="button" class="date-chip active" data-fee="0" onclick="setAdminFee(this)">Gratis</button>
+          <button type="button" class="date-chip" data-fee="2500" onclick="setAdminFee(this)">Rp 2.500</button>
+          <button type="button" class="date-chip" data-fee="6500" onclick="setAdminFee(this)">Rp 6.500</button>
+          <button type="button" class="date-chip" data-fee="custom" onclick="setAdminFee(this)">Atur sendiri</button>
+        </div>
+        <input type="text" id="customAdminFee" inputmode="numeric" autocomplete="off" placeholder="Masukkan biaya admin" class="w-full card p-3 text-sm outline-none mt-2 hidden" data-money-input readonly hidden />
+      </div>
+      <div>
+        <label class="text-xs font-medium text-slate-500 mb-1 block">Catatan (opsional)</label>
+        <input type="text" id="transferNote" placeholder="Contoh: Top up OVO" class="w-full card p-3 text-sm outline-none" />
+      </div>
+    </div>
+
+    <!-- Tombol: Simpan & Tambah Lagi + Simpan -->
+    <div class="flex gap-3" id="txSaveButtons">
+      <button onclick="saveTransaction(true)" class="flex-1 py-3.5 rounded-xl border-2 border-primary-600 text-primary-600 font-semibold text-sm">
+        Simpan & Tambah Lagi
+      </button>
+      <button onclick="saveTransaction(false)" class="flex-1 py-3.5 rounded-xl bg-primary-600 text-white font-semibold text-sm shadow-lg shadow-primary-200">
+        Simpan
+      </button>
+    </div>
+    <button id="transferSaveButton" onclick="saveTransfer()" class="w-full py-3.5 rounded-xl bg-primary-600 text-white font-semibold hidden" hidden>Transfer</button>
+  </div>
+
+  <!-- ==================== EDIT TRANSACTION ==================== -->
+  <div id="screen-edit" class="screen px-5">
+    <div class="screen-header flex items-center gap-3 mb-5">
+      <button onclick="goBack()" class="w-9 h-9 rounded-full bg-slate-100 flex items-center justify-center">
+        <i class="fas fa-arrow-left text-slate-600"></i>
+      </button>
+      <h1 class="text-xl font-bold text-slate-800 flex-1">Edit Transaksi</h1>
+      <button onclick="deleteTransaction()" aria-label="Hapus transaksi" title="Hapus transaksi" class="w-10 h-10 rounded-xl bg-red-50 flex items-center justify-center text-red-600 border border-red-200">
+        <i class="fas fa-trash-can"></i>
+      </button>
+    </div>
+
+    <div class="flex bg-slate-100 rounded-xl p-1 mb-5">
+      <button id="edit-type-expense" onclick="setEditType('expense')" class="flex-1 py-2.5 rounded-lg text-sm font-semibold bg-white shadow text-red-500">Pengeluaran</button>
+      <button id="edit-type-income" onclick="setEditType('income')" class="flex-1 py-2.5 rounded-lg text-sm font-medium text-slate-500">Pemasukan</button>
+    </div>
+
+    <div class="mb-5">
+      <input type="text" class="amount-input" value="Rp 45.000" id="editAmount" inputmode="numeric" autocomplete="off" data-money-input data-money-required readonly />
+    </div>
+
+    <div class="mb-4">
+      <label class="text-xs font-medium text-slate-500 mb-1 block">Tanggal</label>
+      <input type="date" id="editDate" class="w-full app-date-input" readonly onclick="openDatePicker('editDate')" value="2026-11-12" />
+    </div>
+
+    <div id="editCategoryFields" class="mb-4">
+      <label class="text-xs font-medium text-slate-500 mb-1 block">Kategori</label>
+      <div class="card p-3 flex items-center gap-3">
+        <div id="editCategoryIcon" class="w-9 h-9 rounded-lg bg-slate-500 text-white flex items-center justify-center">
+          <i class="fas fa-receipt"></i>
+        </div>
+        <input type="hidden" id="editCategory" value="" />
+        <button type="button" onclick="openEditCategoryPicker()" aria-label="Pilih kategori" class="flex-1 flex items-center justify-between gap-2 text-left">
+          <span id="editCategoryName" class="text-sm font-medium text-slate-800 truncate">Pilih kategori</span>
+          <i class="fas fa-chevron-down text-slate-400 text-xs"></i>
+        </button>
+      </div>
+      <input type="hidden" id="editSubcategory" value="" />
+      <div id="editSubcategoryChips" class="flex flex-wrap gap-2 mt-2" role="group" aria-label="Pilihan sub kategori"></div>
+    </div>
+
+    <div class="mb-4">
+      <label class="text-xs font-medium text-slate-500 mb-1 block">Merchant / Toko</label>
+      <input type="text" id="editMerchant" value="Warung Padang" class="w-full card p-3 text-sm outline-none border border-slate-100" />
+    </div>
+
+    <div class="mb-4">
+      <label class="text-xs font-medium text-slate-500 mb-1 block">Catatan</label>
+      <textarea id="editNote" rows="2" class="w-full card p-3 text-sm outline-none border border-slate-100 resize-none">Makan siang</textarea>
+    </div>
+
+    <div id="editAccountFields" class="mb-6">
+      <label class="text-xs font-medium text-slate-500 mb-1 block">Akun</label>
+      <button type="button" onclick="openAccountPicker('edit')" class="card p-3 w-full flex items-center justify-between text-left">
+        <div class="flex items-center gap-3">
+          <div id="editAccountLogo" class="account-logo"></div>
+          <span id="editAccountName" class="text-sm font-medium text-slate-800">Pilih akun</span>
+        </div>
+        <i class="fas fa-chevron-down text-slate-400 text-xs"></i>
+      </button>
+      <input id="editAccountValue" type="hidden" />
+    </div>
+
+    <button onclick="saveEdit()" class="w-full py-3.5 rounded-xl bg-primary-600 text-white font-semibold shadow-lg shadow-primary-200">
+      Simpan Perubahan
+    </button>
+  </div>
+
+  <!-- ==================== SCAN ==================== -->
+  <div id="screen-scan" class="screen px-5">
+    <div class="screen-header flex items-center gap-3 mb-5">
+      <button onclick="goBack()" class="w-9 h-9 rounded-full bg-slate-100 flex items-center justify-center">
+        <i class="fas fa-arrow-left text-slate-600"></i>
+      </button>
+      <h1 class="text-xl font-bold text-slate-800">Scan Struk</h1>
+    </div>
+    <div class="card p-4 mb-4">
+      <img id="receiptPreview" class="w-full max-h-60 object-contain rounded-xl mb-3 hidden" alt="Foto struk yang dipilih" hidden />
+      <div id="receiptPlaceholder" class="py-8 text-center">
+        <i class="fas fa-receipt text-3xl text-slate-400 mb-3"></i>
+        <p class="font-semibold text-slate-800 mb-1">Ambil atau pilih foto struk</p>
+        <p class="text-sm text-slate-500">Teks akan dibaca di perangkat, lalu hasilnya bisa diperiksa sebelum disimpan.</p>
+      </div>
+      <p id="receiptScanStatus" class="text-sm text-slate-600 text-center" role="status" aria-live="polite">
+        Struk tidak dikirim ke layanan luar.
+      </p>
+      <pre id="receiptOcrText" class="text-xs text-slate-600 whitespace-pre-wrap max-h-32 overflow-y-auto mt-3 hidden" hidden></pre>
+    </div>
+    <div class="grid grid-cols-2 gap-3 mb-3">
+      <button type="button" onclick="captureReceipt('camera')" class="py-3 rounded-xl bg-primary-600 text-white font-semibold text-sm">
+        <i class="fas fa-camera mr-1"></i> Ambil Foto
+      </button>
+      <button type="button" onclick="captureReceipt('gallery')" class="py-3 rounded-xl border border-slate-300 text-slate-700 font-semibold text-sm">
+        <i class="fas fa-image mr-1"></i> Pilih Galeri
+      </button>
+    </div>
+    <button id="useReceiptScanButton" type="button" onclick="useReceiptScan()" class="w-full py-3.5 rounded-xl bg-primary-600 text-white font-semibold mb-3 hidden" hidden>
+      Periksa & Isi Transaksi
+    </button>
+    <button onclick="navigate('add')" class="w-full py-3.5 rounded-xl border border-slate-300 text-slate-700 font-semibold">Input Transaksi Manual</button>
+  </div>
+
+  <!-- ==================== IMPORT CSV ==================== -->
+  <div id="screen-import" class="screen">
+    <div class="screen-header import-header flex items-center gap-3">
+      <button onclick="cancelImportPreview()" class="w-9 h-9 rounded-full bg-slate-100 flex items-center justify-center flex-shrink-0">
+        <i class="fas fa-arrow-left text-slate-600"></i>
+      </button>
+      <div class="min-w-0 flex-1">
+        <h1 class="text-xl font-bold text-slate-800">Pratinjau Impor</h1>
+        <p class="text-xs text-slate-500 truncate" id="importFileName">CSV</p>
+      </div>
+    </div>
+    <div id="importBody" class="import-body">
+      <div id="importFileSummary"></div>
+      <div id="importSkipped"></div>
+      <div id="importAccountCards" class="import-cards"></div>
+      <div id="importFinalSummary" class="card import-final" hidden></div>
+    </div>
+    <div class="import-footer">
+      <p id="importFooterSummary" class="import-footer-summary"></p>
+      <button type="button" id="importCommitButton" onclick="commitImport()" class="import-commit">Impor</button>
+    </div>
+    <div id="importProgress" class="import-progress-overlay" hidden>
+      <div class="import-progress-card">
+        <p class="import-progress-title">Mengimpor data\u2026</p>
+        <div class="import-progress-bar"><div id="importProgressFill" class="import-progress-fill"></div></div>
+        <p id="importProgressText" class="import-progress-text">0%</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== BUDGET ==================== -->
+  <div id="screen-budget" class="screen px-5">
+    <div class="screen-header flex items-center gap-3 mb-5">
+      <button onclick="goBack()" class="w-9 h-9 rounded-full bg-slate-100 flex items-center justify-center">
+        <i class="fas fa-arrow-left text-slate-600"></i>
+      </button>
+      <h1 class="text-xl font-bold text-slate-800 flex-1">Budget</h1>
+    </div>
+
+    <div class="card p-4 mb-5 bg-gradient-to-r from-primary-50 to-teal-50 border border-primary-100">
+      <div class="flex justify-between items-end mb-2">
+        <div>
+          <p class="text-sm text-slate-600">Total Budget Periode</p>
+          <p class="text-2xl font-bold text-slate-800" id="totalBudgetDisplay">Rp0</p>
+        </div>
+        <p class="text-sm font-semibold text-primary-600" id="budgetPercent">0% terpakai</p>
+      </div>
+      <div class="progress-bar mb-2">
+        <div class="progress-fill bg-primary-500" id="budgetProgress"></div>
+      </div>
+      <div class="flex justify-between text-sm">
+        <span class="text-slate-500" id="budgetSpent">Terpakai Rp0</span>
+        <span class="font-semibold text-primary-600" id="budgetRemaining">Sisa Rp0</span>
+      </div>
+    </div>
+
+    <div class="flex justify-between items-center mb-3">
+      <h3 class="font-semibold text-slate-800">Kategori yang di-Budget</h3>
+      <button onclick="openAddBudgetCat()" class="text-primary-600 text-sm font-medium">+ Tambah</button>
+    </div>
+
+    <div class="space-y-3" id="budgetList"></div>
+  </div>
+
+  <!-- ==================== REPORTS ==================== -->
+  <div id="screen-reports" class="screen px-5">
+    <div class="screen-header flex items-center gap-3 mb-5">
+      <button onclick="goBack()" class="w-9 h-9 rounded-full bg-slate-100 flex items-center justify-center">
+        <i class="fas fa-arrow-left text-slate-600"></i>
+      </button>
+      <h1 class="text-xl font-bold text-slate-800 flex-1">Laporan</h1>
+      <button type="button" onclick="exportReportPdf()" class="flex items-center gap-2 rounded-xl bg-primary-600 text-white px-3 py-2 text-sm font-semibold">
+        <i class="fas fa-file-pdf"></i><span>Simpan PDF</span>
+      </button>
+    </div>
+
+    <div class="card p-4 mb-4 tx-date-range">
+      <div class="flex items-center justify-between gap-3 mb-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-primary-100 text-primary-700 flex items-center justify-center">
+            <i class="fas fa-calendar-days"></i>
+          </div>
+          <div class="min-w-0">
+            <p class="text-sm font-semibold text-slate-800">Rentang tanggal laporan</p>
+            <p id="repDateRangeSummary" class="text-xs text-slate-500 truncate">Bulan ini</p>
+          </div>
+        </div>
+        <button type="button" onclick="resetReportDateRange()" class="text-primary-600 text-xs font-semibold whitespace-nowrap">
+          Reset
+        </button>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <label class="min-w-0">
+          <span class="block text-xs text-slate-500 mb-1">Dari</span>
+          <span class="tx-range-field">
+            <input type="date" id="repStartDate" class="tx-range-input app-date-input" readonly onclick="openDatePicker('repStartDate')" onchange="filterReports()" aria-label="Tanggal mulai laporan" />
+            <span class="tx-range-placeholder" aria-hidden="true">hh/bb/yyyy</span>
+          </span>
+        </label>
+        <label class="min-w-0">
+          <span class="block text-xs text-slate-500 mb-1">Sampai</span>
+          <span class="tx-range-field">
+            <input type="date" id="repEndDate" class="tx-range-input app-date-input" readonly onclick="openDatePicker('repEndDate')" onchange="filterReports()" aria-label="Tanggal akhir laporan" />
+            <span class="tx-range-placeholder" aria-hidden="true">hh/bb/yyyy</span>
+          </span>
+        </label>
+      </div>
+      <p id="repDateRangeError" class="text-xs text-red-500 mt-2 hidden" role="status"></p>
+    </div>
+
+    <div class="filter-row mb-5" id="repFilter">
+      <button class="filter-btn active" data-f="category" onclick="setRepFilter('category')">Kategori</button>
+      <button class="filter-btn" data-f="account" onclick="setRepFilter('account')">Akun</button>
+      <button class="filter-btn" data-f="merchant" onclick="setRepFilter('merchant')">Merchant</button>
+    </div>
+
+    <div class="grid grid-cols-2 gap-3 mb-5">
+      <div class="card p-4" id="repIncomeCard">
+        <p class="text-xs text-slate-500 mb-1">Pemasukan</p>
+        <p class="text-lg font-bold text-emerald-600" id="repIncomeTotal">Rp0</p>
+      </div>
+      <div class="card p-4" id="repExpenseCard">
+        <p class="text-xs text-slate-500 mb-1">Pengeluaran</p>
+        <p class="text-lg font-bold text-red-500" id="repExpenseTotal">Rp0</p>
+      </div>
+    </div>
+
+    <!-- Statistik bulanan – grafik garis -->
+    <div class="card p-5 mb-5" id="repTrendCard">
+      <div class="flex justify-between items-center mb-4">
+        <div>
+          <p class="font-semibold text-slate-800">Tren Bulanan</p>
+          <p id="repTrendContext" class="text-xs text-slate-500 mt-1"></p>
+        </div>
+        <div id="repTrendLegend" class="flex flex-wrap items-center justify-end gap-x-3 gap-y-1 text-xs text-slate-600 max-w-[55%]"></div>
+      </div>
+      <div class="h-32 w-full" id="repTrendGraph"></div>
+      <div class="grid grid-cols-3 gap-2 mt-4 pt-3 border-t border-slate-100">
+        <div class="text-center">
+          <p class="text-xs text-slate-500">Rata-rata masuk / bulan</p>
+          <p class="text-sm font-semibold text-emerald-600" id="repAverageIncome">Rp0</p>
+        </div>
+        <div class="text-center">
+          <p class="text-xs text-slate-500">Rata-rata keluar / bulan</p>
+          <p class="text-sm font-semibold text-rose-500" id="repAverageExpense">Rp0</p>
+        </div>
+        <div class="text-center">
+          <p class="text-xs text-slate-500">Tren</p>
+          <p class="text-sm font-semibold text-primary-600" id="repTrend">-</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="card p-5 mb-5" id="repCategoryCard">
+      <p class="font-semibold text-slate-800 mb-4" id="repBreakdownTitle">Pengeluaran per Kategori</p>
+      <div class="report-breakdown-layout">
+        <div id="repDonutChart" class="donut-chart" role="img" aria-label="Komposisi pengeluaran">
+          <div class="donut-chart-hole">
+            <span>Total</span>
+            <strong id="repDonutTotal">Rp0</strong>
+          </div>
+        </div>
+        <div class="space-y-2 text-sm" id="repBreakdown"></div>
+      </div>
+    </div>
+
+    <div class="card p-5">
+      <p class="font-semibold text-slate-800 mb-4">Arus Kas Periode</p>
+      <div class="space-y-3">
+        <div id="repIncomeBar">
+          <div class="flex justify-between text-sm mb-1"><span class="text-slate-600">Pemasukan</span><span class="font-medium text-emerald-600" id="repIncomeBarValue">Rp0</span></div>
+          <div class="progress-bar"><div class="progress-fill bg-emerald-500" id="repIncomeBarFill"></div></div>
+        </div>
+        <div id="repExpenseBar">
+          <div class="flex justify-between text-sm mb-1"><span class="text-slate-600">Pengeluaran</span><span class="font-medium text-red-500" id="repExpenseBarValue">Rp0</span></div>
+          <div class="progress-bar"><div class="progress-fill bg-red-500" id="repExpenseBarFill"></div></div>
+        </div>
+      </div>
+      <div class="mt-4 pt-4 border-t border-slate-100 flex justify-between" id="repSisaRow">
+        <span class="font-medium text-slate-700">Sisa</span>
+        <span class="font-bold text-primary-600" id="repNetTotal">Rp0</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SETTINGS ==================== -->
+  <div id="screen-settings" class="screen px-5">
+    <div class="screen-header flex items-center gap-3 mb-6">
+      <button onclick="goBack()" class="w-9 h-9 rounded-full bg-slate-100 flex items-center justify-center">
+        <i class="fas fa-arrow-left text-slate-600"></i>
+      </button>
+      <h1 class="text-xl font-bold text-slate-800">Pengaturan</h1>
+    </div>
+
+    <div class="space-y-2">
+      <button type="button" class="card p-4 flex items-center gap-3 w-full text-left" onclick="openProfileEditor()">
+        <div class="w-10 h-10 rounded-xl bg-primary-100 flex items-center justify-center text-primary-600"><i class="fas fa-user"></i></div>
+        <div class="flex-1">
+          <p class="font-medium text-slate-800">Profil</p>
+          <p class="text-xs text-slate-500" id="settingsName">Budi</p>
+        </div>
+        <i class="fas fa-chevron-right text-slate-400 text-sm"></i>
+      </button>
+
+      <div class="card p-4 flex items-center gap-3 cursor-pointer" onclick="navigate('security')">
+        <div class="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center text-slate-600"><i class="fas fa-lock"></i></div>
+        <div class="flex-1">
+          <p class="font-medium text-slate-800">Keamanan</p>
+          <p class="text-xs text-slate-500">PIN dan Auto-lock</p>
+        </div>
+        <i class="fas fa-chevron-right text-slate-400 text-sm"></i>
+      </div>
+
+      <div class="card p-4 flex items-center gap-3 cursor-pointer" onclick="navigate('accounts')">
+        <div class="w-10 h-10 rounded-xl bg-blue-100 flex items-center justify-center text-blue-600"><i class="fas fa-wallet"></i></div>
+        <div class="flex-1">
+          <p class="font-medium text-slate-800">Kelola Akun</p>
+          <p class="text-xs text-slate-500">Cash, Bank, E-Wallet, Investasi</p>
+        </div>
+        <i class="fas fa-chevron-right text-slate-400 text-sm"></i>
+      </div>
+
+      <button type="button" class="card p-4 flex items-center gap-3 w-full text-left" onclick="openPaydayEditor()">
+        <div class="w-10 h-10 rounded-xl bg-amber-100 flex items-center justify-center text-amber-600"><i class="fas fa-calendar-alt"></i></div>
+        <div class="flex-1">
+          <p class="font-medium text-slate-800">Tanggal Gajian</p>
+          <p class="text-xs text-slate-500" id="paydayStatus">Saat ini: tanggal 5</p>
+        </div>
+        <i class="fas fa-chevron-right text-slate-400 text-sm"></i>
+      </button>
+
+      <button type="button" class="card p-4 flex items-center gap-3 w-full text-left" onclick="openCategoryManager()">
+        <div class="w-10 h-10 rounded-xl bg-purple-100 flex items-center justify-center text-purple-600"><i class="fas fa-tags"></i></div>
+        <div class="flex-1">
+          <p class="font-medium text-slate-800">Kategori & Sub Kategori</p>
+          <p class="text-xs text-slate-500">Tambah kategori dan sub kategori transaksi</p>
+        </div>
+        <i class="fas fa-chevron-right text-slate-400 text-sm"></i>
+      </button>
+
+      <div class="card p-4">
+        <div class="flex items-center gap-3 mb-3">
+          <div class="w-10 h-10 rounded-xl bg-emerald-100 flex items-center justify-center text-emerald-600"><i class="fas fa-file-import"></i></div>
+          <div>
+            <p class="font-medium text-slate-800">Data Transaksi</p>
+            <p class="text-xs text-slate-500">Impor atau ekspor CSV</p>
+          </div>
+        </div>
+        <input id="importCsvFile" type="file" accept=".csv,text/csv" hidden onchange="handleImportFile(event)">
+        <div class="flex gap-2">
+          <button type="button" onclick="importTransactions()" class="flex-1 py-2 rounded-lg bg-primary-600 text-white text-xs font-semibold">Impor CSV</button>
+          <button type="button" id="sampleImportButton" onclick="importSampleTransactions()" class="flex-1 py-2 rounded-lg bg-slate-100 text-slate-700 text-xs font-semibold">Sample</button>
+          <button type="button" onclick="exportTransactions()" class="flex-1 py-2 rounded-lg bg-slate-100 text-slate-700 text-xs font-semibold">Ekspor</button>
+        </div>
+        <button type="button" id="undoImportButton" onclick="undoLastImport()" class="w-full mt-2 py-2 rounded-lg bg-red-50 text-red-600 text-xs font-semibold" hidden>Batalkan Impor Terakhir</button>
+      </div>
+
+      <div class="card p-4 flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center text-slate-600"><i class="fas fa-moon"></i></div>
+        <div class="flex-1">
+          <p class="font-medium text-slate-800">Dark Mode</p>
+          <p class="text-xs text-slate-500" id="themeStatus">Ikuti sistem</p>
+        </div>
+        <button id="darkModeToggle" type="button" role="switch" aria-checked="false" aria-label="Aktifkan tema gelap"
+          onclick="toggleDarkMode()" class="w-12 h-7 rounded-full bg-slate-300 p-1 transition-colors">
+          <span id="darkModeThumb" class="block w-5 h-5 rounded-full bg-white shadow transition-transform"></span>
+        </button>
+      </div>
+
+      <div class="card p-4 flex items-center gap-3 mt-4">
+        <div class="w-10 h-10 rounded-xl bg-red-50 flex items-center justify-center text-red-500"><i class="fas fa-info-circle"></i></div>
+        <div class="flex-1">
+          <p class="font-medium text-slate-800">Tentang KasKu</p>
+          <p class="text-xs text-slate-500">v<span id="appVersionLabel">1.4.12</span> • Offline-first</p>
+        </div>
+      </div>
+
+      <div class="card p-4 mt-4 border border-red-200">
+        <p class="font-semibold text-red-600">Hapus data aplikasi</p>
+        <p class="text-xs text-slate-500 mt-1 mb-3">Menghapus transaksi, akun, budget, profil, dan PIN dari perangkat ini. Tindakan ini tidak dapat dibatalkan.</p>
+        <button onclick="clearAppData()" class="w-full py-3 rounded-xl bg-red-600 text-white font-semibold text-sm">
+          Hapus Semua Data
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SECURITY ==================== -->
+  <div id="screen-security" class="screen px-5">
+    <div class="screen-header flex items-center gap-3 mb-6">
+      <button onclick="goBack()" class="w-9 h-9 rounded-full bg-slate-100 flex items-center justify-center">
+        <i class="fas fa-arrow-left text-slate-600"></i>
+      </button>
+      <h1 class="text-xl font-bold text-slate-800">Keamanan</h1>
+    </div>
+
+    <div class="space-y-3">
+      <div class="card p-4 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-primary-100 flex items-center justify-center text-primary-600"><i class="fas fa-key"></i></div>
+          <div>
+            <p class="font-medium text-slate-800">Ubah PIN</p>
+            <p class="text-xs text-slate-500" id="pinAvailability">PIN 4 digit aktif</p>
+          </div>
+        </div>
+        <button type="button" onclick="openChangePinModal()" class="px-3 py-2 rounded-lg bg-primary-50 text-primary-700 text-sm font-semibold">Ubah</button>
+      </div>
+
+      <div class="card p-4 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center text-slate-600"><i class="fas fa-fingerprint"></i></div>
+          <div class="min-w-0">
+            <p class="font-medium text-slate-800">Fingerprint / Face ID</p>
+            <p class="text-xs text-slate-500" id="biometricAvailability">Hanya bisa digunakan di Android</p>
+          </div>
+        </div>
+        <button id="biometricToggle" type="button" role="switch" aria-checked="false" aria-label="Aktifkan buka dengan biometrik"
+          onclick="toggleBiometricUnlock()" class="w-12 h-7 shrink-0 rounded-full bg-slate-300 p-1 transition-colors">
+          <span id="biometricThumb" class="block w-5 h-5 rounded-full bg-white shadow transition-transform"></span>
+        </button>
+      </div>
+
+      <div class="card p-4">
+        <p class="font-medium text-slate-800 mb-3" id="autoLockLabel">Auto-lock setelah</p>
+        <div class="space-y-2" id="autoLockOptions" role="radiogroup" aria-labelledby="autoLockLabel">
+          <button type="button" role="radio" aria-checked="false" data-autolock="0" onclick="saveAutoLock(this)" class="autolock-option"><span class="text-sm">Segera (setiap kali keluar)</span><i class="fas fa-check" aria-hidden="true"></i></button>
+          <button type="button" role="radio" aria-checked="false" data-autolock="1" onclick="saveAutoLock(this)" class="autolock-option"><span class="text-sm">1 menit</span><i class="fas fa-check" aria-hidden="true"></i></button>
+          <button type="button" role="radio" aria-checked="false" data-autolock="5" onclick="saveAutoLock(this)" class="autolock-option"><span class="text-sm">5 menit</span><i class="fas fa-check" aria-hidden="true"></i></button>
+          <button type="button" role="radio" aria-checked="false" data-autolock="15" onclick="saveAutoLock(this)" class="autolock-option"><span class="text-sm">15 menit</span><i class="fas fa-check" aria-hidden="true"></i></button>
+          <button type="button" role="radio" aria-checked="false" data-autolock="-1" onclick="saveAutoLock(this)" class="autolock-option"><span class="text-sm">Tidak pernah</span><i class="fas fa-check" aria-hidden="true"></i></button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== ACCOUNTS ==================== -->
+  <div id="screen-accounts" class="screen px-5">
+    <div class="screen-header flex items-center gap-3 mb-5">
+      <button onclick="goBack()" class="w-9 h-9 rounded-full bg-slate-100 flex items-center justify-center">
+        <i class="fas fa-arrow-left text-slate-600"></i>
+      </button>
+      <h1 class="text-xl font-bold text-slate-800 flex-1">Kelola Akun</h1>
+      <button onclick="openAddAccount()" class="text-primary-600 text-sm font-medium">+ Tambah</button>
+    </div>
+    <div class="space-y-4" id="accountGroups"></div>
+  </div>
+
+  <!-- FAB -->
+  <div class="fab hidden" id="mainFab" onclick="openAddSheet()">
+    <i class="fas fa-plus"></i>
+  </div>
+
+  <!-- Bottom Nav -->
+  <div class="bottom-nav hidden" id="bottomNav">
+    <div class="nav-item active" data-screen="dashboard" onclick="navigate('dashboard')">
+      <i class="fas fa-home"></i><span>Beranda</span>
+    </div>
+    <div class="nav-item" data-screen="transactions" onclick="navigate('transactions')">
+      <i class="fas fa-list"></i><span>Transaksi</span>
+    </div>
+    <div class="w-14"></div>
+    <div class="nav-item" data-screen="budget" onclick="navigate('budget')">
+      <i class="fas fa-chart-pie"></i><span>Budget</span>
+    </div>
+    <div class="nav-item" data-screen="reports" onclick="navigate('reports')">
+      <i class="fas fa-chart-bar"></i><span>Laporan</span>
+    </div>
+  </div>
+
+  <div id="appToast" class="app-toast" role="status" aria-live="polite" hidden></div>
+
+  <div id="accountModal" class="modal-overlay" onclick="closeAccountModal(event)">
+    <div class="modal-sheet" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between mb-5">
+        <h2 class="text-lg font-bold text-slate-800">Tambah Akun</h2>
+        <button type="button" class="text-slate-400" onclick="closeAccountModal()"><i class="fas fa-times"></i></button>
+      </div>
+      <div class="flex items-center gap-3 mb-4">
+        <div class="account-logo" id="accountLogoPreview"><i class="fas fa-building-columns"></i></div>
+        <div>
+          <p class="font-semibold text-slate-800" id="accountPreviewName">Akun baru</p>
+          <p class="text-xs text-slate-500" id="accountPreviewType">Bank</p>
+        </div>
+      </div>
+      <label class="block text-sm font-medium text-slate-700 mb-2" for="accountNameInput">Nama akun</label>
+      <input id="accountNameInput" type="text" maxlength="60" autocomplete="off" placeholder="Contoh: BCA, DANA, Bibit"
+        oninput="previewAccount(true)" class="w-full rounded-xl border border-slate-200 px-4 py-3 mb-4">
+      <p class="block text-sm font-medium text-slate-700 mb-2" id="accountTypeLabel">Jenis akun</p>
+      <input type="hidden" id="accountTypeInput" value="Bank" />
+      <button type="button" onclick="openAccountTypePicker('accountTypeInput')" aria-labelledby="accountTypeLabel"
+        class="w-full rounded-xl border border-slate-200 px-4 py-3 mb-4 flex items-center justify-between gap-2 text-left">
+        <span id="accountTypeValue" class="text-sm font-medium text-slate-800">Bank</span>
+        <i class="fas fa-chevron-down text-slate-400 text-xs"></i>
+      </button>
+      <label class="block text-sm font-medium text-slate-700 mb-2" for="accountBalanceInput">Saldo awal (Rp)</label>
+      <input id="accountBalanceInput" type="text" value="Rp 0" inputmode="numeric" autocomplete="off"
+        class="w-full rounded-xl border border-slate-200 px-4 py-3 mb-4" data-money-input readonly>
+      <label class="block text-sm font-medium text-slate-700 mb-2" for="accountInitialNote">Catatan saldo awal (opsional)</label>
+      <textarea id="accountInitialNote" rows="2" class="w-full rounded-xl border border-slate-200 px-4 py-3 mb-5 resize-none"></textarea>
+      <div class="flex gap-3">
+        <button type="button" onclick="closeAccountModal()" class="flex-1 py-3 rounded-xl bg-slate-100 text-slate-700 font-semibold">Batal</button>
+        <button type="button" onclick="saveNewAccount()" class="flex-1 py-3 rounded-xl bg-primary-600 text-white font-semibold">Simpan Akun</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="accountEditModal" class="modal-overlay" onclick="closeEditAccountModal(event)">
+    <div class="modal-sheet max-h-[90%] overflow-y-auto" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between mb-5">
+        <h2 class="text-lg font-bold text-slate-800">Edit Akun</h2>
+        <button type="button" class="text-slate-400" onclick="closeEditAccountModal()" aria-label="Tutup"><i class="fas fa-times"></i></button>
+      </div>
+      <label class="block text-sm font-medium text-slate-700 mb-2" for="editAccountNameInput">Nama akun</label>
+      <input id="editAccountNameInput" type="text" maxlength="60" autocomplete="off"
+        class="w-full rounded-xl border border-slate-200 px-4 py-3 mb-4">
+      <p class="block text-sm font-medium text-slate-700 mb-2" id="editAccountTypeLabel">Jenis akun</p>
+      <input type="hidden" id="editAccountTypeInput" value="Bank" />
+      <button type="button" onclick="openAccountTypePicker('editAccountTypeInput')" aria-labelledby="editAccountTypeLabel"
+        class="w-full rounded-xl border border-slate-200 px-4 py-3 mb-5 flex items-center justify-between gap-2 text-left">
+        <span id="editAccountTypeValue" class="text-sm font-medium text-slate-800">Bank</span>
+        <i class="fas fa-chevron-down text-slate-400 text-xs"></i>
+      </button>
+      <div class="flex items-center justify-between mb-2">
+        <label class="block text-sm font-medium text-slate-700" for="editAccountCurrentBalance">Saldo saat ini</label>
+        <button type="button" onclick="toggleEditAccountBalanceSign()" id="editAccountBalanceSignButton"
+          class="px-3 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-semibold">+/-</button>
+      </div>
+      <input id="editAccountCurrentBalance" type="text" inputmode="numeric" autocomplete="off"
+        class="w-full rounded-xl border border-slate-200 px-4 py-3 mb-2" data-money-input readonly>
+      <p class="text-xs text-slate-500 mb-4">Perubahan saldo akan dicatat otomatis sebagai transaksi.</p>
+      <div class="mb-5">
+        <label class="block text-sm font-medium text-slate-700 mb-2" for="editAccountNote">Catatan perubahan (opsional)</label>
+        <textarea id="editAccountNote" rows="2" class="w-full rounded-xl border border-slate-200 px-4 py-3 resize-none"></textarea>
+      </div>
+      <button type="button" onclick="deleteAccount()"
+        class="w-full py-3 rounded-xl text-red-600 bg-red-50 font-semibold mb-3">
+        <i class="fas fa-trash-alt mr-2"></i>Hapus Akun
+      </button>
+      <div class="flex gap-3">
+        <button type="button" onclick="closeEditAccountModal()" class="flex-1 py-3 rounded-xl bg-slate-100 text-slate-700 font-semibold">Batal</button>
+        <button type="button" onclick="saveEditedAccount()" class="flex-1 py-3 rounded-xl bg-primary-600 text-white font-semibold">Simpan Perubahan</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="accountPickerModal" class="modal-overlay" onclick="closeAccountPicker()">
+    <div class="modal-sheet" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-lg font-bold text-slate-800">Pilih Akun</h2>
+        <button type="button" class="text-slate-400" onclick="closeAccountPicker()"><i class="fas fa-times"></i></button>
+      </div>
+      <div id="accountPickerList" class="space-y-4 max-h-80 overflow-y-auto"></div>
+    </div>
+  </div>
+
+  <!-- Keypad nominal bersama: dipakai semua input nominal di semua layar. -->
+  <div id="moneyKeypad" class="money-keypad" hidden role="dialog" aria-label="Keypad nominal">
+    <div class="money-keypad-grid">
+      <button type="button" class="money-key" data-key="1" aria-label="1">1</button>
+      <button type="button" class="money-key" data-key="2" aria-label="2">2</button>
+      <button type="button" class="money-key" data-key="3" aria-label="3">3</button>
+      <button type="button" class="money-key" data-key="del" aria-label="Hapus digit terakhir"><i class="fas fa-backspace" aria-hidden="true"></i></button>
+      <button type="button" class="money-key" data-key="4" aria-label="4">4</button>
+      <button type="button" class="money-key" data-key="5" aria-label="5">5</button>
+      <button type="button" class="money-key" data-key="6" aria-label="6">6</button>
+      <button type="button" class="money-key" data-key="7" aria-label="7">7</button>
+      <button type="button" class="money-key" data-key="8" aria-label="8">8</button>
+      <button type="button" class="money-key" data-key="9" aria-label="9">9</button>
+      <span class="money-key-blank" aria-hidden="true"></span>
+      <button type="button" class="money-key" data-key="0" aria-label="0">0</button>
+      <button type="button" class="money-key" data-key="000" aria-label="Tambah tiga nol">000</button>
+      <button type="button" class="money-key" data-key="done">Selesai</button>
+    </div>
+  </div>
+
+  <div id="optionPickerModal" class="modal-overlay" onclick="closeOptionPicker(event)">
+    <div class="modal-sheet max-h-[85%] overflow-y-auto" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-lg font-bold text-slate-800" id="optionPickerTitle">Pilih</h2>
+        <button type="button" class="text-slate-400" onclick="closeOptionPicker()" aria-label="Tutup"><i class="fas fa-times"></i></button>
+      </div>
+      <div id="optionPickerList" class="space-y-2 max-h-80 overflow-y-auto"></div>
+    </div>
+  </div>
+
+  <div id="profileEditorModal" class="modal-overlay" onclick="closeSettingsModal(event, 'profileEditorModal')">
+    <div class="modal-sheet" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between mb-5">
+        <h2 class="text-lg font-bold text-slate-800">Ubah Profil</h2>
+        <button type="button" class="text-slate-400" onclick="closeSettingsModal(null, 'profileEditorModal')" aria-label="Tutup"><i class="fas fa-times"></i></button>
+      </div>
+      <label class="block text-sm font-medium text-slate-700 mb-2" for="profileNameInput">Nama</label>
+      <input id="profileNameInput" type="text" maxlength="60" autocomplete="name" class="w-full rounded-xl border border-slate-200 px-4 py-3 mb-5">
+      <div class="flex gap-3">
+        <button type="button" onclick="closeSettingsModal(null, 'profileEditorModal')" class="flex-1 py-3 rounded-xl bg-slate-100 text-slate-700 font-semibold">Batal</button>
+        <button type="button" onclick="saveProfileChanges()" class="flex-1 py-3 rounded-xl bg-primary-600 text-white font-semibold">Simpan</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="paydayEditorModal" class="modal-overlay" onclick="closeSettingsModal(event, 'paydayEditorModal')">
+    <div class="modal-sheet" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between mb-5">
+        <h2 class="text-lg font-bold text-slate-800">Tanggal Gajian</h2>
+        <button type="button" class="text-slate-400" onclick="closeSettingsModal(null, 'paydayEditorModal')" aria-label="Tutup"><i class="fas fa-times"></i></button>
+      </div>
+      <label class="block text-sm font-medium text-slate-700 mb-2" for="paydayInput">Tanggal setiap bulan</label>
+      <input id="paydayInput" type="text" inputmode="numeric" autocomplete="off" class="w-full rounded-xl border border-slate-200 px-4 py-3 mb-5">
+      <p class="text-xs text-slate-500 mb-4">Jika bulan lebih pendek, tanggal otomatis menyesuaikan ke hari terakhir.</p>
+      <button type="button" onclick="savePayday()" class="w-full py-3 rounded-xl bg-primary-600 text-white font-semibold">Simpan</button>
+    </div>
+  </div>
+
+  <div id="categoryManagerModal" class="modal-overlay" onclick="closeSettingsModal(event, 'categoryManagerModal')">
+    <div class="modal-sheet max-h-[90%] overflow-y-auto" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between mb-5">
+        <h2 class="text-lg font-bold text-slate-800">Kategori & Sub Kategori</h2>
+        <button type="button" class="text-slate-400" onclick="closeSettingsModal(null, 'categoryManagerModal')" aria-label="Tutup"><i class="fas fa-times"></i></button>
+      </div>
+      <p class="block text-sm font-medium text-slate-700 mb-2" id="customCategoryTypeLabel">Jenis transaksi</p>
+      <input type="hidden" id="customCategoryType" value="expense" />
+      <div class="flex bg-slate-100 rounded-xl p-1 mb-4" role="group" aria-labelledby="customCategoryTypeLabel">
+        <button type="button" data-type="expense" onclick="setCategoryManagerType('expense')" class="category-type-btn flex-1 py-2.5 rounded-lg text-sm font-semibold bg-white shadow text-red-500">Pengeluaran</button>
+        <button type="button" data-type="income" onclick="setCategoryManagerType('income')" class="category-type-btn flex-1 py-2.5 rounded-lg text-sm font-medium text-slate-500">Pemasukan</button>
+      </div>
+      <p class="block text-sm font-medium text-slate-700 mb-2" id="existingCategoryLabel">Kategori yang sudah ada</p>
+      <input type="hidden" id="existingCategoryInput" value="" />
+      <div id="existingCategoryChips" class="flex flex-wrap gap-2 mb-2" role="group" aria-labelledby="existingCategoryLabel"></div>
+      <p id="existingCategorySubcategories" class="text-xs text-slate-500 mb-4"></p>
+      <label class="block text-sm font-medium text-slate-700 mb-2" for="customCategoryName">Atau buat nama kategori baru</label>
+      <input id="customCategoryName" type="text" maxlength="40" placeholder="Contoh: Hewan peliharaan (opsional)" class="w-full rounded-xl border border-slate-200 px-4 py-3 mb-4">
+      <label class="block text-sm font-medium text-slate-700 mb-2" for="customSubcategories">Tambahkan sub kategori (pisahkan dengan koma)</label>
+      <input id="customSubcategories" type="text" maxlength="160" placeholder="Contoh: Makanan, Perawatan" class="w-full rounded-xl border border-slate-200 px-4 py-3 mb-4">
+      <button type="button" onclick="saveCustomCategory()" class="w-full py-3 rounded-xl bg-primary-600 text-white font-semibold">Simpan Kategori</button>
+      <div class="mt-5">
+        <h3 class="font-semibold text-slate-800 mb-2">Kategori buatan saya</h3>
+        <div id="customCategoryList" class="space-y-2"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="changePinModal" class="modal-overlay" onclick="closeSettingsModal(event, 'changePinModal')">
+    <div class="modal-sheet" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between mb-5">
+        <h2 class="text-lg font-bold text-slate-800">Ubah PIN</h2>
+        <button type="button" class="text-slate-400" onclick="closeSettingsModal(null, 'changePinModal')" aria-label="Tutup"><i class="fas fa-times"></i></button>
+      </div>
+      <label class="block text-sm font-medium text-slate-700 mb-2" for="currentPinInput">PIN saat ini</label>
+      <input id="currentPinInput" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="current-password" class="w-full rounded-xl border border-slate-200 px-4 py-3 mb-4">
+      <label class="block text-sm font-medium text-slate-700 mb-2" for="newPinInput">PIN baru (4 digit)</label>
+      <input id="newPinInput" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="new-password" class="w-full rounded-xl border border-slate-200 px-4 py-3 mb-4">
+      <label class="block text-sm font-medium text-slate-700 mb-2" for="confirmNewPinInput">Ulangi PIN baru</label>
+      <input id="confirmNewPinInput" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="new-password" class="w-full rounded-xl border border-slate-200 px-4 py-3 mb-5">
+      <button type="button" onclick="saveChangedPin()" class="w-full py-3 rounded-xl bg-primary-600 text-white font-semibold">Simpan PIN Baru</button>
+    </div>
+  </div>
+
+  <div id="budgetEditorModal" class="modal-overlay" onclick="closeBudgetEditor(event)">
+    <div class="modal-sheet" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between mb-5">
+        <h2 id="budgetEditorTitle" class="text-lg font-bold text-slate-800">Tambah Budget</h2>
+        <button type="button" class="text-slate-400" onclick="closeBudgetEditor()"><i class="fas fa-times"></i></button>
+      </div>
+      <label class="block text-sm font-medium text-slate-700 mb-2">Kategori</label>
+      <div id="budgetCategoryPicker" class="relative mb-4">
+        <button id="budgetCategoryPickerButton" type="button" aria-haspopup="listbox" aria-expanded="false"
+          onclick="toggleBudgetCategoryOptions()" class="budget-category-trigger">
+          <span data-budget-category-label>Pilih kategori</span>
+          <i class="fas fa-chevron-down text-xs"></i>
+        </button>
+        <div id="budgetCategoryOptions" class="budget-category-menu hidden" role="listbox" aria-label="Pilih kategori budget"></div>
+        <input id="budgetCategoryInput" type="hidden">
+      </div>
+      <label class="block text-sm font-medium text-slate-700 mb-2" for="budgetAmountInput">Batas budget (Rp)</label>
+      <input id="budgetAmountInput" type="text" inputmode="numeric" autocomplete="off"
+        class="w-full rounded-xl border border-slate-200 px-4 py-3 mb-5" data-money-input data-money-required readonly>
+      <button type="button" onclick="saveBudget()" class="w-full py-3 rounded-xl bg-primary-600 text-white font-semibold">Simpan Budget</button>
+    </div>
+  </div>
+
+  <div id="clearDataModal" class="modal-overlay" onclick="closeClearDataModal(event)">
+    <div class="modal-sheet" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-lg font-bold text-red-600">Konfirmasi Hapus Data</h2>
+        <button type="button" class="text-slate-400" onclick="closeClearDataModal()"><i class="fas fa-times"></i></button>
+      </div>
+      <p class="text-sm text-slate-600 mb-4">Semua transaksi, akun, budget, profil, dan PIN akan dihapus permanen. Ketik <strong>HAPUS</strong> untuk melanjutkan.</p>
+      <input id="clearConfirmInput" type="text" autocomplete="off" placeholder="Ketik HAPUS"
+        oninput="validateClearConfirmation()" class="w-full rounded-xl border border-slate-200 px-4 py-3 mb-4">
+      <div class="flex gap-3">
+        <button type="button" onclick="closeClearDataModal()" class="flex-1 py-3 rounded-xl bg-slate-100 text-slate-700 font-semibold">Batal</button>
+        <button id="confirmClearButton" type="button" onclick="confirmClearAppData()" disabled
+          class="flex-1 py-3 rounded-xl bg-red-600 text-white font-semibold disabled:opacity-50">Hapus Data</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="appDialogOverlay" class="app-dialog-overlay" hidden onclick="handleAppDialogBackdrop(event)">
+    <section class="app-dialog-card" role="dialog" aria-modal="true" aria-labelledby="appDialogTitle" aria-describedby="appDialogMessage">
+      <div id="appDialogIcon" class="app-dialog-icon"><i class="fas fa-circle-info"></i></div>
+      <h2 id="appDialogTitle" class="text-lg font-bold text-slate-800 text-center mb-2">KasKu</h2>
+      <p id="appDialogMessage" class="text-sm text-slate-600 text-center whitespace-pre-wrap"></p>
+      <div class="flex gap-3 mt-6">
+        <button id="appDialogCancel" type="button" class="flex-1 py-3 rounded-xl bg-slate-100 text-slate-700 font-semibold hidden" hidden onclick="closeAppDialog(false)">Batal</button>
+        <button id="appDialogConfirm" type="button" class="app-dialog-confirm flex-1 py-3 rounded-xl bg-primary-600 text-white font-semibold" onclick="closeAppDialog(true)">OK</button>
+      </div>
+    </section>
+  </div>
+
+  <div id="datePickerModal" class="modal-overlay date-picker-overlay" onclick="closeDatePicker(event)">
+    <section class="date-picker-card" role="dialog" aria-modal="true" aria-labelledby="datePickerMonth">
+      <div class="flex items-center justify-between mb-4">
+        <button type="button" class="date-picker-nav" onclick="moveDatePickerMonth(-1)" aria-label="Bulan sebelumnya">
+          <i class="fas fa-chevron-left"></i>
+        </button>
+        <h2 id="datePickerMonth" class="text-base font-semibold text-slate-800"></h2>
+        <button type="button" class="date-picker-nav" onclick="moveDatePickerMonth(1)" aria-label="Bulan berikutnya">
+          <i class="fas fa-chevron-right"></i>
+        </button>
+      </div>
+      <div class="date-picker-grid date-picker-weekdays" aria-hidden="true">
+        <span>Min</span><span>Sen</span><span>Sel</span><span>Rab</span><span>Kam</span><span>Jum</span><span>Sab</span>
+      </div>
+      <div id="datePickerDays" class="date-picker-grid"></div>
+      <div class="flex items-center justify-between gap-2 mt-4 pt-3 border-t border-slate-200">
+        <button id="datePickerClear" type="button" class="text-sm font-medium text-slate-500" onclick="clearDatePickerValue()">Kosongkan</button>
+        <div class="flex gap-2">
+          <button type="button" class="date-picker-action" onclick="closeDatePicker()">Tutup</button>
+          <button id="datePickerToday" type="button" class="date-picker-action primary" onclick="selectTodayInDatePicker()">Hari ini</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div id="appLockOverlay" class="app-lock-overlay" hidden>
+    <div class="app-lock-screen" role="dialog" aria-modal="true" aria-labelledby="appLockTitle">
+      <div class="app-lock-logo"><i class="fas fa-wallet" aria-hidden="true"></i></div>
+      <h2 id="appLockTitle" class="app-lock-title">KasKu terkunci</h2>
+      <p class="app-lock-subtitle">Masukkan PIN 4 digit untuk membuka</p>
+      <div class="app-lock-dots" id="appLockDots" onclick="focusAppLockInput()" aria-hidden="true">
+        <span class="app-lock-dot"></span>
+        <span class="app-lock-dot"></span>
+        <span class="app-lock-dot"></span>
+        <span class="app-lock-dot"></span>
+        <input id="appLockPinInput" class="app-lock-input" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="current-password" aria-label="PIN KasKu" />
+      </div>
+      <p id="appLockError" class="app-lock-error" role="status" aria-live="polite"></p>
+      <div class="app-lock-keypad" role="group" aria-label="Keypad PIN">
+        <button type="button" class="app-lock-key" onclick="pressLockKey('1')">1</button>
+        <button type="button" class="app-lock-key" onclick="pressLockKey('2')">2</button>
+        <button type="button" class="app-lock-key" onclick="pressLockKey('3')">3</button>
+        <button type="button" class="app-lock-key" onclick="pressLockKey('4')">4</button>
+        <button type="button" class="app-lock-key" onclick="pressLockKey('5')">5</button>
+        <button type="button" class="app-lock-key" onclick="pressLockKey('6')">6</button>
+        <button type="button" class="app-lock-key" onclick="pressLockKey('7')">7</button>
+        <button type="button" class="app-lock-key" onclick="pressLockKey('8')">8</button>
+        <button type="button" class="app-lock-key" onclick="pressLockKey('9')">9</button>
+        <button type="button" id="appLockBiometric" class="app-lock-key app-lock-key-biometric app-lock-key-biometric-off" onclick="promptBiometricUnlock()" aria-label="Buka dengan sidik jari" disabled aria-hidden="true">
+          <i class="fas fa-fingerprint" aria-hidden="true"></i>
+        </button>
+        <button type="button" class="app-lock-key" onclick="pressLockKey('0')">0</button>
+        <button type="button" class="app-lock-key app-lock-key-action" onclick="pressLockKey('back')" aria-label="Hapus satu digit">
+          <i class="fas fa-delete-left" aria-hidden="true"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Options Modal -->
+  <div id="addModal" class="modal-overlay" onclick="closeAddSheet(event)">
+    <div class="modal-sheet" onclick="event.stopPropagation()">
+      <div class="w-12 h-1.5 bg-slate-200 rounded-full mx-auto mb-5"></div>
+      <h3 class="text-lg font-bold text-slate-800 mb-4 text-center">Tambah Transaksi</h3>
+      <div class="space-y-3">
+        <button onclick="navigate('add'); closeAddSheet()" class="w-full card p-4 flex items-center gap-4">
+          <div class="w-12 h-12 rounded-xl bg-primary-100 flex items-center justify-center text-primary-600 text-xl"><i class="fas fa-pen"></i></div>
+          <div class="text-left">
+            <p class="font-semibold text-slate-800">Catat Manual</p>
+            <p class="text-xs text-slate-500">Input nominal, merchant, kategori</p>
+          </div>
+        </button>
+        <button onclick="navigate('scan'); closeAddSheet()" class="w-full card p-4 flex items-center gap-4">
+          <div class="w-12 h-12 rounded-xl bg-teal-100 flex items-center justify-center text-teal-600 text-xl"><i class="fas fa-camera"></i></div>
+          <div class="text-left">
+            <p class="font-semibold text-slate-800">Scan Struk</p>
+            <p class="text-xs text-slate-500">Pindai struk dan periksa hasilnya</p>
+          </div>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div id="transferAccountPickerModal" class="modal-overlay transfer-account-list-overlay" onclick="window.closeTransferAccountPicker()">
+    <div class="transfer-account-list-sheet" role="dialog" aria-modal="true" aria-labelledby="transferAccountPickerTitle" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between gap-3 mb-1">
+        <h3 id="transferAccountPickerTitle" class="text-lg font-bold text-slate-800">Pilih akun</h3>
+        <button type="button" class="w-9 h-9 rounded-full bg-slate-100 text-slate-600" onclick="window.closeTransferAccountPicker()" aria-label="Tutup pilihan akun">
+          <i class="fas fa-times" aria-hidden="true"></i>
+        </button>
+      </div>
+      <p id="transferAccountPickerCount" class="text-xs text-slate-500 mb-3"></p>
+      <div id="transferAccountOptions" class="transfer-account-options" role="listbox" aria-label="Daftar akun"></div>
+    </div>
+  </div>
+</div>
+
+
+  <script src="assets/js/capacitor-sqlite.js"></script>
+  <script src="assets/js/kasku-security.js"></script>
+  <script src="assets/js/sample-data.js"></script>
+  <script src="assets/js/biometric.js"></script>
+  <script src="assets/js/receipt-scanner.js"></script>
+  <script src="assets/js/report-export.js"></script>
+  <script src="assets/js/app.js"></script>
+  <script src="assets/js/native-bridge.js"></script>
+</body>
+</html>

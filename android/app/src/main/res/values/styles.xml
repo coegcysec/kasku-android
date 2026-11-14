@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Base application theme. -->
+    <style name="AppTheme" parent="Theme.AppCompat.Light.DarkActionBar">
+        <!-- Customize your theme here. -->
+        <item name="colorPrimary">@color/colorPrimary</item>
+        <item name="colorPrimaryDark">@color/colorPrimaryDark</item>
+        <item name="colorAccent">@color/colorAccent</item>
+    </style>
+
+    <style name="AppTheme.NoActionBar" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="windowActionBar">false</item>
+        <item name="windowNoTitle">true</item>
+        <item name="android:background">@null</item>
+        <!-- Latar window & system bar mengikuti tema (values / values-night). -->
+        <item name="android:windowBackground">@color/kasku_window_background</item>
+        <item name="android:statusBarColor">@color/kasku_status_bar_background</item>
+        <item name="android:navigationBarColor">@color/kasku_navigation_bar_background</item>
+    </style>
+
+
+    <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
+        <!-- Splash memakai warna tema (bukan gambar PNG putih) supaya tidak ada
+             kilatan putih sebelum WebView siap. -->
+        <item name="android:background">@color/kasku_window_background</item>
+        <item name="windowSplashScreenBackground">@color/kasku_window_background</item>
+        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>
+        <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
+        <item name="android:statusBarColor">@color/kasku_status_bar_background</item>
+        <item name="android:navigationBarColor">@color/kasku_navigation_bar_background</item>
+    </style>
+
+    <!-- Varian splash eksplisit untuk tema yang dipilih user (tidak mengikuti
+         night mode sistem). Dipakai MainActivity saat preferensi tema tersimpan. -->
+    <style name="AppTheme.NoActionBarLaunchLight" parent="AppTheme.NoActionBarLaunch">
+        <item name="android:background">@color/kasku_window_background_light</item>
+        <item name="windowSplashScreenBackground">@color/kasku_window_background_light</item>
+        <item name="android:statusBarColor">@color/kasku_window_background_light</item>
+        <item name="android:navigationBarColor">@color/kasku_window_background_light</item>
+    </style>
+
+    <style name="AppTheme.NoActionBarLaunchDark" parent="AppTheme.NoActionBarLaunch">
+        <item name="android:background">@color/kasku_window_background_dark</item>
+        <item name="windowSplashScreenBackground">@color/kasku_window_background_dark</item>
+        <item name="android:statusBarColor">@color/kasku_window_background_dark</item>
+        <item name="android:navigationBarColor">@color/kasku_window_background_dark</item>
+    </style>
+</resources>

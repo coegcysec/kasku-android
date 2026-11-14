@@ -1,0 +1,143 @@
+# Rencana Perbaikan dan Fitur KasKu
+
+Kode item (P1.1, P2.3, dst.) dipakai supaya mudah dirujuk ke OpenCode. Urutan berdasarkan dampak: data salah dan fitur inti rusak dulu, tampilan belakangan, fitur baru terakhir.
+
+> Catatan: OpenCode tidak bisa melihat gambar, jadi setiap masalah visual harus ditulis sebagai deskripsi teks di prompt.
+
+---
+
+## Phase 1: Bug kritis (data dan interaksi inti)
+
+Dikerjakan pertama karena menyangkut kebenaran data dan kepercayaan user.
+
+- [ ] **P1.1** Pop up "data tidak tersimpan" muncul padahal transaksi tercatat. Cari akar masalah (kemungkinan error palsu dari proses simpan/storage atau penanganan promise yang salah), log error aslinya, dan pastikan pop up hanya muncul saat benar-benar gagal.
+- [ ] **P1.2** Biaya admin transfer masuk ke riwayat transfer. Seharusnya dicatat sebagai **pengeluaran** (kategori biaya admin) yang dipotong dari **akun pengirim**, terpisah dari transaksi transfer. Saldo akun pengirim berkurang sebesar nominal transfer ditambah biaya admin.
+- [ ] **P1.3** Tombol kadang harus diklik 2x atau lebih. Audit semua tombol: overlay yang menutup, area sentuh terlalu kecil, fokus keyboard yang "memakan" tap pertama (`keyboardShouldPersistTaps` atau setara), state loading yang memblokir, debounce yang salah.
+- [ ] **P1.4** Keypad nominal tidak muncul lagi setelah ditutup dengan Back, harus klik tempat lain dulu. Sinkronkan state fokus dengan visibilitas keypad (reset fokus saat keypad ditutup lewat Back).
+- [ ] **P1.5** Tambah sub kategori membuat kategori hilang, terutama kategori baru. Periksa state/penyimpanan yang menimpa daftar kategori saat sub kategori ditambah.
+- [ ] **P1.6** Kategori "Lainnya" selalu paling akhir, meski ada penambahan atau penghapusan kategori (urutkan saat render dan saat simpan).
+- [ ] **P1.7** Tanggal gajian: input lebih dari 31 ditolak (validasi 1-31, tampilkan pesan singkat).
+
+**Selesai bila:** simpan transaksi tanpa pop up palsu, biaya admin masuk pengeluaran dari akun pengirim, semua tombol responsif dengan 1x tap, dan kategori tidak hilang.
+
+---
+
+## Phase 2: Form, input, dan kategori
+
+Memperbaiki alur input harian.
+
+- [ ] **P2.1** Garis kursor berkedip pada semua kolom nominal saat aktif (seperti saat mengetik), agar user tahu kolom sedang aktif.
+- [ ] **P2.2** Kolom terakhir di form: tekan Enter/Done menutup keyboard (termasuk input sub kategori).
+- [ ] **P2.3** Dark mode: tombol di kategori/sub kategori menyatu dengan background, hanya teks yang terlihat. Beri warna latar/border dari token tema.
+- [ ] **P2.4** Transfer: pilihan akun dikelompokkan per jenis akun (Bank, E-Wallet, Tunai, dst.), sama seperti di pemasukan/pengeluaran. Pakai komponen pemilih akun yang sama.
+- [ ] **P2.5** Hapus Data Aplikasi: tambah satu tombol baru "Hapus saldo akun" yang me-reset saldo dan transaksi akun tanpa menghapus akun-akunnya. Beri konfirmasi dua langkah.
+
+**Selesai bila:** semua kolom nominal punya kursor aktif, keyboard menutup di kolom terakhir, tombol terlihat di dark dan light mode, dan reset saldo tidak menghapus akun.
+
+---
+
+## Phase 3: Gesture dan animasi
+
+Satu paket karena semuanya soal swipe, dikerjakan dalam satu sesi.
+
+- [ ] **P3.1** Setelah berpindah tab lewat swipe, masih terasa patah. Cek render ulang berat saat tab aktif berubah, animasi snap, dan pekerjaan berat di JS thread. Gunakan animasi di UI thread dan render ulang halaman hanya jika perlu.
+- [ ] **P3.2** Swipe kurang responsif di area tertentu (mis. card saldo akun): kadang berhasil, kadang tidak. Biasanya konflik gesture antara scroll horizontal card dan pager. Atur prioritas gesture, ambang jarak/kecepatan, dan batas tepi.
+- [ ] **P3.3** Card di Beranda saat di-swipe terlihat seperti kotak di dalam kotak. Hilangkan lapisan background/shadow/border ganda dan samakan clipping dan radius saat card bergeser.
+
+**Selesai bila:** swipe antar tab mulus tanpa patah, swipe di card saldo akun konsisten, dan tidak ada "kotak dalam kotak" saat card digeser.
+
+---
+
+## Phase 4: Beranda dan Laporan
+
+### Beranda
+
+- [ ] **P4.1** Donut persen berwarna per tingkat: hijau/teal di awal, kuning, oranye, lalu makin merah mendekati 100%. Tentukan ambang (mis. 0-50, 50-75, 75-90, 90-100) dan ambil warna dari token tema.
+- [ ] **P4.2** Jika pengeluaran melebihi pemasukan, donut penuh berwarna merah dan teks menampilkan persen lebihnya (mis. "+23% melebihi pemasukan"). Tangani pemasukan 0 agar tidak error (pembagian nol).
+
+### Laporan
+
+- [ ] **P4.3** Hapus card Pemasukan, Pengeluaran, Arus, dan Periode.
+- [ ] **P4.4** Di bawah donut, ganti dengan riwayat transaksi sesuai tab aktif, dengan drill-down 3 tingkat:
+  - [ ] Tingkat 1: daftar kategori (sesuai tab)
+  - [ ] Tingkat 2: tap kategori, tampil sub kategorinya
+  - [ ] Tingkat 3: tap sub kategori, tampil seluruh transaksinya
+  - [ ] Back/breadcrumb untuk naik satu tingkat, total tiap tingkat konsisten dengan donut
+
+**Selesai bila:** warna donut berubah sesuai persen, kelebihan tampil, dan drill-down Laporan bisa dilalui sampai transaksi.
+
+---
+
+## Phase 5: Fitur baru
+
+Urutan: Budget dulu, e-money kemudian.
+
+### 5A. Budget (dua card)
+
+- [ ] **P5.1** Card 1, "Budget total": user input budget di awal, dengan indikator sisa budget (progress bar, sisa nominal, persen terpakai, warna berubah mendekati habis).
+- [ ] **P5.2** Card 2, "Budget per kategori": daftar budget tiap kategori yang diinput user, dengan sisa budget tiap kategori sehingga terlihat kategori mana yang masih ada sisa atau sudah lewat.
+- [ ] **P5.3** Validasi: total budget kategori tidak melebihi budget total (peringatan, bukan blokir), dan budget ikut periode (tanggal gajian).
+- [ ] **P5.4** Tes: transaksi baru mengurangi sisa budget di kedua card secara real-time.
+
+### 5B. E-money
+
+Spike kelayakan dulu sebelum membangun, karena sebagian besar tergantung perangkat dan jenis kartu.
+
+- [ ] **P5.5** Riset kelayakan: kartu fisik NFC (Flazz, e-Money, Brizzi, TapCash) atau dompet digital (GoPay, OVO, DANA)? Kartu NFC kadang bisa dibaca saldonya, tapi riwayat terbatas dan bergantung jenis kartu. Dompet digital tidak bisa dibaca langsung tanpa API resmi. Putuskan lingkup berdasarkan hasil riset.
+- [ ] **P5.6** Baca saldo kartu via NFC (bila layak) dan tampilkan di akun e-money.
+- [ ] **P5.7** Track riwayat e-money sebatas yang bisa dibaca, atau pencatatan manual bila kartu tidak menyediakan riwayat.
+- [ ] **P5.8** Saat transaksi keluar/masuk e-money disimpan, saldo akun langsung ikut disesuaikan, plus opsi "Sesuaikan dengan saldo kartu" untuk mencocokkan saldo aplikasi dengan saldo kartu sebenarnya (disimpan sebagai transaksi penyesuaian, bukan pemasukan/pengeluaran di laporan).
+
+**Selesai bila:** budget dua card berfungsi, dan e-money berjalan sesuai lingkup hasil riset.
+
+---
+
+## Lingkungan pengerjaan: HP virtual (emulator) dulu
+
+Semua phase dikerjakan dan dites di HP virtual lebih dulu. HP asli dipakai untuk pengecekan akhir saja.
+
+### Persiapan emulator
+1. Buka Android Studio, lalu **Device Manager > Create Device**.
+2. Pilih perangkat (mis. Pixel 6), image **Android 13 atau 14 (API 33/34)**, lalu jalankan.
+3. Aktifkan akselerasi hardware di Windows (Hyper-V atau Windows Hypervisor Platform) supaya emulator tidak lambat.
+4. Jalankan app di emulator:
+   - Expo: `npx expo start`, lalu tekan `a`
+   - React Native CLI: `npx react-native run-android`
+   - Flutter: `flutter emulators --launch <id>`, lalu `flutter run`
+5. Log error: `adb logcat` (sama seperti di HP asli), tempel ke OpenCode bila perlu.
+
+### Tips emulator
+- **Dark/light mode:** ubah lewat Pengaturan > Tampilan di emulator, untuk tes tema dan flash saat startup.
+- **Ukuran layar:** buat satu emulator layar kecil dan satu layar besar untuk tes layout (PIN, keypad, kartu).
+- **Navigasi:** ganti antara gesture navigation dan 3-button di Pengaturan > Sistem > Gestur.
+- **Tes Impor CSV:** seret file CSV ke jendela emulator, atau `adb push file.csv /sdcard/Download/`.
+- **Cold boot:** bila emulator aneh, pakai Cold Boot Now atau Wipe Data di Device Manager.
+
+### Dites di emulator dulu
+- Phase 1, 2, 4, dan 5A (budget): logika data, form, keypad, kategori, donut, laporan, budget.
+- Alur PIN, tema, back stack, dan impor CSV.
+
+### WAJIB dicek di HP asli sebelum dianggap selesai
+- **Phase 3 (gesture dan animasi):** performa dan kehalusan swipe di emulator tidak akurat. Penilaian akhir hanya valid di HP asli.
+- **P1.3 (tombol harus diklik 2x):** sentuhan asli bisa berbeda dari klik mouse di emulator.
+- **Phase 5B (e-money NFC):** emulator tidak bisa membaca kartu fisik. Riset dan tes harus di HP asli yang punya NFC.
+- Perilaku khusus Xiaomi/HyperOS (status bar, gesture, keyboard), haptic, dan safe area di perangkat nyata.
+
+### Alur kerja per phase
+1. OpenCode mengerjakan phase.
+2. Jalankan di emulator, tes semua poin ceklis phase itu.
+3. Centang item yang lolos. Perbaiki yang gagal sebelum lanjut.
+4. Pindah ke HP asli untuk cek akhir (wajib di akhir Phase 3 dan Phase 5B, disarankan di setiap akhir phase).
+5. Baru lanjut ke phase berikutnya.
+
+> HP asli tetap bisa dipantau di laptop dengan `scrcpy` (sudah terpasang). Kalau kontrol ditolak, pakai `scrcpy --keyboard=uhid --mouse=uhid` atau `--no-control`.
+
+---
+
+## Cara pakai dengan OpenCode
+
+1. Satu phase per sesi, jangan digabung, supaya perubahan mudah dites dan di-rollback.
+2. Setelah tiap phase, tes di HP virtual (emulator) lalu centang daftar di atas. Cek akhir di HP asli sesuai bagian di atas.
+3. P1.1 dan P1.2 saling terkait dengan alur simpan transaksi, kerjakan berurutan dalam satu sesi.
+4. Phase 3 dikerjakan setelah Phase 1 dan 2, karena gesture bisa terpengaruh perubahan struktur form dan keypad.
+5. Setiap masalah visual ditulis sebagai deskripsi teks, bukan gambar.

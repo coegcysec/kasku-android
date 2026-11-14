@@ -1,0 +1,3 @@
+# Prompt OpenCode — Scan struk offline
+
+Baca master prompt. Ganti simulasi scan struk dengan alur kamera dan galeri Android menggunakan plugin Capacitor yang kompatibel. Implementasikan OCR on-device, tanpa upload ke server. Hasil OCR harus menjadi draft untuk ditinjau pengguna; jangan menyimpan otomatis. Tangani izin kamera/foto, rotasi gambar, crop, kegagalan OCR, gambar tidak terbaca, dan fallback input manual. Dokumentasikan dependency native dan uji pada perangkat/emulator. Jika plugin OCR tidak kompatibel dengan versi Capacitor saat ini, evaluasi opsi native Android ML Kit dan jelaskan trade-off sebelum menambahkan plugin tidak terawat.

@@ -1,0 +1,3 @@
+# Prompt OpenCode — Database dan transaksi
+
+Baca master prompt. Implementasikan SQLite offline-first dengan migrasi versi dan repository. Buat skema untuk profile/settings, accounts, transactions, categories, budgets, budget_categories, dan audit events bila diperlukan. Definisikan aturan transfer dengan akun sumber/tujuan dan biaya admin secara eksplisit. Hitung saldo dan laporan dari data transaksi dengan query yang dapat diuji. Tambahkan validasi, empty state, test unit dan integration. Migrasikan data prototype/localStorage secara aman tanpa menimpa database yang sudah ada. Jangan menyimpan PIN atau data sensitif dalam log.
