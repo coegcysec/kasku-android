@@ -471,12 +471,12 @@ input[type="date"] {
    Nama fleksibel (ellipsis), angka memakai tabular-nums, panah lebar tetap. */
 .rep-drill-row {
   display: flex; align-items: center; gap: 10px;
-  padding: 10px; border-radius: 8px;
-  border: 1px solid transparent;
-  border-bottom-color: rgba(100,116,139,0.18);
+  min-height: 48px;
+  padding: 0;
+  border-bottom: 1px solid var(--kasku-outline);
 }
 .rep-drill-row:last-child { border-bottom-color: transparent; }
-.rep-drill-row:hover { background: rgba(13,148,136,0.08); border-color: rgba(13,148,136,0.2); }
+.rep-drill-row:hover { background: rgba(13,148,136,0.08); }
 .rep-drill-name {
   flex: 1 1 auto; min-width: 0;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
@@ -488,8 +488,6 @@ input[type="date"] {
 }
 .rep-drill-percent { min-width: 3.4em; }
 .rep-drill-arrow { flex: 0 0 auto; display: inline-block; width: 12px; text-align: center; }
-.phone-frame.dark-mode .rep-drill-row { border-bottom-color: rgba(148,163,184,0.22); }
-.phone-frame.dark-mode .rep-drill-row:last-child { border-bottom-color: transparent; }
 .dark-card {
   background: #dce8e7;
   border-radius: 20px;
@@ -557,6 +555,8 @@ input[type="date"] {
 .report-line-label { font-size: 8px; fill: #94a3b8; }
 .phone-frame.dark-mode .report-line-grid { stroke: #334155; }
 .report-breakdown-layout { display: flex; align-items: center; gap: 20px; }
+/* Legenda mengisi sisa lebar kartu agar nominal/persen rata di tepi kanan (x = W - P). */
+#repBreakdown { flex: 1 1 auto; min-width: 0; }
 .donut-chart {
   width: 144px; height: 144px; flex: 0 0 144px; border-radius: 50%;
   display: grid; place-items: center;
@@ -1214,9 +1214,8 @@ input.kasku-nominal-aktif {
 .rep-drill-appbar {
   display: flex; align-items: center; gap: 0;
   height: 48px;
-  padding: 0 16px;
+  padding: 0;
   background: var(--kasku-surface);
-  border-bottom: 1px solid var(--kasku-outline);
   opacity: 0;
   transform: translateY(-6px);
   transition: opacity 180ms ease, transform 180ms ease;
@@ -1244,24 +1243,23 @@ input.kasku-nominal-aktif {
   margin-top: 2px;
   direction: rtl;
 }
-.rep-drill-appbar-spacer { width: 40px; min-width: 40px; flex-shrink: 0; }
+.rep-drill-appbar-spacer { width: 36px; min-width: 36px; flex-shrink: 0; }
 
-/* Garis pemisah antara legenda donut dan drill-down laporan. */
+/* Garis pemisah legenda donut dan drill-down: 1dp, penuh tepi-ke-tepi kartu.
+   Kartu memakai padding 20px, jadi garis ditarik -20px di kiri dan kanan. */
 .rep-drill-divider {
   height: 1px;
   background-color: var(--kasku-outline);
-  width: 100%;
-  margin: 12px -20px 16px -20px;
+  width: calc(100% + 40px);
+  margin: 16px -20px 0 -20px;
 }
 
-/* Judul dan total di bawah app bar harus sejajar padding kiri dengan app bar (P = 16px). */
-#repDrillTitle { padding-left: 16px; }
-#repDrillTotal { padding-left: 16px; }
-
-/* Tingkat 1: judul dan total rata tengah di tengah kartu. */
-.rep-drill-level-1 #repDrillTitle,
-.rep-drill-level-1 #repDrillTotal {
-  text-align: center;
-  padding-left: 0;
-}
+/* Irama vertikal kartu laporan (kelipatan 4dp):
+   legenda -> garis 16px; garis -> app bar 8px (tingkat 2-3) atau judul 16px (tingkat 1);
+   judul -> total 4px; total -> baris pertama 12px. Judul & total rata tengah semua tingkat. */
+#repCategoryCard { padding-bottom: 16px; }
+#repDrilldown { margin-top: 8px; }
+#repDrilldown.rep-drill-level-1 { margin-top: 16px; }
+#repDrillTitle { margin: 8px 0 4px; text-align: center; }
+#repDrillTotal { margin: 0 0 12px; text-align: center; }
 
