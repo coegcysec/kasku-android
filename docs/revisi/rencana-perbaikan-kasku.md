@@ -28,7 +28,7 @@ Memperbaiki alur input harian.
 
 - [x] **P2.1** Garis kursor berkedip pada semua kolom nominal saat aktif (seperti saat mengetik), agar user tahu kolom sedang aktif. — **Selesai** (`abc4d38`, dilengkapi `22c2007`): class `kasku-nominal-aktif` + garis kursor berkedip (`.nominal-caret`) di ujung angka, aktif di semua kolom nominal (tambah, transfer, edit).
 - [x] **P2.2** Kolom terakhir di form: tekan Enter/Done menutup keyboard (termasuk input sub kategori). — **Selesai** (`0baf6fc`): handler Enter panggil `closeMoneyKeypad()`.
-- [x] **P2.3** Dark mode: tombol di kategori/sub kategori menyatu dengan background, hanya teks yang terlihat. Beri warna latar/border dari token tema. — **Selesai** (`3181863`): dark-mode `.cat-btn` dapat bg + border.
+- [x] **P2.3** Dark mode: tombol di kategori/sub kategori menyatu dengan background, hanya teks yang terlihat. Beri warna latar/border dari token tema. — **Selesai** (`3181863`): dark-mode `.cat-btn` dapat bg + border. Dilanjutkan `7a277db`: chip kategori/sub kategori/tanggal/fee sekarang memakai satu komponen chip bersama (`--kasku-chip-*`) dan terlihat jelas di sheet "Kategori & Sub Kategori".
 - [x] **P2.4** Transfer: pilihan akun dikelompokkan per jenis akun (Bank, E-Wallet, Tunai, dst.), sama seperti di pemasukan/pengeluaran. Pakai komponen pemilih akun yang sama. — **Selesai** (`ae6b54d`): `openTransferAccountPicker` grouped by account type with header.
 - [x] **P2.5** Hapus Data Aplikasi: tambah satu tombol baru "Hapus saldo akun" yang me-reset saldo dan transaksi akun tanpa menghapus akun-akunnya. Beri konfirmasi dua langkah. — **Selesai** (`da60346`): tombol + `confirmResetAccountBalances()`.
 
@@ -91,6 +91,20 @@ Spike kelayakan dulu sebelum membangun, karena sebagian besar tergantung perangk
 - [ ] **P5.8** Saat transaksi keluar/masuk e-money disimpan, saldo akun langsung ikut disesuaikan, plus opsi "Sesuaikan dengan saldo kartu" untuk mencocokkan saldo aplikasi dengan saldo kartu sebenarnya (disimpan sebagai transaksi penyesuaian, bukan pemasukan/pengeluaran di laporan).
 
 **Selesai bila:** budget dua card berfungsi, dan e-money berjalan sesuai lingkup hasil riset.
+
+---
+
+## Phase 6: Perbaikan UX lanjutan (November 2026)
+
+Phase 5 (Budget 2 card, e-money/NFC) dilewati sesuai keputusan; phase ini berisi perbaikan UX tambahan dari hasil uji di HP asli.
+
+- [x] **P6.1** Transfer: tombol "Simpan & Tambah Lagi" (form direset untuk entri berikutnya, tanpa pindah ke Beranda) berdampingan dengan tombol "Transfer". — **Selesai** (`0eacb07`): `saveTransfer(keepOpen)` + guard `transferSavePending` supaya tidak double-simpan.
+- [x] **P6.2** Transfer: bisa memilih tanggal transaksi (chip Hari ini / Kemarin / Atur tanggal + date picker), sama seperti form transaksi. — **Selesai** (`0eacb07`): `#transferDateChips` + `#transferDate`, helper bersama `applyDateChip()`, reset ke "today" setelah simpan.
+- [x] **P6.3** Laporan: daftar drill-down (Kategori/Sub kategori/Transaksi) memakai kolom tetap sehingga nominal & persen sejajar rata kanan, nama panjang ter-ellipsis, tabular-nums, tinggi baris seragam, separator dari token tema (light & dark). Data, urutan, donut, legenda, dan perilaku tap tidak berubah. — **Selesai** (`b2781ec`): `renderRepDrilldown` + `.rep-drill-row`/`.rep-drill-name`/`.rep-drill-amount`/`.rep-drill-percent`/`.rep-drill-arrow`.
+- [x] **P6.4** Dark mode: chip kategori/sub kategori/tanggal/fee admin di sheet "Kategori & Sub Kategori" menyatu dengan panel. Pakai satu komponen chip bersama dengan varian dipilih/tidak dipilih, isi lebih terang dari panel + border outline, feedback tekan, tinggi sentuh 40dp, padding 8/14, radius pil, wrap rapi, dan token tema (tanpa hex per komponen). Kontrol Pengeluaran/Pemasukan dan grid kategori ikut memakai token yang sama; light mode tidak berubah. — **Selesai** (`7a277db`): token `--kasku-chip-*` + `.date-chip`/`.cat-btn`/`.category-type-btn`.
+- [x] **P6.5** Naikkan versi aplikasi agar update in-place terpasang di HP asli. — **Selesai** (`38374c7`): `versionName 1.4.13`, `versionCode 21`, `package.json` + fallback `#appVersionLabel` disamakan.
+
+**Selesai bila:** transfer bisa beruntun dan berpenanggal, daftar laporan rata kanan di semua tingkat, chip terlihat jelas di dark & light, dan APK 1.4.13 terpasang tanpa kehilangan data.
 
 ---
 
