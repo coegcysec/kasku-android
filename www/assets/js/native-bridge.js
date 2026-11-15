@@ -335,8 +335,14 @@
         const raw = localStorage.getItem(key);
         return raw === null ? null : JSON.parse(raw);
       }
-      const rows = await query('SELECT value FROM settings WHERE key = ?', [key]);
-      return rows.length ? JSON.parse(rows[0].value) : null;
+      try {
+        const rows = await query('SELECT value FROM settings WHERE key = ?', [key]);
+        return rows.length ? JSON.parse(rows[0].value) : null;
+      } catch (error) {
+        console.warn('KasKu getSetting SQLite gagal, fallback ke localStorage', { key, error });
+        const raw = localStorage.getItem(key);
+        return raw === null ? null : JSON.parse(raw);
+      }
     },
     async setSetting(key, value) {
       await ready;
@@ -345,7 +351,12 @@
         localStorage.setItem(key, raw);
         return;
       }
-      await run('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)', [key, raw]);
+      try {
+        await run('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)', [key, raw]);
+      } catch (error) {
+        console.warn('KasKu setSetting SQLite gagal, fallback ke localStorage', { key, error });
+        localStorage.setItem(key, raw);
+      }
     },
     async removeSetting(key) {
       await ready;
@@ -353,7 +364,12 @@
         localStorage.removeItem(key);
         return;
       }
-      await run('DELETE FROM settings WHERE key = ?', [key]);
+      try {
+        await run('DELETE FROM settings WHERE key = ?', [key]);
+      } catch (error) {
+        console.warn('KasKu removeSetting SQLite gagal, fallback ke localStorage', { key, error });
+        localStorage.removeItem(key);
+      }
     },
     async clearAll() {
       await ready;
