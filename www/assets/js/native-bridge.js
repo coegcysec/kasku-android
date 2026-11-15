@@ -12,6 +12,9 @@
   let activeEditType = 'expense';
   let accountPickerTarget = 'transaction';
   let editingAccountName = null;
+  // State terakhir yang sukses disimpan; dipakai sebagai target rollback saat
+  // penyimpanan gagal, supaya perubahan yang gagal disimpan tidak tertinggal di memori.
+  let lastPersistedState = null;
   let editingBudgetCategory = null;
 
   function parseStoredList(key, fallback) {
@@ -66,6 +69,7 @@
       localStorage.setItem(TX_KEY, JSON.stringify(sampleTx));
       localStorage.setItem(ACCOUNT_KEY, JSON.stringify(accounts));
       localStorage.setItem(BUDGET_KEY, JSON.stringify(budgets));
+      lastPersistedState = snapshotState();
       return;
     }
 
@@ -103,6 +107,7 @@
         );
       }
       await database.commitTransaction();
+      lastPersistedState = snapshotState();
     } catch (error) {
       await database.rollbackTransaction();
       throw error;
@@ -184,6 +189,7 @@
       updateArray(accounts, parseStoredList(ACCOUNT_KEY, [{ name: 'Cash', type: 'Cash', balance: 0 }]));
       updateArray(budgets, parseStoredList(BUDGET_KEY, []));
       if (addIncomingEntriesForExistingTransfers()) await saveState();
+      lastPersistedState = snapshotState();
       return;
     }
 
@@ -247,6 +253,7 @@
     updateArray(accounts, savedAccounts);
     updateArray(budgets, savedBudgets);
     if (addIncomingEntriesForExistingTransfers()) await saveState();
+    lastPersistedState = snapshotState();
   }
 
   const ready = initializePersistence();
@@ -376,7 +383,7 @@
 
   function snapshotState() {
     return {
-      tx: [...sampleTx],
+      tx: sampleTx.map((tx) => ({ ...tx })),
       accounts: accounts.map((account) => ({ ...account })),
       budgets: [...budgets],
     };
@@ -389,13 +396,13 @@
   }
 
   async function persistAndRender() {
-    const snap = snapshotState();
-    let saveOk = false;
+    // Snapshot diambil saat penyimpanan sukses terakhir, bukan setelah mutasi state,
+    // supaya rollback mengembalikan state yang benar-benar tersimpan di database.
+    const rollbackState = lastPersistedState || snapshotState();
     try {
       await window.KasKuStore.saveState();
-      saveOk = true;
     } catch (saveError) {
-      restoreState(snap);
+      restoreState(rollbackState);
       logStorageError('KasKu: penyimpanan gagal', saveError);
       await window.alert('Data gagal disimpan. Perubahan belum tersimpan.');
       return false;
