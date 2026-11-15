@@ -2692,6 +2692,7 @@
         nav.classList.remove('rep-drill-appbar--show');
       }
     }
+    container.classList.toggle('rep-drill-level-1', repDrillLevel === 1);
     let levelRows = [];
     let total = 0;
     if (repDrillLevel === 1) {

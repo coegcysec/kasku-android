@@ -1214,7 +1214,7 @@ input.kasku-nominal-aktif {
 .rep-drill-appbar {
   display: flex; align-items: center; gap: 0;
   height: 48px;
-  padding: 0 12px;
+  padding: 0 16px;
   background: var(--kasku-surface);
   border-bottom: 1px solid var(--kasku-outline);
   opacity: 0;
@@ -1226,7 +1226,7 @@ input.kasku-nominal-aktif {
   transform: translateY(0);
 }
 .rep-drill-appbar-back {
-  width: 36px; height: 36px; min-width: 48px; min-height: 48px;
+  width: 36px; height: 36px; padding: 6px;
   border-radius: 50%; border: none; background: transparent;
   color: var(--kasku-on-surface); display: inline-flex; align-items: center; justify-content: center;
   cursor: pointer; flex-shrink: 0;
@@ -1245,4 +1245,15 @@ input.kasku-nominal-aktif {
   direction: rtl;
 }
 .rep-drill-appbar-spacer { width: 40px; min-width: 40px; flex-shrink: 0; }
+
+/* Judul dan total di bawah app bar harus sejajar padding kiri dengan app bar (P = 16px). */
+#repDrillTitle { padding-left: 16px; }
+#repDrillTotal { padding-left: 16px; }
+
+/* Tingkat 1: judul dan total rata tengah di tengah kartu. */
+.rep-drill-level-1 #repDrillTitle,
+.rep-drill-level-1 #repDrillTotal {
+  text-align: center;
+  padding-left: 0;
+}
 
