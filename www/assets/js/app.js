@@ -2368,11 +2368,15 @@
       rangeError.hidden = false;
       rangeError.classList.remove('hidden');
       currentReportExportData = null;
-      ['repIncomeTotal', 'repExpenseTotal', 'repIncomeBarValue', 'repExpenseBarValue',
-        'repAverageIncome', 'repAverageExpense', 'repNetTotal', 'repDonutTotal']
-        .forEach(id => { document.getElementById(id).textContent = formatRp(0); });
-      document.getElementById('repIncomeBarFill').style.width = '0%';
-      document.getElementById('repExpenseBarFill').style.width = '0%';
+      repDrillRows = [];
+      repDrillLevel = 1;
+      repDrillPath = [];
+      ['repAverageIncome', 'repAverageExpense', 'repDonutTotal'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = formatRp(0);
+      });
+      const drillEl = document.getElementById('repDrilldown');
+      if (drillEl) drillEl.hidden = true;
       document.getElementById('repTrend').textContent = '-';
       document.getElementById('repTrendContext').textContent = '';
       document.getElementById('repTrendLegend').replaceChildren();
@@ -2392,14 +2396,9 @@
     );
     const income = rows.filter(tx => tx.type === 'income').reduce((sum, tx) => sum + tx.amount, 0);
     const expense = rows.filter(tx => tx.type === 'expense').reduce((sum, tx) => sum + tx.amount, 0);
-    const maxFlow = Math.max(income, expense, 1);
-    document.getElementById('repIncomeTotal').textContent = formatRp(income);
-    document.getElementById('repExpenseTotal').textContent = formatRp(expense);
-    document.getElementById('repIncomeBarValue').textContent = formatRp(income);
-    document.getElementById('repExpenseBarValue').textContent = formatRp(expense);
-    document.getElementById('repIncomeBarFill').style.width = `${Math.round(income / maxFlow * 100)}%`;
-    document.getElementById('repExpenseBarFill').style.width = `${Math.round(expense / maxFlow * 100)}%`;
-    document.getElementById('repNetTotal').textContent = formatRp(income - expense);
+    repDrillRows = rows.filter(tx => tx.type === 'expense');
+    repDrillLevel = 1;
+    repDrillPath = [];
     const [startYear, startMonth] = startDate.split('-').map(Number);
     const [endYear, endMonth] = endDate.split('-').map(Number);
     const monthCount = (endYear - startYear) * 12 + (endMonth - startMonth) + 1;
@@ -2577,7 +2576,8 @@
   }
 
   function repDrillDown(name) {
-    repDrillPath.push({ type: reportGrouping, name });
+    const type = repDrillLevel === 1 ? reportGrouping : 'sub';
+    repDrillPath.push({ type, name });
     repDrillLevel = Math.min(3, repDrillLevel + 1);
     renderRepDrilldown();
   }
@@ -2592,77 +2592,80 @@
 
   function renderRepDrilldown() {
     const container = document.getElementById('repDrilldown');
+    if (!container) return;
     const list = document.getElementById('repDrillList');
     const breadcrumb = document.getElementById('repDrillBreadcrumb');
     const title = document.getElementById('repDrillTitle');
     const totalEl = document.getElementById('repDrillTotal');
-    if (!container) return;
-    const rows = sampleTx.filter(tx => tx.type !== 'transfer' && !(tx.type === 'income' && tx.transferGroupId));
+    const groupLabel = { category: 'Sub Kategori', account: 'Sub Akun', merchant: 'Sub Merchant' }[reportGrouping];
+    const rows = repDrillRows;
     const breadcrumbLabels = repDrillPath.map(p => p.name).filter(Boolean);
-    breadcrumb.textContent = breadcrumbLabels.length ? breadcrumbLabels.join(' › ') : 'Laporan';
+    breadcrumb.textContent = breadcrumbLabels.length ? breadcrumbLabels.join(' \u203a ') : 'Laporan';
     let levelRows = [];
     let total = 0;
-    let label = '';
     if (repDrillLevel === 1) {
-      label = { category: 'Kategori', account: 'Akun', merchant: 'Merchant' }[reportGrouping] || 'Kategori';
-      title.textContent = label;
-      totalEl.textContent = '';
+      const label = { category: 'Kategori', account: 'Akun', merchant: 'Merchant' }[reportGrouping] || 'Kategori';
+      title.textContent = `${label} (pengeluaran)`;
       const grouped = new Map();
       rows.forEach(tx => {
         const key = String(tx[reportGrouping] || 'Lainnya');
         grouped.set(key, (grouped.get(key) || 0) + tx.amount);
       });
-      const totalExpense = [...grouped.values()].reduce((a, b) => a + b, 0);
-      total = totalExpense;
+      total = [...grouped.values()].reduce((sum, amount) => sum + amount, 0);
       levelRows = [...grouped.entries()]
         .sort((a, b) => b[1] - a[1])
         .map(([name, amount]) => ({
           name, amount,
-          percent: totalExpense ? Math.round(amount / totalExpense * 100) : 0,
+          percent: total ? Math.round(amount / total * 100) : 0,
           hasSub: true
         }));
     } else if (repDrillLevel === 2) {
-      const parent = repDrillPath[repDrillPath.length - 1];
-      label = `Sub Kategori – ${parent.name}`;
-      title.textContent = label;
-      const filtered = rows.filter(tx => String(tx[reportGrouping] || 'Lainnya') === parent.name);
+      const parent = repDrillPath[0];
+      const filtered = parent
+        ? rows.filter(tx => String(tx[repDrillPath[0].type] || 'Lainnya') === parent.name)
+        : rows;
+      title.textContent = `${groupLabel || 'Sub'} \u2013 ${parent ? parent.name : ''}`;
       const subGrouped = new Map();
       filtered.forEach(tx => {
         const key = tx.sub || '(tanpa sub kategori)';
         subGrouped.set(key, (subGrouped.get(key) || 0) + tx.amount);
       });
-      const totalExpense = [...subGrouped.values()].reduce((a, b) => a + b, 0);
-      total = totalExpense;
+      total = [...subGrouped.values()].reduce((sum, amount) => sum + amount, 0);
       levelRows = [...subGrouped.entries()]
         .sort((a, b) => b[1] - a[1])
         .map(([name, amount]) => ({
           name, amount,
-          percent: totalExpense ? Math.round(amount / totalExpense * 100) : 0,
-          hasSub: false
+          percent: total ? Math.round(amount / total * 100) : 0,
+          hasSub: true
         }));
     } else {
-      const parent = repDrillPath[repDrillPath.length - 1];
-      label = `Transaksi – ${parent.name}`;
-      title.textContent = label;
-      const filtered = rows.filter(tx => String(tx[reportGrouping] || 'Lainnya') === parent.name && tx.sub);
-      const totalExpense = filtered.reduce((a, b) => a + b, 0);
-      total = totalExpense;
-      totalEl.textContent = total ? `Total: ${formatRp(total)}` : 'Total: Rp0';
-      levelRows = filtered.sort((a, b) => b.date.localeCompare(a.date) || Number(b.id) - Number(a.id))
+      const parent = repDrillPath[0];
+      const sub = repDrillPath[1];
+      const filtered = rows.filter(tx => {
+        if (parent && String(tx[parent.type] || 'Lainnya') !== parent.name) return false;
+        if (!sub) return true;
+        return (tx.sub || '(tanpa sub kategori)') === sub.name;
+      });
+      title.textContent = `Transaksi \u2013 ${sub ? sub.name : (parent ? parent.name : '')}`;
+      total = filtered.reduce((sum, tx) => sum + tx.amount, 0);
+      levelRows = [...filtered]
+        .sort((a, b) => b.date.localeCompare(a.date) || Number(b.id) - Number(a.id))
         .map(tx => ({
-          name: `${tx.date} · ${tx.merchant || tx.category}`,
+          name: `${tx.date} \u00b7 ${tx.merchant || tx.category}`,
           amount: tx.amount,
           percent: 0,
           hasSub: false,
           isTx: true
         }));
     }
-    totalEl.textContent = total ? `Total: ${formatRp(total)}` : 'Total: Rp0';
+    totalEl.textContent = `Total: ${formatRp(total)}`;
     const html = levelRows.map(item => {
-      const cls = item.isTx ? 'text-left text-sm' : 'text-left text-sm cursor-pointer hover:bg-slate-50/50';
-      return `<div class="rep-drill-row ${cls}" ${item.hasSub ? `onclick="repDrillDown('${escapeHTML(item.name)}')"` : ''} role="button" aria-label="${escapeHTML(item.name)}">
+      const clickable = Boolean(item.hasSub);
+      const cls = item.isTx || !clickable ? 'text-left text-sm' : 'text-left text-sm cursor-pointer hover:bg-slate-50/50';
+      const nameArg = clickable ? escapeHTML(JSON.stringify(item.name)) : '';
+      return `<div class="rep-drill-row ${cls}" ${clickable ? `onclick="repDrillDown(${nameArg})" role="button"` : ''} aria-label="${escapeHTML(item.name)}">
         <span class="font-medium">${escapeHTML(item.name)}</span>
-        <span class="font-semibold">${formatRp(item.amount)}${item.percent ? ` · ${item.percent}%` : ''}</span>
+        <span class="font-semibold">${formatRp(item.amount)}${item.percent ? ` \u00b7 ${item.percent}%` : ''}</span>
         ${!item.isTx && item.hasSub ? '<i class="fas fa-chevron-right text-xs opacity-50"></i>' : ''}
       </div>`;
     }).join('');
@@ -2840,6 +2843,69 @@
     app.style.setProperty('--kasku-keypad-offset', `${height}px`);
   }
 
+  // Garis kursor berkedip di ujung nominal aktif (P2.1), seperti kolom teks biasa.
+  const nominalCaretState = { el: null, input: null, canvas: null, frame: null };
+
+  function nominalCaretSync() {
+    const input = nominalCaretState.input;
+    const el = nominalCaretState.el;
+    if (!input || !el || !input.isConnected || !el.parentElement) return;
+    const style = getComputedStyle(input);
+    const paddingLeft = parseFloat(style.paddingLeft) || 0;
+    const paddingRight = parseFloat(style.paddingRight) || 0;
+    const contentWidth = Math.max(0, input.offsetWidth - paddingLeft - paddingRight);
+    if (!nominalCaretState.canvas) nominalCaretState.canvas = document.createElement('canvas');
+    const context = nominalCaretState.canvas.getContext('2d');
+    let textWidth = 0;
+    if (context) {
+      context.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+      textWidth = Math.min(contentWidth, context.measureText(String(input.value || '')).width);
+    }
+    const fontSize = parseFloat(style.fontSize) || 20;
+    const height = Math.max(20, Math.min(input.offsetHeight - 14, fontSize * 1.1));
+    el.style.left = `${input.offsetLeft + paddingLeft + Math.max(0, (contentWidth - textWidth) / 2) + textWidth + 3}px`;
+    el.style.top = `${input.offsetTop + (input.offsetHeight - height) / 2}px`;
+    el.style.height = `${height}px`;
+  }
+
+  function scheduleNominalCaretSync() {
+    nominalCaretSync();
+    if (nominalCaretState.frame !== null) cancelAnimationFrame(nominalCaretState.frame);
+    nominalCaretState.frame = requestAnimationFrame(() => {
+      nominalCaretState.frame = null;
+      nominalCaretSync();
+    });
+  }
+
+  function hideNominalCaret() {
+    const input = nominalCaretState.input;
+    if (input) input.removeEventListener('input', scheduleNominalCaretSync);
+    nominalCaretState.input = null;
+    if (nominalCaretState.frame !== null) {
+      cancelAnimationFrame(nominalCaretState.frame);
+      nominalCaretState.frame = null;
+    }
+    const el = nominalCaretState.el;
+    if (el && el.parentElement) el.parentElement.removeChild(el);
+  }
+
+  function showNominalCaret(input) {
+    hideNominalCaret();
+    const parent = input.parentElement;
+    if (!parent) return;
+    if (getComputedStyle(parent).position === 'static') parent.style.position = 'relative';
+    if (!nominalCaretState.el) {
+      const el = document.createElement('span');
+      el.className = 'nominal-caret';
+      el.setAttribute('aria-hidden', 'true');
+      nominalCaretState.el = el;
+    }
+    parent.appendChild(nominalCaretState.el);
+    nominalCaretState.input = input;
+    input.addEventListener('input', scheduleNominalCaretSync);
+    scheduleNominalCaretSync();
+  }
+
   function openMoneyKeypad(input) {
     const root = moneyKeypadRoot();
     if (!root || !input) return;
@@ -2853,6 +2919,7 @@
     }
     moneyKeypadState.input = input;
     input.classList.add('kasku-nominal-aktif');
+    showNominalCaret(input);
     root.hidden = false;
     document.getElementById('app')?.classList.add('keypad-open');
     moneyKeypadSyncOffset();
@@ -2879,6 +2946,7 @@
     // memicu focusin dan keypad tidak muncul kembali.
     moneyKeypadState.input?.blur();
     moneyKeypadState.input?.classList.remove('kasku-nominal-aktif');
+    hideNominalCaret();
     root.hidden = true;
     moneyKeypadState.input = null;
     moneyKeypadState.longFired = false;
@@ -4119,9 +4187,13 @@
   }
 
   function openEdit(id) {
-    editingId = id;
     const tx = sampleTx.find(t => t.id === id);
     if (!tx) return;
+    if (tx.transferFee) {
+      alert('Biaya admin mengikuti transaksi transfer dan tidak bisa diedit terpisah.');
+      return;
+    }
+    editingId = id;
     document.getElementById('editAmount').value = formatRp(tx.amount);
     document.getElementById('editMerchant').value = tx.merchant || '';
     document.getElementById('editDate').value = tx.date;
@@ -4364,6 +4436,7 @@
   // input beruntun tidak perlu diulang; hanya field isian yang dikosongkan.
   function clearAddFormForNextEntry() {
     document.getElementById('amountInput').value = 'Rp 0';
+    scheduleNominalCaretSync();
     document.getElementById('txMerchant').value = '';
     document.getElementById('txNote').value = '';
     const selectedCategory = document.querySelector('#categoryGrid .cat-btn.selected')?.dataset.cat || '';
@@ -4408,6 +4481,7 @@
   let reportGrouping = 'category';
   let repDrillLevel = 1;
   let repDrillPath = [];
+  let repDrillRows = [];
   function filterReports() {
     const startDate = document.getElementById('repStartDate').value;
     const endDate = document.getElementById('repEndDate').value;

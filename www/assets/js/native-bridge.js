@@ -426,7 +426,10 @@
     return originalSetEditType(type);
   };
 
+  let transactionSavePending = false;
   window.saveTransaction = async function(keepOpen) {
+    // Cegah simpan ganda saat tombol ditekan beruntun sebelum form direset.
+    if (transactionSavePending) return;
     const amount = parseAmount(document.getElementById('amountInput').value);
     const merchant = document.getElementById('txMerchant').value.trim();
     const categoryEl = document.querySelector('.cat-btn.selected');
@@ -453,20 +456,30 @@
       time: new Date().toTimeString().slice(0, 5),
       note: document.getElementById('txNote').value.trim()
     };
-    sampleTx.unshift(tx);
-    adjustBalance(tx, 1);
-    if (!await persistAndRender()) return;
-    await rememberAccountUsage({ transaction: account });
-    if (keepOpen) clearAddFormForNextEntry();
-    else {
-      navigate('dashboard', false);
-      historyStack = [];
+    transactionSavePending = true;
+    try {
+      sampleTx.unshift(tx);
+      adjustBalance(tx, 1);
+      if (!await persistAndRender()) return;
+      await rememberAccountUsage({ transaction: account });
+      if (keepOpen) clearAddFormForNextEntry();
+      else {
+        navigate('dashboard', false);
+        historyStack = [];
+      }
+      showAppToast('Transaksi tersimpan');
+    } finally {
+      transactionSavePending = false;
     }
   };
 
   window.saveEdit = async function() {
     const tx = sampleTx.find(item => item.id === editingId);
     if (!tx) return;
+    if (tx.transferFee) {
+      alert('Biaya admin mengikuti transaksi transfer dan tidak bisa diedit terpisah.');
+      return;
+    }
     const amount = parseAmount(document.getElementById('editAmount').value);
     if (!amount) {
       alert('Nominal tidak valid.');

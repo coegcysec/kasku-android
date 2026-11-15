@@ -1,3 +1,5 @@
+// Konfigurasi Capacitor aktif. Memakai .cjs karena CLI gagal memuat
+// capacitor.config.ts pada Node 24 + TypeScript 7.
 const config = {
   appId: 'com.kasku.app',
   appName: 'KasKu',
@@ -12,12 +14,14 @@ const config = {
     },
     SplashScreen: {
       launchShowDuration: 1500,
-      backgroundColor: '#0f172a',
+      // Splash native ditahan sampai tema & data awal siap (disembunyikan dari JS).
+      launchAutoHide: false,
       showSpinner: false
     },
     StatusBar: {
-      style: 'DARK',
-      backgroundColor: '#0f172a'
+      // Warna & gaya status bar disinkronkan ke tema aplikasi saat runtime.
+      style: 'DEFAULT',
+      backgroundColor: '#edf1f0'
     }
   }
 };
