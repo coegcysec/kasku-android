@@ -512,9 +512,28 @@ input[type="date"] {
 }
 .date-chip {
   padding: 8px 14px; border-radius: 99px; font-size: 13px; font-weight: 500;
-  background: #f1f5f9; color: #475569; cursor: pointer; border: 2px solid transparent;
+  min-height: 40px;
+  background: var(--kasku-chip-surface); color: var(--kasku-chip-on-surface);
+  border: 2px solid var(--kasku-chip-outline); cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
-.date-chip.active { background: #f0fdfa; color: #0d9488; border-color: #0d9488; }
+.date-chip:active { background: var(--kasku-chip-surface-pressed); }
+.date-chip.active {
+  background: var(--kasku-chip-selected-surface); color: var(--kasku-chip-selected-on-surface);
+  border-color: var(--kasku-chip-selected-outline);
+}
+/* Segmen jenis transaksi (Pengeluaran/Pemasukan): tombol tak dipilih tetap terlihat.
+   Warna teks sengaja tidak di-override agar merah/hijau (pengeluaran/pemasukan) tetap ada. */
+.phone-frame.dark-mode .category-type-btn {
+  border: 1px solid var(--kasku-chip-outline);
+}
+.phone-frame.dark-mode .category-type-btn:not([class~="bg-white"]):active {
+  background: var(--kasku-chip-surface-pressed);
+}
+.phone-frame.dark-mode .category-type-btn[class~="bg-white"] {
+  background: var(--kasku-surface) !important;
+  border-color: var(--kasku-chip-selected-outline);
+}
 /* Jarak tombol simpan transfer dari field catatan di atasnya. */
 #transferSaveButton { margin-top: 24px; }
 /* Tombol tanggal (Hari ini / Kemarin / Atur tanggal) sama lebar & rata. */
@@ -710,10 +729,15 @@ input[type="date"] {
   background: #0f172a !important; border-color: #2dd4bf !important;
   box-shadow: 0 0 0 4px rgba(45,212,191,0.22);
 }
-.phone-frame.dark-mode .cat-btn { color: #94a3b8; background: #1e293b; border: 2px solid #334155; }
-.phone-frame.dark-mode .cat-btn.selected { background: #134e4a; color: #5eead4; border-color: #0d9488; }
-.phone-frame.dark-mode .date-chip { background: #1e293b; color: #94a3b8; }
-.phone-frame.dark-mode .date-chip.active { background: #134e4a; color: #5eead4; border-color: #0d9488; }
+.phone-frame.dark-mode .cat-btn {
+  color: var(--kasku-chip-on-surface); background: var(--kasku-chip-surface);
+  border-color: var(--kasku-chip-outline);
+}
+.phone-frame.dark-mode .cat-btn:active { background: var(--kasku-chip-surface-pressed); }
+.phone-frame.dark-mode .cat-btn.selected {
+  background: var(--kasku-chip-selected-surface); color: var(--kasku-chip-selected-on-surface);
+  border-color: var(--kasku-chip-selected-outline);
+}
 .phone-frame.dark-mode input[type="date"],
 .phone-frame.dark-mode select,
 .phone-frame.dark-mode textarea,
@@ -1079,6 +1103,14 @@ textarea:-webkit-autofill {
   --kasku-outline: #dbe3e2;
   --kasku-primary: #0d9488;
   --kasku-on-primary: #ffffff;
+  /* Chip bersama (tanggal, fee admin, sub kategori, kategori, segmen jenis). */
+  --kasku-chip-surface: #f1f5f9;
+  --kasku-chip-surface-pressed: #e2e8f0;
+  --kasku-chip-outline: #dbe3e2;
+  --kasku-chip-on-surface: #475569;
+  --kasku-chip-selected-surface: #f0fdfa;
+  --kasku-chip-selected-outline: #0d9488;
+  --kasku-chip-selected-on-surface: #0d9488;
 }
 .phone-frame.dark-mode {
   --kasku-surface-app: #0f172a;
@@ -1089,6 +1121,14 @@ textarea:-webkit-autofill {
   --kasku-outline: #334155;
   --kasku-primary: #0d9488;
   --kasku-on-primary: #ffffff;
+  /* Isi chip sedikit lebih terang dari panel (.modal-sheet #1e293b) + outline terlihat. */
+  --kasku-chip-surface: #334155;
+  --kasku-chip-surface-pressed: #475569;
+  --kasku-chip-outline: #475569;
+  --kasku-chip-on-surface: #e2e8f0;
+  --kasku-chip-selected-surface: #134e4a;
+  --kasku-chip-selected-outline: #0d9488;
+  --kasku-chip-selected-on-surface: #5eead4;
 }
 
 /* ==================== KEYPAD NOMINAL (KOMPONEN BERSAMA) ==================== */
