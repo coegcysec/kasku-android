@@ -1,6 +1,6 @@
 {
   "name": "kasku-android",
-  "version": "1.4.12",
+  "version": "1.4.13",
   "type": "module",
   "private": true,
   "description": "KasKu personal finance tracker - Android app scaffold based on supplied prototype",
