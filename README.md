@@ -23,9 +23,9 @@ kasku-android/
 
 ## Persyaratan pengembangan
 
-- Node.js 20 atau lebih baru dan npm.
-- Android Studio versi stabil, Android SDK, dan Android SDK Platform Tools.
-- JDK 17.
+- Node.js 22 LTS atau lebih baru (lihat `.nvmrc`) dan npm.
+- Android Studio versi stabil, Android SDK (compileSdk 36), dan Android SDK Platform Tools.
+- JDK 21 LTS (pastikan `JAVA_HOME` menunjuk ke JDK 21).
 - Perangkat Android dengan USB debugging atau emulator.
 
 ## Menyiapkan proyek Android
@@ -55,6 +55,13 @@ Untuk Linux/macOS, setelah sinkronisasi:
 cd android
 ./gradlew assembleDebug
 ```
+
+## CI/CD
+
+- `.github/workflows/android.yml` — berjalan saat push ke `main`/`fix/**` dan PR ke `main`: `npm ci`, cek konsistensi versi (`npm run version:check`), `npm run android:sync`, lalu `./gradlew assembleDebug test`. APK debug dan laporan unit test diunggah sebagai artifact.
+- `.github/workflows/android-release.yml` — berjalan manual (Actions → Android Release → Run workflow) atau saat push tag `v*`: membangun APK/AAB rilis yang ditandatangani, lalu memverifikasi tanda tangan dengan `apksigner`.
+
+Signing rilis di CI memakai repository secrets: `KASKU_KEYSTORE_BASE64` (file `.jks` yang di-base64), `KASKU_KEYSTORE_PASSWORD`, `KASKU_KEY_ALIAS`, `KASKU_KEY_PASSWORD`. Untuk build lokal, salin `android/keystore.properties.example` menjadi `android/keystore.properties` (tidak di-commit) atau set environment variable `KASKU_KEYSTORE_FILE`/`KASKU_KEYSTORE_PASSWORD`/`KASKU_KEY_ALIAS`/`KASKU_KEY_PASSWORD`. Bila tidak tersedia, build release tetap berjalan tetapi tidak ditandatangani.
 
 ## Status implementasi saat ini
 
