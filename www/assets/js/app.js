@@ -3015,9 +3015,18 @@
       context.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
       textWidth = Math.min(contentWidth, context.measureText(String(input.value || '')).width);
     }
+    // Ikuti perataan teks yang berlaku agar kursor menempel di belakang digit
+    // terakhir (bukan di tepi kanan field). Perataan angka sendiri tidak diubah.
+    const align = style.textAlign;
+    let textStart = paddingLeft;
+    if (align === 'right' || align === 'end') {
+      textStart = paddingLeft + contentWidth - textWidth;
+    } else if (align === 'center') {
+      textStart = paddingLeft + Math.max(0, (contentWidth - textWidth) / 2);
+    }
     const fontSize = parseFloat(style.fontSize) || 20;
     const height = Math.max(20, Math.min(input.offsetHeight - 14, fontSize * 1.1));
-    el.style.left = `${input.offsetLeft + paddingLeft + Math.max(0, (contentWidth - textWidth) / 2) + textWidth + 3}px`;
+    el.style.left = `${input.offsetLeft + textStart + textWidth + 2}px`;
     el.style.top = `${input.offsetTop + (input.offsetHeight - height) / 2}px`;
     el.style.height = `${height}px`;
   }
