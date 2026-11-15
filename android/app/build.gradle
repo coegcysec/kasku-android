@@ -1,5 +1,19 @@
 apply plugin: 'com.android.application'
 
+// Konfigurasi signing rilis. Dibaca dari `android/keystore.properties` (tidak
+// di-commit) atau dari environment variable. Bila tidak tersedia, build release
+// tetap bisa dijalankan tetapi APK/AAB tidak ditandatangani.
+def keystorePropsFile = rootProject.file('keystore.properties')
+def keystoreProps = new Properties()
+if (keystorePropsFile.exists()) {
+    keystoreProps.load(new FileInputStream(keystorePropsFile))
+}
+def releaseStoreFile = keystoreProps['storeFile'] ?: System.getenv('KASKU_KEYSTORE_FILE')
+def releaseStorePassword = keystoreProps['storePassword'] ?: System.getenv('KASKU_KEYSTORE_PASSWORD')
+def releaseKeyAlias = keystoreProps['keyAlias'] ?: System.getenv('KASKU_KEY_ALIAS')
+def releaseKeyPassword = keystoreProps['keyPassword'] ?: System.getenv('KASKU_KEY_PASSWORD')
+def hasReleaseSigning = releaseStoreFile && releaseStorePassword && releaseKeyAlias && releaseKeyPassword
+
 android {
     namespace = "com.kasku.app"
     compileSdk rootProject.ext.compileSdkVersion
@@ -7,8 +21,8 @@ android {
         applicationId = "com.kasku.app"
         minSdk = rootProject.ext.minSdkVersion
         targetSdk = rootProject.ext.targetSdkVersion
-        versionCode = 29
-        versionName = "1.6.5"
+        versionCode = 30
+        versionName = "1.6.6"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -16,10 +30,23 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        release {
+            if (hasReleaseSigning) {
+                storeFile file(releaseStoreFile)
+                storePassword releaseStorePassword
+                keyAlias releaseKeyAlias
+                keyPassword releaseKeyPassword
+            }
+        }
+    }
     buildTypes {
         release {
             minifyEnabled = false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            if (hasReleaseSigning) {
+                signingConfig signingConfigs.release
+            }
         }
     }
 }

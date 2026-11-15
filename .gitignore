@@ -8,5 +8,11 @@ android/.idea/
 *.log
 .env
 output/*.apk
+output/*.aab
+
+# Release signing (jangan di-commit)
+*.jks
+*.keystore
+keystore.properties
 
 .playwright-mcp/
