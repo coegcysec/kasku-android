@@ -487,7 +487,7 @@ input[type="date"] {
   font-variant-numeric: tabular-nums;
 }
 .rep-drill-percent { min-width: 3.4em; }
-.rep-drill-arrow { flex: 0 0 auto; width: 12px; text-align: center; }
+.rep-drill-arrow { flex: 0 0 auto; display: inline-block; width: 12px; text-align: center; }
 .phone-frame.dark-mode .rep-drill-row { border-bottom-color: rgba(148,163,184,0.22); }
 .phone-frame.dark-mode .rep-drill-row:last-child { border-bottom-color: transparent; }
 .dark-card {
