@@ -1246,6 +1246,14 @@ input.kasku-nominal-aktif {
 }
 .rep-drill-appbar-spacer { width: 40px; min-width: 40px; flex-shrink: 0; }
 
+/* Garis pemisah antara legenda donut dan drill-down laporan. */
+.rep-drill-divider {
+  height: 1px;
+  background-color: var(--kasku-outline);
+  width: 100%;
+  margin: 12px -20px 16px -20px;
+}
+
 /* Judul dan total di bawah app bar harus sejajar padding kiri dengan app bar (P = 16px). */
 #repDrillTitle { padding-left: 16px; }
 #repDrillTotal { padding-left: 16px; }
