@@ -502,7 +502,8 @@ input[type="date"] {
 /* Jarak tombol simpan transfer dari field catatan di atasnya. */
 #transferSaveButton { margin-top: 24px; }
 /* Tombol tanggal (Hari ini / Kemarin / Atur tanggal) sama lebar & rata. */
-#dateChips .date-chip {
+#dateChips .date-chip,
+#transferDateChips .date-chip {
   flex: 1 1 0; min-width: 0; padding: 9px 6px;
   text-align: center; white-space: nowrap;
 }

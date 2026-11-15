@@ -870,7 +870,10 @@
     window.closeAccountPicker();
   };
 
-  window.saveTransfer = async function() {
+  let transferSavePending = false;
+  window.saveTransfer = async function(keepOpen) {
+    // Cegah simpan ganda saat tombol ditekan beruntun sebelum form direset.
+    if (transferSavePending) return;
     const fromAccount = document.getElementById('transferFrom').value;
     const toAccount = document.getElementById('transferTo').value;
     const amount = parseAmount(document.getElementById('transferAmount').value);
@@ -888,7 +891,8 @@
       return;
     }
     const transferId = nextTransactionId();
-    const date = todayISO();
+    const transferDateInput = document.getElementById('transferDate');
+    const date = (transferDateInput && transferDateInput.value) || todayISO();
     const time = new Date().toTimeString().slice(0, 5);
     const note = document.getElementById('transferNote').value.trim();
     const transaction = {
@@ -923,35 +927,47 @@
       time,
       note
     };
-    sampleTx.unshift(incomingTransaction, transaction);
-    adjustBalance(transaction, 1);
-    adjustBalance(incomingTransaction, 1);
-    if (fee > 0) {
-      const feeTransaction = {
-        id: nextTransactionId([transferId]),
-        transferGroupId: transferId,
-        transferFee: true,
-        type: 'expense',
-        amount: fee,
-        merchant: 'Biaya admin transfer',
-        category: 'Pengeluaran Keuangan Lainnya',
-        sub: 'Biaya admin',
-        account: fromAccount,
-        fromAccount,
-        toAccount: null,
-        fee: 0,
-        date,
-        time,
-        note: `Biaya admin transfer ${fromAccount} → ${toAccount}`
-      };
-      sampleTx.unshift(feeTransaction);
-      // Saldo pengirim sudah dikurangi biaya admin via adjustBalance transfer (amount + fee);
-      // catatan biaya admin ini hanya untuk laporan pengeluaran, tidak menambah beban saldo lagi.
+    transferSavePending = true;
+    try {
+      sampleTx.unshift(incomingTransaction, transaction);
+      adjustBalance(transaction, 1);
+      adjustBalance(incomingTransaction, 1);
+      if (fee > 0) {
+        const feeTransaction = {
+          id: nextTransactionId([transferId]),
+          transferGroupId: transferId,
+          transferFee: true,
+          type: 'expense',
+          amount: fee,
+          merchant: 'Biaya admin transfer',
+          category: 'Pengeluaran Keuangan Lainnya',
+          sub: 'Biaya admin',
+          account: fromAccount,
+          fromAccount,
+          toAccount: null,
+          fee: 0,
+          date,
+          time,
+          note: `Biaya admin transfer ${fromAccount} → ${toAccount}`
+        };
+        sampleTx.unshift(feeTransaction);
+        // Saldo pengirim sudah dikurangi biaya admin via adjustBalance transfer (amount + fee);
+        // catatan biaya admin ini hanya untuk laporan pengeluaran, tidak menambah beban saldo lagi.
+      }
+      if (!await persistAndRender()) return;
+      await rememberAccountUsage({ transferFrom: fromAccount, transferTo: toAccount });
+      if (keepOpen) {
+        prepareTransferForm();
+        closeMoneyKeypad();
+        showAppToast('Transfer tersimpan');
+      } else {
+        navigate('dashboard', false);
+        historyStack = [];
+        showAppToast('Transfer tersimpan');
+      }
+    } finally {
+      transferSavePending = false;
     }
-    if (!await persistAndRender()) return;
-    await rememberAccountUsage({ transferFrom: fromAccount, transferTo: toAccount });
-    navigate('dashboard', false);
-    historyStack = [];
   };
 
   window.openAddBudgetCat = function() {

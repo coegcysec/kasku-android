@@ -421,6 +421,15 @@
         <input type="text" id="transferAmount" value="Rp 0" inputmode="numeric" autocomplete="off" class="amount-input" data-money-input data-money-required readonly />
       </div>
       <div>
+        <label class="text-xs font-medium text-slate-500 mb-2 block">Tanggal</label>
+        <div class="flex gap-2 mb-2" id="transferDateChips">
+          <button type="button" class="date-chip active" data-d="today" onclick="setTransferDateChip('today')">Hari ini</button>
+          <button type="button" class="date-chip" data-d="yesterday" onclick="setTransferDateChip('yesterday')">Kemarin</button>
+          <button type="button" class="date-chip" data-d="custom" onclick="setTransferDateChip('custom')">Atur tanggal</button>
+        </div>
+        <input type="date" id="transferDate" class="w-full date-custom app-date-input" readonly onclick="openDatePicker('transferDate')" />
+      </div>
+      <div>
         <label class="text-xs font-medium text-slate-500 mb-1 block">Dari</label>
         <div class="transfer-account-picker">
           <button type="button" id="transferFromButton" class="transfer-account-trigger" onclick="window.openTransferAccountPicker('from')" aria-haspopup="dialog">
@@ -472,7 +481,14 @@
         Simpan
       </button>
     </div>
-    <button id="transferSaveButton" onclick="saveTransfer()" class="w-full py-3.5 rounded-xl bg-primary-600 text-white font-semibold hidden" hidden>Transfer</button>
+    <div id="transferSaveButton" class="flex gap-3 hidden" hidden>
+      <button onclick="saveTransfer(true)" class="flex-1 py-3.5 rounded-xl border-2 border-primary-600 text-primary-600 font-semibold text-sm">
+        Simpan &amp; Tambah Lagi
+      </button>
+      <button onclick="saveTransfer(false)" class="flex-1 py-3.5 rounded-xl bg-primary-600 text-white font-semibold text-sm shadow-lg shadow-primary-200">
+        Transfer
+      </button>
+    </div>
   </div>
 
   <!-- ==================== EDIT TRANSACTION ==================== -->

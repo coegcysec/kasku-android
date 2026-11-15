@@ -4307,9 +4307,10 @@
   }
 
   // ===== Date chips =====
-  function setDateChip(mode) {
-    document.querySelectorAll('#dateChips .date-chip').forEach(c => c.classList.toggle('active', c.dataset.d === mode));
-    const dateInput = document.getElementById('txDate');
+  // Dipakai form transaksi (#dateChips/#txDate) dan form transfer (#transferDateChips/#transferDate).
+  function applyDateChip(chipsId, inputId, mode) {
+    document.querySelectorAll(`#${chipsId} .date-chip`).forEach(c => c.classList.toggle('active', c.dataset.d === mode));
+    const dateInput = document.getElementById(inputId);
     const now = new Date();
     const selected = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (mode === 'yesterday' ? 1 : 0));
     if (mode === 'custom') {
@@ -4318,6 +4319,14 @@
       dateInput.classList.remove('date-custom-visible');
     }
     dateInput.value = `${selected.getFullYear()}-${String(selected.getMonth() + 1).padStart(2, '0')}-${String(selected.getDate()).padStart(2, '0')}`;
+  }
+
+  function setDateChip(mode) {
+    applyDateChip('dateChips', 'txDate', mode);
+  }
+
+  function setTransferDateChip(mode) {
+    applyDateChip('transferDateChips', 'transferDate', mode);
   }
 
   function onCustomDate() {
@@ -4533,7 +4542,9 @@
     renderTransferAccountButton('from', fromAccount);
     renderTransferAccountButton('to', toAccount);
     document.getElementById('transferAmount').value = 'Rp 0';
+    scheduleNominalCaretSync();
     document.getElementById('transferNote').value = '';
+    setTransferDateChip('today');
     document.querySelectorAll('#adminFeeChips .date-chip').forEach((chip, index) => {
       chip.classList.toggle('active', index === 0);
     });
