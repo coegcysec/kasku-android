@@ -76,10 +76,10 @@ Urutan: Budget dulu, e-money kemudian.
 
 ### 5A. Budget (dua card)
 
-- [ ] **P5.1** Card 1, "Budget total": user input budget di awal, dengan indikator sisa budget (progress bar, sisa nominal, persen terpakai, warna berubah mendekati habis).
-- [ ] **P5.2** Card 2, "Budget per kategori": daftar budget tiap kategori yang diinput user, dengan sisa budget tiap kategori sehingga terlihat kategori mana yang masih ada sisa atau sudah lewat.
-- [ ] **P5.3** Validasi: total budget kategori tidak melebihi budget total (peringatan, bukan blokir), dan budget ikut periode (tanggal gajian).
-- [ ] **P5.4** Tes: transaksi baru mengurangi sisa budget di kedua card secara real-time.
+- [x] **P5.1** Card 1, "Budget total": user input budget di awal, dengan indikator sisa budget (progress bar, sisa nominal, persen terpakai, warna berubah mendekati habis). — **Selesai** (`1.7.0`): total budget diinput lewat tombol "Atur Total" (setting `kasku.total-budget.v1`), indikator progress/sisa/persen + warna bertingkat; bila belum diatur, total diturunkan dari jumlah budget kategori.
+- [x] **P5.2** Card 2, "Budget per kategori": daftar budget tiap kategori yang diinput user, dengan sisa budget tiap kategori sehingga terlihat kategori mana yang masih ada sisa atau sudah lewat. — **Selesai** (`1.7.0`): tiap baris menampilkan sisa per kategori; yang lewat ditandai merah "Lebih Rp…".
+- [x] **P5.3** Validasi: total budget kategori tidak melebihi budget total (peringatan, bukan blokir), dan budget ikut periode (tanggal gajian). — **Selesai** (`1.7.0`): banner peringatan (bukan blokir) bila total kategori > budget total; perhitungan memakai periode gajian (`getPeriodInfo`).
+- [x] **P5.4** Tes: transaksi baru mengurangi sisa budget di kedua card secara real-time. — **Selesai** (`1.7.0`): `persistAndRender` merender ulang Beranda & Budget; ringkasan dipakai bersama lewat helper `getBudgetTotals`.
 
 ### 5B. E-money
 
@@ -96,7 +96,7 @@ Spike kelayakan dulu sebelum membangun, karena sebagian besar tergantung perangk
 
 ## Phase 6: Perbaikan UX lanjutan (November 2026)
 
-Phase 5 (Budget 2 card, e-money/NFC) dilewati sesuai keputusan; phase ini berisi perbaikan UX tambahan dari hasil uji di HP asli.
+Phase 5B (e-money/NFC) masih ditunda sesuai keputusan; 5A (Budget dua card) dikerjakan pada versi 1.7.0. Phase ini berisi perbaikan UX tambahan dari hasil uji di HP asli.
 
 - [x] **P6.1** Transfer: tombol "Simpan & Tambah Lagi" (form direset untuk entri berikutnya, tanpa pindah ke Beranda) berdampingan dengan tombol "Transfer". — **Selesai** (`0eacb07`): `saveTransfer(keepOpen)` + guard `transferSavePending` supaya tidak double-simpan.
 - [x] **P6.2** Transfer: bisa memilih tanggal transaksi (chip Hari ini / Kemarin / Atur tanggal + date picker), sama seperti form transaksi. — **Selesai** (`0eacb07`): `#transferDateChips` + `#transferDate`, helper bersama `applyDateChip()`, reset ke "today" setelah simpan.

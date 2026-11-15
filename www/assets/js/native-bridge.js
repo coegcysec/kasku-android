@@ -396,6 +396,7 @@
           TX_KEY, ACCOUNT_KEY, BUDGET_KEY,
           'kasku.profile.v1', 'kasku.security.v1', 'kasku.pin-attempts.v1',
           'kasku.theme.v1', 'kasku.payday.v1', 'kasku.auto-lock.v1',
+          'kasku.total-budget.v1',
           'kasku.custom-categories.v1'
         ]) {
           localStorage.removeItem(key);
@@ -1139,6 +1140,42 @@
     const index = budgets.findIndex(item => item.category === category);
     if (index >= 0) budgets.splice(index, 1);
     await persistAndRender();
+  };
+
+  // Budget total periode (P5.1). Disimpan sebagai setting terpisah dari budget kategori.
+  window.openSetTotalBudget = function() {
+    document.getElementById('totalBudgetEditorTitle').textContent =
+      totalBudget > 0 ? 'Ubah Total Budget' : 'Atur Total Budget';
+    document.getElementById('totalBudgetInput').value =
+      totalBudget > 0 ? `Rp ${Number(totalBudget).toLocaleString('id-ID')}` : 'Rp ';
+    document.getElementById('totalBudgetModal').classList.add('show');
+  };
+
+  window.closeTotalBudgetModal = function(event) {
+    if (!event || event.target.id === 'totalBudgetModal') {
+      document.getElementById('totalBudgetModal').classList.remove('show');
+    }
+  };
+
+  window.saveTotalBudget = async function() {
+    const amount = parseAmount(document.getElementById('totalBudgetInput').value);
+    if (!amount) {
+      alert('Masukkan total budget yang valid.');
+      return;
+    }
+    const previous = totalBudget;
+    totalBudget = amount;
+    try {
+      await window.KasKuStore.setSetting(TOTAL_BUDGET_KEY, totalBudget);
+    } catch (error) {
+      totalBudget = previous;
+      console.error('KasKu total budget could not be saved', error);
+      alert('Total budget gagal disimpan.');
+      return;
+    }
+    window.closeTotalBudgetModal();
+    renderBudgets();
+    renderDashboard();
   };
 
   window.clearAppData = async function() {

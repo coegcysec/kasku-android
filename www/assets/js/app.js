@@ -5,11 +5,15 @@
   let historyStack = [];
   let currentScreen = 'onboard-name';
   let payday = 5;
+  // Budget total periode (diinput user). 0 berarti belum diatur; saat itu nilai
+  // total diturunkan dari jumlah budget kategori agar perilaku lama tetap jalan.
+  let totalBudget = 0;
   let editingId = null;
   let editType = 'expense';
   let appReady = false;
   const THEME_KEY = 'kasku.theme.v1';
   const PAYDAY_KEY = 'kasku.payday.v1';
+  const TOTAL_BUDGET_KEY = 'kasku.total-budget.v1';
   const AUTO_LOCK_KEY = 'kasku.auto-lock.v1';
   const CUSTOM_CATEGORIES_KEY = 'kasku.custom-categories.v1';
   const LAST_USED_ACCOUNTS_KEY = 'kasku.last-used-accounts.v1';
@@ -343,6 +347,8 @@
       const savedPayday = Number(await window.KasKuStore.getSetting(PAYDAY_KEY));
       payday = Number.isInteger(savedPayday) && savedPayday >= 1 && savedPayday <= 31 ? savedPayday : 5;
       updatePaydayStatus();
+      const savedTotalBudget = Number(await window.KasKuStore.getSetting(TOTAL_BUDGET_KEY));
+      totalBudget = Number.isFinite(savedTotalBudget) && savedTotalBudget > 0 ? Math.floor(savedTotalBudget) : 0;
       const savedAutoLock = Number(await window.KasKuStore.getSetting(AUTO_LOCK_KEY));
       autoLockMinutes = [-1, 0, 1, 5, 15].includes(savedAutoLock) ? savedAutoLock : 0;
       renderAutoLockOptions();
@@ -1529,6 +1535,7 @@
     ['paydayEditorModal', () => closeSettingsModal(null, 'paydayEditorModal')],
     ['profileEditorModal', () => closeSettingsModal(null, 'profileEditorModal')],
     ['budgetEditorModal', () => closeBudgetEditor()],
+    ['totalBudgetModal', () => closeTotalBudgetModal()],
     ['clearDataModal', () => closeClearDataModal()],
     ['accountEditModal', () => closeEditAccountModal()],
     ['accountModal', () => closeAccountModal()],
@@ -1810,7 +1817,7 @@
       formatCurrencyInput(input);
       return;
     }
-    if (input.matches('#budgetAmountInput, #accountBalanceInput, #customAdminFee')) {
+    if (input.matches('#budgetAmountInput, #totalBudgetInput, #accountBalanceInput, #customAdminFee')) {
       formatMoneyInput(input);
       return;
     }
@@ -1828,7 +1835,7 @@
   document.addEventListener('keydown', event => {
     const input = event.target;
     if (!(input instanceof HTMLInputElement) || event.key !== 'Enter') return;
-    if (!input.matches('.amount-input, #transferAmount, #customAdminFee, #budgetAmountInput, #editAccountCurrentBalance, #accountBalanceInput, #paydayInput, .import-amount-input')) return;
+    if (!input.matches('.amount-input, #transferAmount, #customAdminFee, #budgetAmountInput, #totalBudgetInput, #editAccountCurrentBalance, #accountBalanceInput, #paydayInput, .import-amount-input')) return;
     event.preventDefault();
     input.blur();
     closeMoneyKeypad();
@@ -1883,6 +1890,37 @@
 
   function budgetMatchesCategory(budgetCategory, transactionCategory) {
     return budgetCategoryKey(budgetCategory) === budgetCategoryKey(transactionCategory);
+  }
+
+  // Ringkasan budget untuk satu periode gajian (P5.1 & P5.3).
+  // - Budget total = nilai yang diinput user. Bila belum diatur, total diturunkan
+  //   dari jumlah budget kategori (perilaku lama) supaya tidak kosong.
+  // - Terpakai: bila budget total diatur, seluruh pengeluaran periode dihitung;
+  //   bila tidak, hanya pengeluaran kategori yang punya budget.
+  function getBudgetTotals(startKey, endKey) {
+    const periodExpenses = sampleTx.filter(tx =>
+      tx.type === 'expense' && !isOpeningBalanceTx(tx) &&
+      tx.date >= startKey && tx.date <= endKey
+    );
+    const categoryTotal = budgets.reduce((sum, budget) => sum + Number(budget.amount || 0), 0);
+    const categorySpent = periodExpenses
+      .filter(tx => budgets.some(budget => budgetMatchesCategory(budget.category, tx.category)))
+      .reduce((sum, tx) => sum + tx.amount, 0);
+    const hasTotal = totalBudget > 0;
+    const total = hasTotal ? totalBudget : categoryTotal;
+    const spent = hasTotal
+      ? periodExpenses.reduce((sum, tx) => sum + tx.amount, 0)
+      : categorySpent;
+    return {
+      total,
+      spent,
+      hasTotal,
+      categoryTotal,
+      categorySpent,
+      remaining: Math.max(0, total - spent),
+      over: total > 0 && spent > total,
+      percent: total ? Math.round(spent / total * 100) : 0
+    };
   }
 
   function setBudgetCategory(value) {
@@ -2000,19 +2038,14 @@
     fitDashboardAmounts();
     renderHomeAccountSummary();
 
-    const totalBudget = budgets.reduce((sum, budget) => sum + budget.amount, 0);
-    const spentBudget = sampleTx.filter(tx => tx.type === 'expense' && !isOpeningBalanceTx(tx) &&
-      tx.date >= p.startKey && tx.date <= p.endKey &&
-      budgets.some(budget => budgetMatchesCategory(budget.category, tx.category))
-    ).reduce((sum, tx) => sum + tx.amount, 0);
-    const budgetPercent = totalBudget ? Math.min(100, Math.round(spentBudget / totalBudget * 100)) : 0;
-    document.getElementById('quickBudgetTotals').textContent = totalBudget
-      ? `${formatRp(spentBudget)} / ${formatRp(totalBudget)}`
+    const budgetSummary = getBudgetTotals(p.startKey, p.endKey);
+    document.getElementById('quickBudgetTotals').textContent = budgetSummary.total
+      ? `${formatRp(budgetSummary.spent)} / ${formatRp(budgetSummary.total)}`
       : 'Belum ada budget';
     const quickBudgetProgress = document.getElementById('quickBudgetProgress');
-    quickBudgetProgress.style.width = `${budgetPercent}%`;
-    quickBudgetProgress.style.backgroundColor = budgetProgressColor(budgetPercent);
-    document.getElementById('quickBudgetRemaining').textContent = formatRp(Math.max(0, totalBudget - spentBudget));
+    quickBudgetProgress.style.width = `${Math.min(100, budgetSummary.percent)}%`;
+    quickBudgetProgress.style.backgroundColor = budgetProgressColor(budgetSummary.percent);
+    document.getElementById('quickBudgetRemaining').textContent = formatRp(budgetSummary.remaining);
 
     const recent = sampleTx
       .filter(t => t.type !== 'transfer')
@@ -2370,27 +2403,44 @@
     document.getElementById('txMerchant').value = draft.merchant;
   }
 
-  function currentMonthTransactions() {
-    const now = new Date();
-    const prefix = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-    return sampleTx.filter(tx => tx.date.startsWith(prefix));
-  }
-
   function renderBudgets() {
-    const monthExpenses = currentMonthTransactions().filter(tx => tx.type === 'expense');
-    const total = budgets.reduce((sum, budget) => sum + budget.amount, 0);
-    const spent = monthExpenses.filter(tx =>
-      budgets.some(budget => budgetMatchesCategory(budget.category, tx.category))
-    ).reduce((sum, tx) => sum + tx.amount, 0);
-    const percent = total ? Math.min(100, Math.round(spent / total * 100)) : 0;
-    document.getElementById('totalBudgetDisplay').textContent = formatRp(total);
-    document.getElementById('budgetPercent').textContent = `${percent}% terpakai`;
-    const budgetProgress = document.getElementById('budgetProgress');
-    budgetProgress.style.width = `${percent}%`;
-    budgetProgress.style.backgroundColor = budgetProgressColor(percent);
-    document.getElementById('budgetSpent').textContent = `Terpakai ${formatRp(spent)}`;
-    document.getElementById('budgetRemaining').textContent = `Sisa ${formatRp(Math.max(0, total - spent))}`;
+    const period = getPeriodInfo();
+    const periodExpenses = sampleTx.filter(tx =>
+      tx.type === 'expense' && !isOpeningBalanceTx(tx) &&
+      tx.date >= period.startKey && tx.date <= period.endKey
+    );
+    const summary = getBudgetTotals(period.startKey, period.endKey);
 
+    const periodLabel = document.getElementById('budgetPeriodLabel');
+    if (periodLabel) periodLabel.textContent = `Periode gajian · ${period.label}`;
+    const totalButton = document.getElementById('setTotalBudgetButton');
+    if (totalButton) totalButton.textContent = summary.hasTotal ? 'Ubah Total' : 'Atur Total';
+
+    // Card 1: budget total (P5.1).
+    document.getElementById('totalBudgetDisplay').textContent =
+      summary.total ? formatRp(summary.total) : 'Belum diatur';
+    document.getElementById('budgetPercent').textContent =
+      summary.total ? `${summary.percent}% terpakai` : 'Belum ada budget';
+    const budgetProgress = document.getElementById('budgetProgress');
+    budgetProgress.style.width = `${Math.min(100, Math.max(0, summary.percent))}%`;
+    budgetProgress.style.backgroundColor = budgetProgressColor(summary.percent);
+    document.getElementById('budgetSpent').textContent = `Terpakai ${formatRp(summary.spent)}`;
+    document.getElementById('budgetRemaining').textContent = summary.over
+      ? `Lebih ${formatRp(summary.spent - summary.total)}`
+      : `Sisa ${formatRp(summary.remaining)}`;
+
+    // P5.3: peringatan (bukan blokir) bila total budget kategori melebihi budget total.
+    const warning = document.getElementById('budgetOverAllocWarning');
+    if (warning) {
+      const overAllocated = summary.hasTotal && summary.categoryTotal > summary.total;
+      warning.classList.toggle('hidden', !overAllocated);
+      if (overAllocated) {
+        document.getElementById('budgetOverAllocText').textContent =
+          `Total budget kategori (${formatRp(summary.categoryTotal)}) melebihi budget total (${formatRp(summary.total)}).`;
+      }
+    }
+
+    // Card 2: budget per kategori (P5.2).
     const colors = [
       { icon: 'bg-orange-100 text-orange-500' },
       { icon: 'bg-blue-100 text-blue-500' },
@@ -2400,24 +2450,29 @@
       { icon: 'bg-amber-100 text-amber-500' }
     ];
     const html = budgets.map((budget, index) => {
-      const used = monthExpenses.filter(tx => budgetMatchesCategory(budget.category, tx.category))
+      const amount = Number(budget.amount || 0);
+      const used = periodExpenses.filter(tx => budgetMatchesCategory(budget.category, tx.category))
         .reduce((sum, tx) => sum + tx.amount, 0);
-      const ratio = Math.min(100, Math.round(used / budget.amount * 100));
-      const remaining = Math.max(0, budget.amount - used);
+      const ratio = amount ? Math.round(used / amount * 100) : 0;
+      const over = amount > 0 && used > amount;
+      const remaining = Math.max(0, amount - used);
       const color = colors[index % colors.length];
       const categoryArg = escapeHTML(JSON.stringify(budget.category));
+      const statusText = over
+        ? `<span class="font-medium text-red-500">Lebih ${formatRp(used - amount)}</span>`
+        : `Sisa: <span class="font-medium">${formatRp(remaining)}</span>`;
       return `<div class="card p-4">
         <div class="flex items-center gap-3 mb-2">
           <div class="w-10 h-10 rounded-xl ${color.icon} flex items-center justify-center"><i class="fas fa-chart-pie"></i></div>
           <div class="flex-1 min-w-0">
             <p class="font-medium text-slate-800 truncate">${escapeHTML(budget.category)}</p>
-            <p class="text-xs text-slate-500">${formatRp(used)} / ${formatRp(budget.amount)}</p>
+            <p class="text-xs text-slate-500">${formatRp(used)} / ${formatRp(amount)}</p>
           </div>
           <button onclick="editBudget(${categoryArg})" class="text-primary-600 text-xs">Edit</button>
           <button onclick="deleteBudget(${categoryArg})" class="text-red-500 text-xs" aria-label="Hapus budget ${escapeHTML(budget.category)}"><i class="fas fa-trash"></i></button>
         </div>
-        <div class="progress-bar"><div class="progress-fill" style="width:${ratio}%; background-color:${budgetProgressColor(ratio)}"></div></div>
-        <p class="text-xs text-slate-500 mt-1.5">Sisa: <span class="font-medium">${formatRp(remaining)}</span></p>
+        <div class="progress-bar"><div class="progress-fill" style="width:${Math.min(100, ratio)}%; background-color:${budgetProgressColor(ratio)}"></div></div>
+        <p class="text-xs text-slate-500 mt-1.5">${statusText}</p>
       </div>`;
     }).join('');
     document.getElementById('budgetList').innerHTML = html ||

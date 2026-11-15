@@ -18,6 +18,7 @@ Status checklist for implemented features and remaining release work.
 - [x] Transfer account choices list every account with its provider/type icon and do not display balances.
 - [x] Numeric fields accept digits only, and transaction/transfer amounts are formatted as Rupiah while typing.
 - [x] Budget categories are selected from expense categories, budget amounts use Indonesian thousands separators, and progress indicators shift from green to red as the limit is used.
+- [x] Budget screen shows two cards: a user-set total budget for the payday period (progress bar, remaining, percent used, color shifting near the limit) and per-category budgets with remaining or over-limit ("Lebih") indicators. The category total above the total budget shows a non-blocking warning, and new transactions reduce the remaining budget in both cards.
 - [x] Horizontal swipes navigate only between Beranda, Transaksi, Budget, and Laporan; the add button is not a swipe destination.
 - [x] Transaction account picker is grouped by account type.
 - [x] Transaction history is sorted newest-first and grouped by month and date, with category-specific icons.
