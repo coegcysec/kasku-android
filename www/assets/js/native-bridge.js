@@ -77,13 +77,13 @@
       for (const tx of sampleTx) {
         await run(
           `INSERT INTO transactions
-            (id, type, amount, merchant, category, subcategory, account, date, time, note, from_account, to_account, fee, transfer_group_id)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            (id, type, amount, merchant, category, subcategory, account, date, time, note, from_account, to_account, fee, transfer_group_id, transfer_fee)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           [
             tx.id, tx.type, tx.amount, tx.merchant, tx.category, tx.sub || '',
             tx.account, tx.date, tx.time || '', tx.note || '',
             tx.fromAccount || null, tx.toAccount || null, tx.fee || 0,
-            tx.transferGroupId || null
+            tx.transferGroupId || null, tx.transferFee ? 1 : 0
           ],
           false
         );
@@ -203,7 +203,8 @@
         from_account TEXT,
         to_account TEXT,
         fee INTEGER NOT NULL DEFAULT 0,
-        transfer_group_id INTEGER
+        transfer_group_id INTEGER,
+        transfer_fee INTEGER NOT NULL DEFAULT 0
       );
       CREATE TABLE IF NOT EXISTS accounts (
         name TEXT PRIMARY KEY COLLATE NOCASE,
@@ -227,10 +228,18 @@
     if (!transactionColumns.some(column => column.name === 'transfer_group_id')) {
       await run('ALTER TABLE transactions ADD COLUMN transfer_group_id INTEGER');
     }
+    if (!transactionColumns.some(column => column.name === 'transfer_fee')) {
+      await run('ALTER TABLE transactions ADD COLUMN transfer_fee INTEGER NOT NULL DEFAULT 0');
+      // Backfill catatan biaya admin transfer yang dibuat sebelum kolom ini ada,
+      // supaya tetap dikenali sebagai pengeluaran fee (tidak ikut dihitung dua kali ke saldo).
+      await run(
+        "UPDATE transactions SET transfer_fee = 1 WHERE transfer_group_id IS NOT NULL AND merchant = 'Biaya admin transfer'"
+      );
+    }
     await migrateLegacyData();
 
     const [savedTransactions, savedAccounts, savedBudgets] = await Promise.all([
-      query('SELECT id, type, amount, merchant, category, subcategory AS sub, account, date, time, note, from_account AS fromAccount, to_account AS toAccount, fee, transfer_group_id AS transferGroupId FROM transactions ORDER BY date DESC, time DESC, id DESC'),
+      query('SELECT id, type, amount, merchant, category, subcategory AS sub, account, date, time, note, from_account AS fromAccount, to_account AS toAccount, fee, transfer_group_id AS transferGroupId, transfer_fee AS transferFee FROM transactions ORDER BY date DESC, time DESC, id DESC'),
       query('SELECT name, type, balance FROM accounts ORDER BY name COLLATE NOCASE'),
       query('SELECT category, amount FROM budgets ORDER BY category COLLATE NOCASE')
     ]);
