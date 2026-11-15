@@ -26,7 +26,7 @@ Dikerjakan pertama karena menyangkut kebenaran data dan kepercayaan user.
 
 Memperbaiki alur input harian.
 
-- [x] **P2.1** Garis kursor berkedip pada semua kolom nominal saat aktif (seperti saat mengetik), agar user tahu kolom sedang aktif. — **Selesai** (`abc4d38`): class `kasku-nominal-aktif` + outline glow saat money keypad buka.
+- [x] **P2.1** Garis kursor berkedip pada semua kolom nominal saat aktif (seperti saat mengetik), agar user tahu kolom sedang aktif. — **Selesai** (`abc4d38`, dilengkapi `22c2007`): class `kasku-nominal-aktif` + garis kursor berkedip (`.nominal-caret`) di ujung angka, aktif di semua kolom nominal (tambah, transfer, edit).
 - [x] **P2.2** Kolom terakhir di form: tekan Enter/Done menutup keyboard (termasuk input sub kategori). — **Selesai** (`0baf6fc`): handler Enter panggil `closeMoneyKeypad()`.
 - [x] **P2.3** Dark mode: tombol di kategori/sub kategori menyatu dengan background, hanya teks yang terlihat. Beri warna latar/border dari token tema. — **Selesai** (`3181863`): dark-mode `.cat-btn` dapat bg + border.
 - [x] **P2.4** Transfer: pilihan akun dikelompokkan per jenis akun (Bank, E-Wallet, Tunai, dst.), sama seperti di pemasukan/pengeluaran. Pakai komponen pemilih akun yang sama. — **Selesai** (`ae6b54d`): `openTransferAccountPicker` grouped by account type with header.
@@ -57,13 +57,14 @@ Satu paket karena semuanya soal swipe, dikerjakan dalam satu sesi.
 
 ### Laporan
 
-- [x] **P4.3** Hapus card Pemasukan, Pengeluaran, Arus, dan Periode. — **Selesai** (`f326d11`): card Pemasukan, Pengeluaran, dan Arus Kas Periode dihapus dari laporan.
+- [x] **P4.3** Hapus card Pemasukan, Pengeluaran, Arus, dan Periode. — **Selesai** (`f326d11`, crash sisa referensi diperbaiki `22c2007`): card Pemasukan, Pengeluaran, dan Arus Kas Periode dihapus dari laporan.
 - [x] **P4.4** Di bawah donut, ganti dengan riwayat transaksi sesuai tab aktif, dengan drill-down 3 tingkat:
   - [x] Tingkat 1: daftar kategori (sesuai tab)
   - [x] Tingkat 2: tap kategori, tampil sub kategorinya
   - [x] Tingkat 3: tap sub kategori, tampil seluruh transaksinya
   - [x] Back/breadcrumb untuk naik satu tingkat, total tiap tingkat konsisten dengan donut
-  - **Selesai** (`f326d11`): container + JS `repDrillDown`/`repDrillUp`/`renderRepDrilldown`, tab Kategori/Akun/Merchant jadi level 1.
+  - **Selesai** (`f326d11`, diperbaiki `22c2007`): container + JS `repDrillDown`/`repDrillUp`/`renderRepDrilldown`, tab Kategori/Akun/Merchant jadi level 1.
+  - Catatan audit `22c2007`: `renderReports` masih menulis ke id card yang sudah dihapus P4.3 (crash `TypeError`) — sudah dibuang; drill-down dibatasi ke pengeluaran (konsisten donut), ikut rentang tanggal laporan, level 3 juga untuk transaksi tanpa sub kategori, state drill reset saat tab/tanggal berubah, dan `onclick` memakai `JSON.stringify` + `escapeHTML`.
 
 **Selesai bila:** warna donut berubah sesuai persen, kelebihan tampil, dan drill-down Laporan bisa dilalui sampai transaksi.
 
