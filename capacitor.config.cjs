@@ -13,6 +13,8 @@ const config = {
       androidIsEncryption: true
     },
     SplashScreen: {
+      // Latar splash teal gelap, sama dengan ikon (hindari kilatan putih).
+      backgroundColor: '#0B5F58',
       launchShowDuration: 1500,
       // Splash native ditahan sampai tema & data awal siap (disembunyikan dari JS).
       launchAutoHide: false,

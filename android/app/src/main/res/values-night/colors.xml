@@ -4,4 +4,7 @@
     <color name="kasku_window_background">#0f172a</color>
     <color name="kasku_status_bar_background">#0f172a</color>
     <color name="kasku_navigation_bar_background">#0f172a</color>
+
+    <!-- Sama dengan mode terang: splash selalu teal gelap ikon. -->
+    <color name="kasku_splash_background">#0B5F58</color>
 </resources>

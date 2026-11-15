@@ -21,11 +21,15 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(FileDownloadPlugin.class);
+        registerPlugin(StorageRecoveryPlugin.class);
         // Tema harus diketahui sebelum window digambar: splash/window background
         // dan system bar mengikuti pilihan user, bukan default terang.
         boolean darkTheme = resolveAppThemeIsDark();
         applyLaunchTheme(darkTheme);
         super.onCreate(savedInstanceState);
+        // Diagnosa storage dicatat lebih awal supaya error asli (nama + stack)
+        // tersedia di logcat walaupun WebView belum sempat memuat app.
+        StorageRecoveryPlugin.logStartupDiagnosis(this);
         disableWebViewAutofill();
         applySystemBars(darkTheme);
     }

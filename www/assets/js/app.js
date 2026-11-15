@@ -164,6 +164,79 @@
 
   window.alert = message => showAppAlert(message);
   window.showAppConfirm = showAppConfirm;
+  window.hideNativeSplash = hideNativeSplash;
+
+  // Pemulihan penyimpanan: tampilkan penyebab + kode error, lalu tawarkan
+  // "Coba lagi" atau "Mulai dari awal" (dengan konfirmasi dua langkah).
+  // Data lama tidak pernah dihapus diam-diam: file dicadangkan lebih dulu
+  // sebagai `*.corrupt-<timestamp>` oleh plugin StorageRecovery.
+  const STORAGE_RECOVERY_MESSAGES = {
+    'STORAGE-KEY-LOST': 'Data lama masih ada di perangkat, tetapi kunci enkripsinya tidak ditemukan. Kunci itu terhapus saat aplikasi di-uninstall atau saat data dipulihkan dari backup tanpa pasangannya, sehingga data lama tidak bisa dibuka.',
+    'STORAGE-SECRET-UNREADABLE': 'Secret enkripsi tidak dapat dibaca. Penyimpanan mungkin rusak atau dipulihkan tanpa kunci pasangannya.',
+    'STORAGE-DB-UNENCRYPTED': 'Database ditemukan tanpa enkripsi. Penyimpanan akan disiapkan ulang.',
+    'STORAGE-DB-MISSING': 'File database tidak ditemukan. Penyimpanan baru akan dibuat.',
+    'STORAGE-NO-PLUGIN': 'Diagnosis penyimpanan tidak tersedia di platform ini.',
+    'STORAGE-DIAGNOSE-FAILED': 'Diagnosis penyimpanan gagal dijalankan.',
+    'STORAGE-UNKNOWN': 'Penyimpanan lokal aman tidak dapat dibuka.'
+  };
+
+  function showStorageRecovery(failure) {
+    const code = failure?.code || 'STORAGE-UNKNOWN';
+    const explanation = STORAGE_RECOVERY_MESSAGES[code] || STORAGE_RECOVERY_MESSAGES['STORAGE-UNKNOWN'];
+    const overlay = document.getElementById('storageRecoveryOverlay');
+    if (!overlay) {
+      alert(`${explanation}\n\nKode: ${code}`);
+      return;
+    }
+    const detail = failure?.message ? `\n\nDetail: ${failure.message}` : '';
+    document.getElementById('storageRecoveryTitle').textContent = 'Penyimpanan aman tidak dapat dibuka';
+    document.getElementById('storageRecoveryMessage').textContent =
+      `${explanation}${detail}\n\nData lama tidak dihapus diam-diam: file akan dicadangkan lebih dulu sebelum storage baru dibuat.`;
+    document.getElementById('storageRecoveryCode').textContent = `Kode: ${code}`;
+    document.getElementById('storageRecoveryDetail').textContent = failure?.name ? failure.name : '';
+    hideBootOverlay();
+    overlay.hidden = false;
+    overlay.classList.add('show');
+  }
+
+  function closeStorageRecovery() {
+    const overlay = document.getElementById('storageRecoveryOverlay');
+    if (!overlay) return;
+    overlay.hidden = true;
+    overlay.classList.remove('show');
+  }
+
+  function retryStorageInit() {
+    closeStorageRecovery();
+    window.location.reload();
+  }
+
+  async function startStorageReset() {
+    const first = await window.showAppConfirm(
+      'Mulai dari awal akan menyiapkan penyimpanan baru. Data lama yang tidak bisa dibuka tetap dicadangkan (tidak dihapus permanen) di folder data aplikasi.',
+      { title: 'Mulai dari awal?', confirmText: 'Lanjutkan', cancelText: 'Batal', destructive: true }
+    );
+    if (!first) return;
+    const second = await window.showAppConfirm(
+      'Pastikan Anda sudah menyimpan cadangan CSV. Setelah storage baru dibuat, aplikasi mulai dari nol dan Anda perlu mengimpor cadangan CSV kembali lewat menu Impor CSV.',
+      { title: 'Konfirmasi terakhir', confirmText: 'Mulai dari awal', cancelText: 'Batal', destructive: true }
+    );
+    if (!second) return;
+    const message = document.getElementById('storageRecoveryMessage');
+    if (message) message.textContent = 'Mencadangkan data lama dan menyiapkan penyimpanan baru...';
+    try {
+      await window.KasKuStorage.reset();
+      window.location.reload();
+    } catch (error) {
+      logAppError('KasKu storage recovery failed', error);
+      await window.showAppAlert('Gagal menyiapkan penyimpanan baru. Data lama tetap utuh. Silakan coba lagi.');
+    }
+  }
+
+  window.showStorageRecovery = showStorageRecovery;
+  window.closeStorageRecovery = closeStorageRecovery;
+  window.retryStorageInit = retryStorageInit;
+  window.startStorageReset = startStorageReset;
 
   function applyTheme(mode) {
     themeMode = mode;
@@ -1480,6 +1553,10 @@
 
   function handleBackButton() {
     if (isAppLocked()) return;
+    if (repDrillLevel > 1) {
+      repDrillUp();
+      return;
+    }
     if (isMoneyKeypadOpen()) {
       closeMoneyKeypad();
       return;
@@ -2594,13 +2671,27 @@
     const container = document.getElementById('repDrilldown');
     if (!container) return;
     const list = document.getElementById('repDrillList');
-    const breadcrumb = document.getElementById('repDrillBreadcrumb');
     const title = document.getElementById('repDrillTitle');
     const totalEl = document.getElementById('repDrillTotal');
     const groupLabel = { category: 'Sub Kategori', account: 'Sub Akun', merchant: 'Sub Merchant' }[reportGrouping];
     const rows = repDrillRows;
     const breadcrumbLabels = repDrillPath.map(p => p.name).filter(Boolean);
-    breadcrumb.textContent = breadcrumbLabels.length ? breadcrumbLabels.join(' \u203a ') : 'Laporan';
+    const crumbEl = document.getElementById('repDrillAppCrumb');
+    const appTitleEl = document.getElementById('repDrillAppTitle');
+    if (crumbEl) crumbEl.textContent = breadcrumbLabels.length ? 'Laporan \u203a ' + breadcrumbLabels.join(' \u203a ') : '';
+    if (appTitleEl) appTitleEl.textContent = breadcrumbLabels[breadcrumbLabels.length - 1] || '';
+    const nav = document.getElementById('repDrillNav');
+    if (nav) {
+      const show = repDrillLevel > 1;
+      nav.hidden = !show;
+      if (show) {
+        nav.classList.remove('rep-drill-appbar--show');
+        void nav.offsetHeight;
+        nav.classList.add('rep-drill-appbar--show');
+      } else {
+        nav.classList.remove('rep-drill-appbar--show');
+      }
+    }
     let levelRows = [];
     let total = 0;
     if (repDrillLevel === 1) {

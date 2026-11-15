@@ -1209,3 +1209,39 @@ input.kasku-nominal-aktif {
 @media (prefers-reduced-motion: reduce) {
   .nominal-caret { animation: none; }
 }
+
+/* ==================== MINI APP BAR DRILL-DOWN LAPORAN ==================== */
+.rep-drill-appbar {
+  display: flex; align-items: center; gap: 0;
+  height: 48px;
+  padding: 0 12px;
+  background: var(--kasku-surface);
+  border-bottom: 1px solid var(--kasku-outline);
+  opacity: 0;
+  transform: translateY(-6px);
+  transition: opacity 180ms ease, transform 180ms ease;
+}
+.rep-drill-appbar--show {
+  opacity: 1;
+  transform: translateY(0);
+}
+.rep-drill-appbar-back {
+  width: 40px; height: 40px; min-width: 40px; min-height: 40px;
+  border-radius: 10px; border: 1px solid var(--kasku-outline); background: transparent;
+  color: var(--kasku-on-surface); display: inline-flex; align-items: center; justify-content: center;
+  cursor: pointer; flex-shrink: 0;
+}
+.rep-drill-appbar-back i { font-size: 18px; line-height: 1; }
+.rep-drill-appbar-back:active { background: var(--kasku-chip-surface-pressed); }
+.rep-drill-appbar-center { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; }
+.rep-drill-appbar-title {
+  font-weight: 600; font-size: 14px; color: var(--kasku-on-surface);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.rep-drill-appbar-crumb {
+  font-size: 11px; color: var(--kasku-on-surface-muted);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  margin-top: 2px;
+}
+.rep-drill-appbar-spacer { width: 40px; min-width: 40px; flex-shrink: 0; }
+

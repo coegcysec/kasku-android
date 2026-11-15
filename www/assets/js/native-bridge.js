@@ -55,6 +55,31 @@
     }
   }
 
+  // Log tahapan inisialisasi storage: nama tahap, error asli, dan stack trace
+  // lengkap. Tag "[StorageInit]" dipakai agar mudah dicari di logcat.
+  const STORAGE_INIT_TAG = '[StorageInit]';
+  let storageInitStage = 'startup';
+
+  function describeStorageError(error) {
+    if (!error) return { name: '', message: '', stack: '' };
+    if (typeof error === 'string') return { name: 'Error', message: error, stack: '' };
+    return {
+      name: error.name || error.constructor?.name || 'Error',
+      message: error.message || String(error),
+      stack: error.stack || '',
+      cause: error.cause ? describeStorageError(error.cause) : null
+    };
+  }
+
+  function logStorageInit(stage, detail) {
+    storageInitStage = stage;
+    if (detail === undefined) {
+      console.error(`${STORAGE_INIT_TAG} ${stage}`);
+      return;
+    }
+    console.error(`${STORAGE_INIT_TAG} ${stage}`, detail);
+  }
+
   async function run(statement, values = [], transaction = true) {
     return database.run(statement, values, transaction);
   }
@@ -156,28 +181,40 @@
 
   async function initializeNativeDatabase() {
     try {
+      logStorageInit('cek-secret');
       const secretState = await sqlite.isSecretStored();
-      if (!secretState?.result) {
+      const secretStored = secretState?.result === true;
+      logStorageInit('cek-secret', { secretStored });
+      if (!secretStored) {
+        logStorageInit('buat-secret', 'secret enkripsi belum tersimpan, membuat secret baru');
         await sqlite.setEncryptionSecret(makeSecret());
+        logStorageInit('buat-secret', 'secret enkripsi baru dibuat');
       }
 
       let mode = 'secret';
       try {
+        logStorageInit('cek-status-db');
         const exists = (await sqlite.isDatabase(DATABASE))?.result === true;
         if (exists) {
           const encrypted = (await sqlite.isDatabaseEncrypted(DATABASE))?.result;
+          logStorageInit('cek-status-db', { databaseExists: exists, encrypted });
           if (encrypted === false) {
             console.warn('KasKu: database lama belum terenkripsi, menjalankan migrasi enkripsi.');
             mode = 'encryption';
           }
         }
       } catch (error) {
+        logStorageInit('cek-status-db-gagal', describeStorageError(error));
         logStorageError('KasKu: status enkripsi database tidak dapat diperiksa', error);
       }
 
+      logStorageInit('buka-db', { mode });
       database = await createNativeConnection(mode);
       await database.open();
+      logStorageInit('buka-db', `database ${DATABASE} terbuka (mode=${mode})`);
     } catch (error) {
+      const details = describeStorageError(error);
+      logStorageInit('buka-db-gagal', { stage: storageInitStage, ...details });
       logStorageError('KasKu: database tidak dapat dibuka', error);
       throw error;
     }
@@ -194,6 +231,7 @@
     }
 
     await initializeNativeDatabase();
+    logStorageInit('siapkan-skema');
     await database.execute(`
       CREATE TABLE IF NOT EXISTS transactions (
         id INTEGER PRIMARY KEY,
@@ -230,6 +268,7 @@
         value TEXT NOT NULL
       );
     `);
+    logStorageInit('cek-skema', 'memeriksa kolom & migrasi');
     const transactionColumns = await query('PRAGMA table_info(transactions)');
     if (!transactionColumns.some(column => column.name === 'transfer_group_id')) {
       await run('ALTER TABLE transactions ADD COLUMN transfer_group_id INTEGER');
@@ -242,8 +281,10 @@
         "UPDATE transactions SET transfer_fee = 1 WHERE transfer_group_id IS NOT NULL AND merchant = 'Biaya admin transfer'"
       );
     }
+    logStorageInit('migrasi-selesai');
     await migrateLegacyData();
 
+    logStorageInit('muat-data');
     const [savedTransactions, savedAccounts, savedBudgets] = await Promise.all([
       query('SELECT id, type, amount, merchant, category, subcategory AS sub, account, date, time, note, from_account AS fromAccount, to_account AS toAccount, fee, transfer_group_id AS transferGroupId, transfer_fee AS transferFee FROM transactions ORDER BY date DESC, time DESC, id DESC'),
       query('SELECT name, type, balance FROM accounts ORDER BY name COLLATE NOCASE'),
@@ -254,9 +295,37 @@
     updateArray(budgets, savedBudgets);
     if (addIncomingEntriesForExistingTransfers()) await saveState();
     lastPersistedState = snapshotState();
+    logStorageInit('siap', { transactions: sampleTx.length, accounts: accounts.length });
   }
 
+  // Inisialisasi storage hanya boleh berjalan sekali; promise ini dipakai
+  // bersama oleh seluruh layar sehingga tidak ada init ganda/race.
   const ready = initializePersistence();
+  window.KasKuStorage = {
+    ready,
+    async diagnose() {
+      try {
+        const plugin = window.Capacitor?.Plugins?.StorageRecovery;
+        if (!plugin?.diagnose) return { code: 'STORAGE-NO-PLUGIN' };
+        return await plugin.diagnose();
+      } catch (error) {
+        logStorageInit('diagnosa-gagal', describeStorageError(error));
+        return {
+          code: 'STORAGE-DIAGNOSE-FAILED',
+          errorName: describeStorageError(error).name,
+          errorMessage: describeStorageError(error).message,
+          errorStack: describeStorageError(error).stack
+        };
+      }
+    },
+    async reset() {
+      const plugin = window.Capacitor?.Plugins?.StorageRecovery;
+      if (!plugin?.resetStorage) throw new Error('Plugin StorageRecovery tidak tersedia.');
+      const result = await plugin.resetStorage();
+      logStorageInit('reset-storage', result);
+      return result;
+    }
+  };
   window.KasKuStore = {
     ready,
     saveState,
@@ -1117,8 +1186,26 @@
     renderAccounts();
     renderBudgets();
     renderReports();
-  }).catch(error => {
+  }).catch(async error => {
+    const details = describeStorageError(error);
+    logStorageInit('kegagalan-final', { stage: storageInitStage, ...details });
     logStorageError('KasKu: database tidak dapat dibuka', error);
-    alert('Penyimpanan lokal aman gagal dibuka. Data tidak dapat digunakan.');
+    const diagnosis = await window.KasKuStorage.diagnose();
+    const failure = {
+      code: diagnosis?.code || 'STORAGE-UNKNOWN',
+      stage: storageInitStage,
+      name: diagnosis?.errorName || details.name,
+      message: diagnosis?.errorMessage || details.message,
+      stack: diagnosis?.errorStack || details.stack,
+      details: diagnosis || null
+    };
+    window.__kaskuStorageFailure = failure;
+    logStorageInit('diagnosa', failure);
+    try { hideNativeSplash(); } catch (_) { /* splash native opsional */ }
+    if (typeof window.showStorageRecovery === 'function') {
+      window.showStorageRecovery(failure);
+    } else {
+      alert('Penyimpanan lokal aman gagal dibuka. Data tidak dapat digunakan.');
+    }
   });
 })();
