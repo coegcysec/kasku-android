@@ -467,13 +467,29 @@ input[type="date"] {
   border-bottom: 1px solid #e2e8f0; text-transform: uppercase; letter-spacing: 0.05em;
 }
 .home-account-empty { padding: 14px 0 4px; color: #64748b; font-size: 13px; text-align: center; }
+/* Baris drill-down laporan: kolom tetap agar nominal & persen sejajar rata kanan.
+   Nama fleksibel (ellipsis), angka memakai tabular-nums, panah lebar tetap. */
 .rep-drill-row {
-  display: flex; align-items: center; justify-content: space-between;
-  padding: 8px 10px; border-radius: 8px; border: 1px solid transparent;
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px; border-radius: 8px;
+  border: 1px solid transparent;
+  border-bottom-color: rgba(100,116,139,0.18);
 }
+.rep-drill-row:last-child { border-bottom-color: transparent; }
 .rep-drill-row:hover { background: rgba(13,148,136,0.08); border-color: rgba(13,148,136,0.2); }
-.rep-drill-row span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
-.rep-drill-row span:last-child { font-variant-numeric: tabular-nums; }
+.rep-drill-name {
+  flex: 1 1 auto; min-width: 0;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.rep-drill-amount,
+.rep-drill-percent {
+  flex: 0 0 auto; text-align: right; white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.rep-drill-percent { min-width: 3.4em; }
+.rep-drill-arrow { flex: 0 0 auto; width: 12px; text-align: center; }
+.phone-frame.dark-mode .rep-drill-row { border-bottom-color: rgba(148,163,184,0.22); }
+.phone-frame.dark-mode .rep-drill-row:last-child { border-bottom-color: transparent; }
 .dark-card {
   background: #dce8e7;
   border-radius: 20px;

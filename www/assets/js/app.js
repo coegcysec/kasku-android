@@ -2663,10 +2663,17 @@
       const clickable = Boolean(item.hasSub);
       const cls = item.isTx || !clickable ? 'text-left text-sm' : 'text-left text-sm cursor-pointer hover:bg-slate-50/50';
       const nameArg = clickable ? escapeHTML(JSON.stringify(item.name)) : '';
+      // Kolom tetap: nama fleksibel (ellipsis), nominal & persen rata kanan (tabular-nums), panah tetap.
+      const percent = !item.isTx
+        ? `<span class="rep-drill-percent text-slate-500">${item.percent}%</span>`
+        : '';
+      const arrow = !item.isTx && item.hasSub
+        ? '<i class="fas fa-chevron-right rep-drill-arrow text-xs opacity-50" aria-hidden="true"></i>'
+        : '';
       return `<div class="rep-drill-row ${cls}" ${clickable ? `onclick="repDrillDown(${nameArg})" role="button"` : ''} aria-label="${escapeHTML(item.name)}">
-        <span class="font-medium">${escapeHTML(item.name)}</span>
-        <span class="font-semibold">${formatRp(item.amount)}${item.percent ? ` \u00b7 ${item.percent}%` : ''}</span>
-        ${!item.isTx && item.hasSub ? '<i class="fas fa-chevron-right text-xs opacity-50"></i>' : ''}
+        <span class="rep-drill-name font-medium text-slate-700">${escapeHTML(item.name)}</span>
+        <span class="rep-drill-amount font-semibold text-slate-800">${formatRp(item.amount)}</span>
+        ${percent}${arrow}
       </div>`;
     }).join('');
     list.innerHTML = html || '<p class="text-xs text-slate-400 text-center py-4">Belum ada data.</p>';
