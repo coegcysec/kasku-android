@@ -1226,14 +1226,14 @@ input.kasku-nominal-aktif {
   transform: translateY(0);
 }
 .rep-drill-appbar-back {
-  width: 40px; height: 40px; min-width: 40px; min-height: 40px;
-  border-radius: 10px; border: 1px solid var(--kasku-outline); background: transparent;
+  width: 36px; height: 36px; min-width: 48px; min-height: 48px;
+  border-radius: 50%; border: none; background: transparent;
   color: var(--kasku-on-surface); display: inline-flex; align-items: center; justify-content: center;
   cursor: pointer; flex-shrink: 0;
 }
 .rep-drill-appbar-back i { font-size: 18px; line-height: 1; }
 .rep-drill-appbar-back:active { background: var(--kasku-chip-surface-pressed); }
-.rep-drill-appbar-center { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; }
+.rep-drill-appbar-center { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; text-align: center; }
 .rep-drill-appbar-title {
   font-weight: 600; font-size: 14px; color: var(--kasku-on-surface);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
@@ -1242,6 +1242,7 @@ input.kasku-nominal-aktif {
   font-size: 11px; color: var(--kasku-on-surface-muted);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   margin-top: 2px;
+  direction: rtl;
 }
 .rep-drill-appbar-spacer { width: 40px; min-width: 40px; flex-shrink: 0; }
 
