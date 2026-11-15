@@ -1256,10 +1256,14 @@ input.kasku-nominal-aktif {
 
 /* Irama vertikal kartu laporan (kelipatan 4dp):
    legenda -> garis 16px; garis -> app bar 8px (tingkat 2-3) atau judul 16px (tingkat 1);
-   judul -> total 4px; total -> baris pertama 12px. Judul & total rata tengah semua tingkat. */
+   judul -> total 4px; total -> baris pertama 12px.
+   Tingkat 2-3: judul & total rata kiri (sejajar x = P dengan baris daftar).
+   Tingkat 1: judul & total tetap rata tengah. */
 #repCategoryCard { padding-bottom: 16px; }
 #repDrilldown { margin-top: 8px; }
 #repDrilldown.rep-drill-level-1 { margin-top: 16px; }
-#repDrillTitle { margin: 8px 0 4px; text-align: center; }
-#repDrillTotal { margin: 0 0 12px; text-align: center; }
+#repDrillTitle { margin: 8px 0 4px; text-align: left; }
+#repDrillTotal { margin: 0 0 12px; text-align: left; }
+#repDrilldown.rep-drill-level-1 #repDrillTitle,
+#repDrilldown.rep-drill-level-1 #repDrillTotal { text-align: center; }
 
