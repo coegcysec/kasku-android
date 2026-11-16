@@ -49,6 +49,20 @@ html.theme-dark body { background: #0f172a; }
   to { opacity: 1; transform: translateX(0); }
 }
 .screen.active { display: block; }
+/* Strip aman area status bar: menutupi konten yang scroll di belakang status
+   bar/notch saat ada elemen sticky (top offset safe-area). Tidak menambah ruang
+   layout awal (margin-bottom mengompensasi tinggi). */
+.screen::before {
+  content: "";
+  display: block;
+  position: sticky;
+  top: 0;
+  height: env(safe-area-inset-top, 0px);
+  margin-bottom: calc(-1 * env(safe-area-inset-top, 0px));
+  background: #edf1f0;
+  z-index: 10;
+  pointer-events: none;
+}
 .screen.active.screen-enter { animation: kaskuScreenIn 0.22s ease-out; }
 .screen.pager-dragging { animation: none; will-change: transform; }
 .screen.pager-settling {
@@ -590,6 +604,7 @@ input[type="date"] {
 
 .phone-frame.dark-mode { background: #0f172a; }
 .phone-frame.dark-mode .screen { background: #0f172a; }
+.phone-frame.dark-mode .screen::before { background: #0f172a; }
 .phone-frame.dark-mode .dark-card { background: #1e3a5f; color: white; }
 .phone-frame.dark-mode .dark-card .text-sky-200 { color: #bae6fd !important; }
 .phone-frame.dark-mode .dark-card [class~="text-sky-200/80"] { color: #bae6fd !important; }
@@ -632,6 +647,7 @@ input[type="date"] {
 .phone-frame.dark-mode .transfer-account-option { border-color: #334155; }
 .phone-frame.dark-mode .transfer-account-option[aria-selected="true"] { background: #0f172a; }
 .phone-frame:not(.dark-mode) .screen { background: #edf1f0; }
+.phone-frame:not(.dark-mode) .screen::before { background: #edf1f0; }
 .phone-frame:not(.dark-mode) .card,
 .phone-frame:not(.dark-mode) .bottom-nav { background: #f7f8f7; }
 .phone-frame:not(.dark-mode) [class~="bg-white"] { background: #f7f8f7 !important; }
@@ -1366,11 +1382,13 @@ input.kasku-nominal-aktif {
   --tw-ring-offset-shadow: 0 0 #0000 !important;
 }
 
-/* Tab filter: sticky saat scroll mentok atas (Laporan & Transaksi) */
+/* Tab filter: sticky saat scroll mentok atas (Laporan & Transaksi).
+   Aman notch/status bar: berhenti di bawah safe-area atas (konten tab tidak
+   tertimpa). Top di-offset safe-area; latar tetap solid. */
 #screen-reports .rep-filter-sticky,
 #screen-transactions .rep-filter-sticky {
   position: sticky;
-  top: 0;
+  top: env(safe-area-inset-top, 0px);
   z-index: 5;
 }
 #screen-reports .rep-filter-sticky {
