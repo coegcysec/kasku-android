@@ -41,7 +41,7 @@ Jika satu pekerjaan berisi beberapa jenis perubahan, gunakan tingkat kenaikan te
 
 - **Nama aplikasi:** KasKu
 - **Versi:** `1.8.1`
-- **Status:** Perlu verifikasi di perangkat/emulator — **Perbaikan jatah per hari memakai saldo periode berjalan.** Fitur Scan E-Money (NFC) dari `1.8.0` juga masih menunggu uji di perangkat fisik ber-NFC. Tanpa spesifikasi penerbit, saldo/riwayat NFC mungkin tidak terbaca (parser pluggable, fallback jelas, tanpa data fiktif).
+- **Status:** Perlu verifikasi di perangkat/emulator — **Perbaikan jatah per hari memakai saldo periode berjalan.**
 - **APK debug:** belum dibuat untuk versi ini (`versionCode` `35`).
 - **Tanggal pencatatan awal:** 2026-11-12
 

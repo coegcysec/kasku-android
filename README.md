@@ -6,7 +6,7 @@ KasKu adalah aplikasi pencatat keuangan pribadi berbasis **Capacitor** (WebView 
 - **Package:** `com.kasku.app`
 - **Platform target:** Android (Capacitor 8, compileSdk 36, minSdk/targetSdk sesuai `android/variables.gradle`)
 
-> Status: **siap dipakai untuk kebutuhan personal/offline**, namun beberapa fitur (terutama Scan E-Money/NFC, OCR struk, dan beberapa alur lanjutan) masih bersifat best-effort/pratinjau dan **perlu verifikasi di perangkat fisik**. Bukan rilis produksi tersertifikasi.
+> Status: **siap dipakai untuk kebutuhan personal/offline**, namun beberapa fitur (terutama OCR struk dan beberapa alur lanjutan) masih bersifat best-effort/pratinjau dan **perlu verifikasi di perangkat fisik**. Bukan rilis produksi tersertifikasi.
 
 ## Fitur utama
 
@@ -18,7 +18,6 @@ KasKu adalah aplikasi pencatat keuangan pribadi berbasis **Capacitor** (WebView 
 - **Akun & pengaturan:** kelola akun & saldo/penyesuaian, tema (terang/gelap/sistem), kategori/sub-kategori, tanggal gajian, impor/ekspor data, undo impor, hapus data (dengan konfirmasi).
 - **Impor CSV:** pratinjau impor (ringkasan, pemetaan akun/tujuan, penyesuaian saldo/saldo awal, deteksi duplikat, konfirmasi atomik) — termasuk format contoh di `sample data/`.
 - **Scan Struk (OCR on-device):** alur ambil/pilih foto & baca teks via ML Kit (best-effort parsing nominal/merchant/tanggal) untuk membantu isi form transaksi — **perlu verifikasi akurasi di perangkat**.
-- **Scan E-Money (NFC, best-effort):** pratinjau/impor saldo & riwayat kartu e-money (Mandiri e-money, BCA Flazz, BNI TapCash, BRI Brizzi; bergantung dukungan kartu/penerbit & perangkat NFC). Tanpa spesifikasi/AID/key, saldo/riwayat bisa tidak terbaca — aplikasi memberi pesan jelas, tanpa data fiktif. **Wajib diverifikasi di perangkat Android fisik ber-NFC.**
 - **Penyimpanan:** SQLite native (plugin Capacitor, enkripsi didukung di Android) dengan fallback/mekanisme recovery penyimpanan; aset web lokal (Tailwind CSS & Font Awesome dibundel lokal).
 
 ## Struktur proyek (ringkas)
@@ -96,7 +95,7 @@ Signing rilis dibaca dari `android/keystore.properties` (tidak di-commit, lihat 
 
 - **Offline-first:** jangan menambah backend/cloud/login pihak ketiga tanpa persetujuan.
 - **Keamanan:** PIN tidak disimpan plaintext (hash PBKDF2). Penyimpanan bersifat lokal; evaluasi kebutuhan keamanan Anda sebelum menyimpan data sensitif. Keystore/secret tidak boleh di-commit.
-- **NFC/Scan:** fitur NFC e-money dan OCR struk adalah best-effort; hasil bergantung perangkat/kartu/kualitas foto — verifikasi sebelum diandalkan.
+- **Scan struk (OCR):** fitur OCR struk adalah best-effort; hasil bergantung kualitas foto — verifikasi sebelum diandalkan.
 - **Data & migrasi:** lakukan backup/ekspor berkala. Perubahan skema/data mengikuti evolusi aplikasi (lihat `docs/VERSIONING.md`).
 - **Verifikasi:** beberapa perubahan versi `1.8.x` (termasuk 1.8.1) masih berstatus *perlu verifikasi* di perangkat nyata — lihat riwayat di `docs/VERSIONING.md`.
 

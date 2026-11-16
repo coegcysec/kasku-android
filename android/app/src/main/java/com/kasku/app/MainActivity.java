@@ -22,7 +22,6 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(FileDownloadPlugin.class);
         registerPlugin(StorageRecoveryPlugin.class);
-        registerPlugin(NfcDiagnosticPlugin.class);
         // Tema harus diketahui sebelum window digambar: splash/window background
         // dan system bar mengikuti pilihan user, bukan default terang.
         boolean darkTheme = resolveAppThemeIsDark();
