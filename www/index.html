@@ -697,9 +697,9 @@
       <div class="report-breakdown-layout">
         <div id="repDonutChart" class="donut-chart" role="img" aria-label="Komposisi pengeluaran">
           <div id="repDonutSvg" class="donut-chart-svg"></div>
-          <div class="donut-chart-hole">
-            <span>Total</span>
-            <strong id="repDonutTotal">Rp0</strong>
+          <div class="donut-chart-hole donut-center" id="repDonutCenter">
+            <span class="donut-center-label">Total</span>
+            <strong class="donut-center-value" id="repDonutTotal">Rp0</strong>
           </div>
         </div>
         <div id="repBreakdown"></div>
@@ -725,7 +725,10 @@
         <div class="rep-detail-donut-label" id="repDetailDonutLabel">Breakdown</div>
         <div class="rep-detail-donut-total" id="repDetailDonutTotal">Rp0</div>
       </div>
-      <div class="rep-detail-donut" id="repDetailDonut"></div>
+      <div class="rep-detail-donut-chart">
+        <div class="rep-detail-donut" id="repDetailDonut"></div>
+        <div class="rep-detail-donut-center donut-center" id="repDetailDonutCenter"></div>
+      </div>
       <div id="repDetailDonutLegend" class="rep-detail-donut-legend"></div>
     </div>
     <div id="repDetailList"></div>

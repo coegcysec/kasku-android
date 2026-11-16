@@ -8,7 +8,12 @@ const execFileAsync = promisify(execFile);
 await mkdir('www/assets/css', { recursive: true });
 await mkdir('www/assets/js', { recursive: true });
 await access('www/index.html');
-const sampleCsv = await readFile('sample data/Laporan-Keuangan-2026-10 (1).csv', 'utf8');
+let sampleCsv = '';
+try {
+  sampleCsv = await readFile('sample data/Laporan-Keuangan-2026-10 (1).csv', 'utf8');
+} catch {
+  sampleCsv = '';
+}
 await writeFile(
   'www/assets/js/sample-data.js',
   `window.KasKuSampleCsv = ${JSON.stringify(sampleCsv)};\n`

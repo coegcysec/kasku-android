@@ -2627,71 +2627,39 @@
     reportOtherCategoryKeys = (dimension === 'category') ? otherCategoryKeys : null;
     const donut = document.getElementById('repDonutChart');
     const donutSvgEl = document.getElementById('repDonutSvg');
+    const donutHole = donut ? donut.querySelector('.donut-chart-hole') : null;
+    const chartColors = ['#0d9488', '#f97316', '#3b82f6', '#a855f7', '#e11d48', '#f59e0b'];
+    // Donut chart: agregasi 5 teratas + "Lainnya" hanya untuk grafik (daftar kartu & data/export tetap).
     if (donutSvgEl) {
-      const chartColors = ['#0d9488', '#f97316', '#3b82f6', '#a855f7', '#e11d48', '#f59e0b'];
-      const R = 50, C = 2 * Math.PI * R, cx = 140, cy = 95;
-      let acc = 0;
-      let svg = `<svg viewBox="0 0 280 190" role="img" aria-label="${expense ? `Komposisi pengeluaran ${formatRp(expense)}` : 'Belum ada pengeluaran'}">`;
-      if (expense && breakdown.length) {
-        // Segmen donut
-        breakdown.forEach(([, amount], i) => {
-          const len = amount / expense * C;
-          svg += `<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="${chartColors[i % chartColors.length]}" stroke-width="24" stroke-dasharray="${len.toFixed(1)} ${(C - len).toFixed(1)}" stroke-dashoffset="${(-acc).toFixed(1)}" transform="rotate(-90 ${cx} ${cy})"/>`;
-          acc += len;
-        });
-        // Label persen dengan garis penunjuk (di luar donut, tidak menempel, anti-tumpuk).
-        acc = 0;
-        const labels = [];
-        breakdown.forEach(([, amount], i) => {
-          const pct = expense ? Math.round(amount / expense * 100) : 0;
-          const len = amount / expense * C;
-          if (pct > 0) {
-            const midAngle = -Math.PI / 2 + (acc + len / 2) / C * 2 * Math.PI;
-            const rOuter = R + 14;
-            const rElbow = R + 22;
-            const x1 = cx + Math.cos(midAngle) * rOuter;
-            const y1 = cy + Math.sin(midAngle) * rOuter;
-            const x2 = cx + Math.cos(midAngle) * rElbow;
-            const y2 = cy + Math.sin(midAngle) * rElbow;
-            labels.push({ pct, color: chartColors[i % chartColors.length], midAngle, x1, y1, x2, y2, side: Math.cos(midAngle) >= 0 ? 'right' : 'left' });
+      renderReportDonut({
+        svgContainer: donutSvgEl,
+        centerContainer: donutHole,
+        items: rankedBreakdown.map(([name, amount]) => ({ name, amount })),
+        total: expense,
+        colors: chartColors,
+        ariaLabel: expense ? `Komposisi pengeluaran ${formatRp(expense)}` : 'Belum ada pengeluaran',
+        centerTotalText: formatRp(expense),
+        resetKey: `report|${reportGrouping}|${startDate}|${endDate}|${expense}|${rankedBreakdown.length}`,
+        onSelect: (idx, chartItems) => {
+          const rows = document.querySelectorAll('#repBreakdown .nt-row');
+          rows.forEach((row) => row.classList.remove('is-selected', 'is-dimmed'));
+          if (idx < 0 || !rows.length) return;
+          const isOther = chartItems[idx] && chartItems[idx].name === 'Lainnya';
+          if (isOther) {
+            // irisan "Lainnya" (gabungan sisa): sorot kartu yang merepresentasikan sisanya
+            rows.forEach((row, i) => {
+              const sel = (rows.length > 5 && i >= 5); // kartu agregat "Kategori lain"/sisa di daftar
+              row.classList.toggle(sel ? 'is-selected' : 'is-dimmed', true);
+            });
+          } else {
+            rows.forEach((row, i) => {
+              row.classList.toggle(i === idx ? 'is-selected' : 'is-dimmed', true);
+            });
           }
-          acc += len;
-        });
-        const placeSide = (side) => {
-          const items = labels.filter(l => l.side === side).sort((a, b) => a.y2 - b.y2);
-          const minGap = 14, top = 12, bottom = 178;
-          for (let i = 1; i < items.length; i++) {
-            if (items[i].y2 - items[i - 1].y2 < minGap) items[i].y2 = items[i - 1].y2 + minGap;
-          }
-          if (items.length && items[items.length - 1].y2 > bottom) {
-            items[items.length - 1].y2 = bottom;
-            for (let i = items.length - 2; i >= 0; i--) {
-              if (items[i + 1].y2 - items[i].y2 < minGap) items[i].y2 = items[i + 1].y2 - minGap;
-            }
-          }
-          if (items.length && items[0].y2 < top) {
-            items[0].y2 = top;
-            for (let i = 1; i < items.length; i++) {
-              if (items[i].y2 - items[i - 1].y2 < minGap) items[i].y2 = items[i - 1].y2 + minGap;
-            }
-          }
-          return items;
-        };
-        [...placeSide('left'), ...placeSide('right')].forEach(l => {
-          const isRight = l.side === 'right';
-          const x3 = cx + (isRight ? (R + 34) : -(R + 34));
-          svg += `<polyline points="${l.x1.toFixed(1)},${l.y1.toFixed(1)} ${l.x2.toFixed(1)},${l.y2.toFixed(1)} ${x3.toFixed(1)},${l.y2.toFixed(1)}" fill="none" stroke="${l.color}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>`;
-          const tx = x3 + (isRight ? 3 : -3);
-          svg += `<text x="${tx.toFixed(1)}" y="${l.y2.toFixed(1)}" text-anchor="${isRight ? 'start' : 'end'}" dominant-baseline="middle" font-size="11" font-weight="600" fill="${l.color}">${l.pct}%</text>`;
-        });
-      } else {
-        svg += `<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="#475569" stroke-width="24"/>`;
-      }
-      svg += '</svg>';
-      donutSvgEl.innerHTML = svg;
+        }
+      });
     }
-    donut.setAttribute('aria-label', expense ? `Komposisi pengeluaran ${formatRp(expense)}` : 'Belum ada pengeluaran');
-    document.getElementById('repDonutTotal').textContent = formatRp(expense);
+    if (donut) donut.setAttribute('aria-label', expense ? `Komposisi pengeluaran ${formatRp(expense)}` : 'Belum ada pengeluaran');
     const cardPalette = ['#0d9488', '#f97316', '#3b82f6', '#a855f7', '#e11d48', '#f59e0b', '#6366f1', '#14b8a6'];
     const cardIcons = ['fa-tag', 'fa-wallet', 'fa-store', 'fa-user', 'fa-building', 'fa-car', 'fa-plane', 'fa-gift'];
     if (breakdown.length) {
@@ -2701,7 +2669,8 @@
         const pct = expense ? Math.round(amount / expense * 100) : 0;
         const safeName = escapeHTML(key);
         const argName = escapeHTML(key);
-        return `<div class="nt-row" style="--c:${color}" onclick="openReportDetail('category', '${argName}', ${amount})" role="button" aria-label="Lihat ${safeName}">
+        const clickDim = (key === 'Kategori lain' && dimension === 'category') ? 'category' : dimension;
+        return `<div class="nt-row" style="--c:${color}" onclick="openReportDetail('${clickDim}', '${argName}', ${amount})" role="button" aria-label="Lihat ${safeName}">
           <span class="nt-ico"><i class="fas ${icon}" style="font-size:20px;color:${color}"></i></span>
           <div class="nt-rt"><b>${safeName}</b><span>${pct}% · - ${formatRp(amount)}</span></div>
           <button class="nt-go" aria-hidden="true"><svg class="nt-i" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
@@ -4757,6 +4726,210 @@
   }
 
   // ===== Filter laporan =====
+
+// === Donut chart laporan (komponen bersama: Laporan & drill-down sub kategori) ===
+const __donutStates = new WeakMap();
+function renderReportDonut(config) {
+  const {
+    svgContainer,
+    centerContainer,
+    items,
+    total,
+    colors,
+    ariaLabel,
+    centerTotalText,
+    resetKey,
+    onSelect
+  } = config || {};
+
+  const W = 360, H = 290, cx = 180, cy = 145;
+  const R_OUT = 76, RING = 28, R = R_OUT - RING / 2; // 62
+  const C = 2 * Math.PI * R;
+  const MIN_ANGLE = 2 * Math.PI / 180;   // ~2deg
+  const GAP_ANGLE = 1.5 * Math.PI / 180; // ~1.5deg antar irisan
+  const OTHER_COLOR = '#94a3b8';
+  const t = Number(total) > 0 ? Number(total) : 0;
+
+  let chartItems = (items || []).filter(it => (Number(it.amount) || 0) > 0).map(it => ({
+    name: String(it.name || ''),
+    amount: Number(it.amount) || 0,
+    _color: it.color || null
+  }));
+  if (chartItems.length > 6) {
+    const top = chartItems.slice(0, 5);
+    const rest = chartItems.slice(5).reduce((sum, it) => sum + it.amount, 0);
+    chartItems = [...top, { name: 'Lainnya', amount: rest, _color: OTHER_COLOR }];
+  }
+  chartItems = chartItems.map((it, i) => ({
+    name: it.name,
+    amount: it.amount,
+    color: it._color || (colors && colors[i % colors.length]) || OTHER_COLOR
+  }));
+
+  let st = __donutStates.get(svgContainer);
+  if (!st || st.resetKey !== resetKey) {
+    st = { resetKey, selected: -1 };
+    __donutStates.set(svgContainer, st);
+  }
+  if (st.selected >= chartItems.length) st.selected = -1;
+
+  const defaultCenter = centerTotalText || (typeof formatRp === 'function' ? formatRp(t) : String(t));
+  function setCenterDefault() {
+    if (!centerContainer) return;
+    centerContainer.classList.remove('is-selected');
+    centerContainer.innerHTML = `<span class="donut-center-label">Total</span><strong class="donut-center-value">${escapeHTML(defaultCenter)}</strong>`;
+  }
+  function setCenterSelected(idx) {
+    if (!centerContainer) return;
+    const it = chartItems[idx];
+    if (!it) { setCenterDefault(); return; }
+    const pct1 = t ? ((it.amount / t) * 100) : 0;
+    const shortName = it.name.length > 18 ? it.name.slice(0, 17) + '…' : it.name;
+    centerContainer.classList.add('is-selected');
+    centerContainer.innerHTML = `<span class="donut-center-name">${escapeHTML(shortName)}</span><strong class="donut-center-value">${escapeHTML(formatRp(it.amount))}</strong><span class="donut-center-pct" style="color:${it.color}">${pct1.toFixed(1).replace('.', ',')}%</span>`;
+  }
+
+  function render() {
+    let svg = `<svg viewBox="0 0 ${W} ${H}" class="donut-svg-interactive" role="img" aria-label="${escapeHTML(ariaLabel || 'Komposisi pengeluaran')}">`;
+    if (!chartItems.length || t <= 0) {
+      svg += `<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="var(--kasku-outline, #475569)" stroke-width="${RING}"/>`;
+      svg += `<circle class="donut-bg" cx="${cx}" cy="${cy}" r="${R - RING/2 - 1}" fill="transparent"/>`;
+      svg += `</svg>`;
+      svgContainer.innerHTML = svg;
+      setCenterDefault();
+      return;
+    }
+
+    const n = chartItems.length;
+    const raw = chartItems.map(it => (it.amount / t) * 2 * Math.PI);
+    let angles = raw.slice();
+    const mins = chartItems.map(it => ((it.amount / t) < 0.01 ? MIN_ANGLE : 0));
+    const need = mins.map((m, i) => Math.max(0, m - angles[i]));
+    const needSum = need.reduce((a,b)=>a+b,0);
+    const reducible = angles.reduce((sum,a,i)=>sum+Math.max(0,a-mins[i]),0) || 1;
+    angles = angles.map((a,i)=>Math.max(a, mins[i]) - needSum * Math.max(0,a-mins[i]) / reducible);
+    const gapTotal = n > 1 ? GAP_ANGLE * n : 0;
+    const gap = n > 1 ? GAP_ANGLE : 0;
+    const sumA = angles.reduce((a,b)=>a+b,0) || 1;
+    if (gapTotal > 0) {
+      const scale = (2 * Math.PI - gapTotal) / sumA;
+      angles = angles.map(a => a * scale);
+    }
+
+    let acc = -Math.PI / 2;
+    const segs = chartItems.map((it, i) => {
+      const a0 = acc + gap / 2;
+      const a1 = acc + angles[i] - gap / 2;
+      const mid = (a0 + a1) / 2;
+      acc += angles[i];
+      const segLen = Math.max(0, (a1 - a0) * R);
+      const sel = st.selected === i;
+      const dim = st.selected !== -1 && !sel;
+      const bump = sel ? 5 : 0;
+      return { ...it, i, a0, a1, mid, segLen, sel, dim, ox: Math.cos(mid)*bump, oy: Math.sin(mid)*bump, pct: (it.amount / t) * 100 };
+    });
+
+    segs.forEach(s => {
+      const off = -(s.a0 + Math.PI / 2) * R;
+      const op = s.dim ? 0.3 : 1;
+      const aria = `${s.name}, ${s.pct.toFixed(1)}%, ${formatRp(s.amount)}`;
+      svg += `<g class="donut-seg" data-i="${s.i}" role="button" tabindex="0" aria-label="${escapeHTML(aria)}" style="cursor:pointer">`;
+      svg += `<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="transparent" stroke-width="${RING + 18}" stroke-dasharray="${s.segLen.toFixed(2)} ${(C - s.segLen).toFixed(2)}" stroke-dashoffset="${off.toFixed(2)}" transform="translate(${s.ox.toFixed(2)} ${s.oy.toFixed(2)})" pointer-events="stroke"/>`;
+      svg += `<circle cx="${(cx + s.ox).toFixed(2)}" cy="${(cy + s.oy).toFixed(2)}" r="${R}" fill="none" stroke="${s.color}" stroke-width="${RING}" stroke-dasharray="${s.segLen.toFixed(2)} ${(C - s.segLen).toFixed(2)}" stroke-dashoffset="${off.toFixed(2)}" transform="rotate(-90 ${(cx + s.ox).toFixed(2)} ${(cy + s.oy).toFixed(2)})" opacity="${op}" pointer-events="none"/>`;
+      svg += `</g>`;
+    });
+
+    const labelData = segs.map(s => {
+      const rStart = R_OUT;          // tepi luar irisan
+      const rRadial = R_OUT + 8;     // keluar radial ~8px
+      const x0 = cx + Math.cos(s.mid) * rStart;
+      const y0 = cy + Math.sin(s.mid) * rStart;
+      const x1 = cx + Math.cos(s.mid) * rRadial;
+      const y1 = cy + Math.sin(s.mid) * rRadial;
+      // titik siku/elbow awal mengikuti jangkar radial (y1), lalu y digeser oleh relaksasi (ly)
+      const side = Math.cos(s.mid) >= 0 ? 'right' : 'left';
+      const short = s.name.length > 13 ? s.name.slice(0, 12) + '…' : s.name;
+      return { ...s, x0, y0, x1, y1, anchorY: y1, ly: y1, side, short };
+    });
+
+    function relax(side) {
+      const list = labelData.filter(l => l.side === side).sort((a,b)=>a.anchorY-b.anchorY);
+      const minGap = 30, top = 18, bot = H - 18;
+      if (!list.length) return;
+      // Sebar merata dalam rentang sisi agar tidak menumpuk di satu titik, tetap urut atas-bawah.
+      const span = bot - top;
+      const gap = list.length > 1 ? Math.max(minGap, span / (list.length - 1)) : 0;
+      const total = gap * (list.length - 1);
+      let startY = list.length > 1 ? (top + bot) / 2 - total / 2 : (top + bot) / 2;
+      // jaga tetap di dalam batas
+      if (startY < top) startY = top;
+      if (startY + total > bot) startY = bot - total;
+      for (let i = 0; i < list.length; i++) list[i].ly = startY + gap * i;
+      // relaksasi halus agar tetap rapi & tidak tabrakan
+      for (let it=0; it<40; it++) {
+        for (let i=1;i<list.length;i++) {
+          const d = list[i].ly - list[i-1].ly;
+          if (d < minGap) { const push=(minGap-d)/2; list[i-1].ly -= push; list[i].ly += push; }
+        }
+        for (let i=0;i<list.length;i++) {
+          if (list[i].ly < top) list[i].ly = top;
+          if (list[i].ly > bot) list[i].ly = bot;
+        }
+      }
+      for (let i=1;i<list.length;i++) if (list[i].ly - list[i-1].ly < minGap) list[i].ly = list[i-1].ly + minGap;
+      if (list.length && list[list.length-1].ly > bot) list[list.length-1].ly = bot;
+      for (let i=list.length-2;i>=0;i--) if (list[i+1].ly - list[i].ly < minGap) list[i].ly = list[i+1].ly - minGap;
+      if (list.length && list[0].ly < top) list[0].ly = top;
+    }
+    relax('left'); relax('right');
+
+    const ordered = [...labelData.filter(l=>l.side==='left').sort((a,b)=>a.ly-b.ly),
+                     ...labelData.filter(l=>l.side==='right').sort((a,b)=>a.ly-b.ly)];
+    ordered.forEach(l => {
+      const isRight = l.side === 'right';
+      const colX = isRight ? (cx + R_OUT + 14) : (cx - R_OUT - 14);
+      const hx = colX + (isRight ? 3 : -3);
+      const tx = hx + (isRight ? 2 : -2);
+      const op = (st.selected !== -1 && st.selected !== l.i) ? 0.3 : 1;
+      const aria = `${l.name}, ${l.pct.toFixed(1)}%, ${formatRp(l.amount)}`;
+      svg += `<g class="donut-label" data-i="${l.i}" role="button" tabindex="0" aria-label="${escapeHTML(aria)}" style="cursor:pointer" opacity="${op}">`;
+      const ex = l.x1 + (isRight ? 8 : -8); // siku: miring ke kolom label
+      svg += `<polyline points="${l.x0.toFixed(1)},${l.y0.toFixed(1)} ${l.x1.toFixed(1)},${l.y1.toFixed(1)} ${ex.toFixed(1)},${l.ly.toFixed(1)} ${hx.toFixed(1)},${l.ly.toFixed(1)}" fill="none" stroke="${l.color}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>`;
+      svg += `<text x="${tx.toFixed(1)}" y="${(l.ly - 6).toFixed(1)}" text-anchor="${isRight?'start':'end'}" dominant-baseline="auto" font-size="11" font-weight="400" fill="var(--nt-sub, #64748b)">${escapeHTML(l.short)}</text>`;
+      svg += `<text x="${tx.toFixed(1)}" y="${(l.ly + 8).toFixed(1)}" text-anchor="${isRight?'start':'end'}" dominant-baseline="hanging" font-size="11" font-weight="700" fill="${l.color}">${Math.round(l.pct)}%</text>`;
+      svg += `<rect x="${(isRight? (cx+R_OUT+2) : 0)}" y="${(l.ly-16).toFixed(1)}" width="${(isRight? (W - (cx+R_OUT+2)) : (cx-R_OUT-2))}" height="32" rx="4" fill="transparent"/>`;
+      svg += `</g>`;
+    });
+
+    svg += `<circle class="donut-bg" cx="${cx}" cy="${cy}" r="${R - RING/2 - 2}" fill="transparent"/>`;
+    svg += `</svg>`;
+    svgContainer.innerHTML = svg;
+
+    svgContainer.onclick = (e) => {
+      const seg = e.target.closest('[data-i]');
+      if (seg) {
+        const idx = parseInt(seg.getAttribute('data-i'), 10);
+        st.selected = (st.selected === idx) ? -1 : idx;
+      } else {
+        st.selected = -1;
+      }
+      render();
+      if (st.selected >= 0) setCenterSelected(st.selected); else setCenterDefault();
+      if (typeof onSelect === 'function') onSelect(st.selected, chartItems);
+    };
+    svgContainer.onkeydown = (e) => {
+      const seg = e.target.closest('[data-i]');
+      if (!seg) return;
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); seg.click(); }
+    };
+
+    if (st.selected >= 0) setCenterSelected(st.selected); else setCenterDefault();
+    if (typeof onSelect === 'function') onSelect(st.selected, chartItems);
+  }
+
+  render();
+}
+
   let reportGrouping = 'category';
   let reportDetail = null;
   let reportOtherCategoryKeys = null;
@@ -4833,83 +5006,48 @@
         listEl.innerHTML = '<p class="text-slate-500 text-center py-10">Tidak ada sub kategori pada periode ini.</p>';
         return;
       }
-      // Donut chart breakdown per sub kategori (level 1).
+      // Donut chart breakdown per sub kategori (level 1, komponen bersama). Daftar kartu di bawah tidak diubah.
       const donutWrap = document.getElementById('repDetailDonutWrap');
       const donutEl = document.getElementById('repDetailDonut');
       const donutLabel = document.getElementById('repDetailDonutLabel');
       const donutTotal = document.getElementById('repDetailDonutTotal');
-      if (donutWrap && donutEl && donutLabel && donutTotal) {
+      const donutCenter = document.getElementById('repDetailDonutCenter');
+      const donutLegend = document.getElementById('repDetailDonutLegend');
+      if (donutWrap && donutEl && donutLabel) {
         const rTotal = ranked.reduce((sum, [, amount]) => sum + amount, 0);
+        const palette = ['#0d9488', '#f97316', '#3b82f6', '#a855f7', '#e11d48', '#f59e0b', '#6366f1', '#14b8a6'];
         donutWrap.classList.remove('hidden');
         donutLabel.textContent = 'Per Sub Kategori';
-        donutTotal.textContent = formatRp(rTotal);
-        const R = 50, C = 2 * Math.PI * R, cx = 140, cy = 95;
-        const palette = ['#0d9488', '#f97316', '#3b82f6', '#a855f7', '#e11d48', '#f59e0b', '#6366f1', '#14b8a6'];
-        let acc = 0;
-        let svg = `<svg viewBox="0 0 280 190" role="img" aria-label="Diagram per sub kategori">`;
-        // Segmen donut
-        ranked.forEach(([sub, amount], i) => {
-          const len = amount / rTotal * C;
-          svg += `<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="${palette[i % palette.length]}" stroke-width="24" stroke-dasharray="${len.toFixed(1)} ${(C - len).toFixed(1)}" stroke-dashoffset="${(-acc).toFixed(1)}" transform="rotate(-90 ${cx} ${cy})"/>`;
-          acc += len;
-        });
-        // Label persen dengan garis penunjuk (di luar donut, tidak menempel, anti-tumpuk).
-        acc = 0;
-        const labels = [];
-        ranked.forEach(([sub, amount], i) => {
-          const pct = rTotal ? Math.round(amount / rTotal * 100) : 0;
-          const len = amount / rTotal * C;
-          if (pct > 0) {
-            const midAngle = -Math.PI / 2 + (acc + len / 2) / C * 2 * Math.PI;
-            const rOuter = R + 14;
-            const rElbow = R + 22;
-            const x1 = cx + Math.cos(midAngle) * rOuter;
-            const y1 = cy + Math.sin(midAngle) * rOuter;
-            const x2 = cx + Math.cos(midAngle) * rElbow;
-            const y2 = cy + Math.sin(midAngle) * rElbow;
-            labels.push({ pct, color: palette[i % palette.length], midAngle, x1, y1, x2, y2, side: Math.cos(midAngle) >= 0 ? 'right' : 'left' });
-          }
-          acc += len;
-        });
-        const placeSide = (side) => {
-          const items = labels.filter(l => l.side === side).sort((a, b) => a.y2 - b.y2);
-          const minGap = 14, top = 12, bottom = 178;
-          for (let i = 1; i < items.length; i++) {
-            if (items[i].y2 - items[i - 1].y2 < minGap) items[i].y2 = items[i - 1].y2 + minGap;
-          }
-          if (items.length && items[items.length - 1].y2 > bottom) {
-            items[items.length - 1].y2 = bottom;
-            for (let i = items.length - 2; i >= 0; i--) {
-              if (items[i + 1].y2 - items[i].y2 < minGap) items[i].y2 = items[i + 1].y2 - minGap;
+        if (donutTotal) donutTotal.textContent = formatRp(rTotal);
+        renderReportDonut({
+          svgContainer: donutEl,
+          centerContainer: donutCenter || donutTotal,
+          items: ranked.map(([sub, amount]) => ({ name: sub === '(tanpa sub kategori)' ? key : sub, amount })),
+          total: rTotal,
+          colors: palette,
+          ariaLabel: 'Diagram per sub kategori',
+          centerTotalText: formatRp(rTotal),
+          resetKey: `detail|${key}|${startDate}|${endDate}|${rTotal}|${ranked.length}`,
+          onSelect: (idx, chartItems) => {
+            const rows = listEl.querySelectorAll('.nt-row');
+            rows.forEach((row) => row.classList.remove('is-selected', 'is-dimmed'));
+            if (idx < 0 || !rows.length) return;
+            const isOther = chartItems[idx] && chartItems[idx].name === 'Lainnya';
+            if (isOther) {
+              rows.forEach((row, i) => {
+                const sel = (rows.length > 5 && i >= 5);
+                row.classList.toggle(sel ? 'is-selected' : 'is-dimmed', true);
+              });
+            } else {
+              rows.forEach((row, i) => {
+                row.classList.toggle(i === idx ? 'is-selected' : 'is-dimmed', true);
+              });
             }
           }
-          if (items.length && items[0].y2 < top) {
-            items[0].y2 = top;
-            for (let i = 1; i < items.length; i++) {
-              if (items[i].y2 - items[i - 1].y2 < minGap) items[i].y2 = items[i - 1].y2 + minGap;
-            }
-          }
-          return items;
-        };
-        [...placeSide('left'), ...placeSide('right')].forEach(l => {
-          const isRight = l.side === 'right';
-          const x3 = cx + (isRight ? (R + 34) : -(R + 34));
-          svg += `<polyline points="${l.x1.toFixed(1)},${l.y1.toFixed(1)} ${l.x2.toFixed(1)},${l.y2.toFixed(1)} ${x3.toFixed(1)},${l.y2.toFixed(1)}" fill="none" stroke="${l.color}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>`;
-          const tx = x3 + (isRight ? 3 : -3);
-          svg += `<text x="${tx.toFixed(1)}" y="${l.y2.toFixed(1)}" text-anchor="${isRight ? 'start' : 'end'}" dominant-baseline="middle" font-size="11" font-weight="600" fill="${l.color}">${l.pct}%</text>`;
         });
-        svg += '</svg>';
-        donutEl.innerHTML = svg;
-        const legendHtml = ranked.map(([sub, amount], i) => {
-          const pct = rTotal ? Math.round(amount / rTotal * 100) : 0;
-          const color = palette[i % palette.length];
-          const isNoSub = sub === '(tanpa sub kategori)';
-          const displayName = isNoSub ? key : sub;
-          const safe = escapeHTML(displayName);
-          return `<div class="rep-detail-legend-item"><span class="rep-detail-legend-color" style="background:${color}"></span><span class="rep-detail-legend-name truncate">${safe}</span><span class="rep-detail-legend-amt">${formatRp(amount)}</span></div>`;
-        }).join('');
-        document.getElementById('repDetailDonutLegend').innerHTML = legendHtml;
-      } else {
+        // Daftar kartu sub kategori di bawah tetap ditampilkan (tidak diganti legenda chart).
+        if (donutLegend) donutLegend.innerHTML = '';
+      } else if (donutWrap) {
         donutWrap.classList.add('hidden');
       }
       const html = ranked.map(([sub, amount], i) => {
