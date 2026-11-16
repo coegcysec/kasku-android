@@ -99,15 +99,14 @@ html.theme-dark body { background: #0f172a; }
   font-size: 34px; font-weight: 700; text-align: center; border: none; outline: none;
   width: 100%; background: transparent; color: #0f172a;
 }
-/* Kolom nominal form tambah & edit: kartu membulat, lembut, dengan state fokus. */
-#screen-add .amount-input,
-#screen-edit .amount-input {
+/* Kolom nominal form transaksi (tambah & edit memakai form yang sama): kartu
+   membulat, lembut, dengan state fokus. */
+#screen-add .amount-input {
   padding: 16px 18px; border-radius: 20px; border: 2px solid transparent;
   background: #f7f8f7; color: #0f172a;
   transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
 }
-#screen-add .amount-input:focus,
-#screen-edit .amount-input:focus {
+#screen-add .amount-input:focus {
   background: #ffffff; border-color: #0d9488;
   box-shadow: 0 0 0 4px rgba(13,148,136,0.16);
 }
@@ -715,8 +714,7 @@ input[type="date"] {
 .phone-frame.dark-mode .budget-category-option:hover,
 .phone-frame.dark-mode .budget-category-option[aria-selected="true"] { background: #334155; }
 .phone-frame.dark-mode .amount-input { color: #f1f5f9; }
-.phone-frame.dark-mode #screen-add .amount-input,
-.phone-frame.dark-mode #screen-edit .amount-input {
+.phone-frame.dark-mode #screen-add .amount-input {
   color: #f1f5f9; background: #1e293b !important; border-color: transparent !important;
 }
 .phone-frame.dark-mode input[type="number"] {
@@ -724,8 +722,7 @@ input[type="date"] {
   color: #f1f5f9 !important;
   border-color: #334155 !important;
 }
-.phone-frame.dark-mode #screen-add .amount-input:focus,
-.phone-frame.dark-mode #screen-edit .amount-input:focus {
+.phone-frame.dark-mode #screen-add .amount-input:focus {
   background: #0f172a !important; border-color: #2dd4bf !important;
   box-shadow: 0 0 0 4px rgba(45,212,191,0.22);
 }
@@ -1111,6 +1108,9 @@ textarea:-webkit-autofill {
   --kasku-chip-selected-surface: #f0fdfa;
   --kasku-chip-selected-outline: #0d9488;
   --kasku-chip-selected-on-surface: #0d9488;
+  /* Aksen bahaya (tombol "Hapus" pada form edit transaksi). */
+  --kasku-danger: #dc2626;
+  --kasku-danger-outline: #fca5a5;
 }
 .phone-frame.dark-mode {
   --kasku-surface-app: #0f172a;
@@ -1129,7 +1129,31 @@ textarea:-webkit-autofill {
   --kasku-chip-selected-surface: #134e4a;
   --kasku-chip-selected-outline: #0d9488;
   --kasku-chip-selected-on-surface: #5eead4;
+  /* Aksen bahaya tetap terbaca di dark mode: teks terang, outline menyatu dengan panel. */
+  --kasku-danger: #f87171;
+  --kasku-danger-outline: #b91c1c;
 }
+
+/* ==================== AKSI FORM EDIT TRANSAKSI ==================== */
+/* Form tambah dan edit memakai komponen yang sama; mode edit hanya mengubah
+   tombol aksi menjadi dua: "Hapus" (proporsi 1) dan "Simpan" (proporsi 2).
+   Tinggi dikunci 52px agar sama persis dengan tombol "Simpan" mode tambah
+   (py-3.5 + text-sm) meski "Hapus" memakai border 1px. */
+.tx-action-danger,
+.tx-action-primary {
+  height: 52px; box-sizing: border-box;
+  display: flex; align-items: center; justify-content: center;
+  transition: transform 0.08s ease, opacity 0.15s ease;
+}
+.tx-action-danger {
+  flex: 1; background: transparent; color: var(--kasku-danger);
+  border: 1px solid var(--kasku-danger-outline);
+}
+.tx-action-primary { flex: 2; }
+.tx-action-danger:active,
+.tx-action-primary:active { transform: scale(0.98); opacity: 0.9; }
+.tx-action-busy { opacity: 0.7; }
+.tx-action-spinner { margin-left: 8px; }
 
 /* ==================== KEYPAD NOMINAL (KOMPONEN BERSAMA) ==================== */
 .money-keypad {

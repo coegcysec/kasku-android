@@ -329,10 +329,15 @@
       <h1 class="text-xl font-bold text-slate-800" id="addTitle">Catat Transaksi</h1>
     </div>
 
-    <div class="flex bg-slate-100 rounded-xl p-1 mb-5">
+    <div id="txTypeTabs" class="flex bg-slate-100 rounded-xl p-1 mb-5">
       <button id="type-expense" onclick="setType('expense')" class="flex-1 py-2.5 rounded-lg text-sm font-semibold bg-white shadow text-red-500">Pengeluaran</button>
       <button id="type-income" onclick="setType('income')" class="flex-1 py-2.5 rounded-lg text-sm font-medium text-slate-500">Pemasukan</button>
       <button id="type-transfer" onclick="setType('transfer')" class="flex-1 py-2.5 rounded-lg text-sm font-medium text-slate-500">Transfer</button>
+    </div>
+
+    <!-- Mode edit: tipe terkunci. Satu segmen (bukan tombol) di posisi tab tipe. -->
+    <div id="txTypeLocked" class="flex bg-slate-100 rounded-xl p-1 mb-5" hidden>
+      <div id="txTypeLockedLabel" class="flex-1 py-2.5 rounded-lg text-sm font-semibold bg-white shadow text-red-500 text-center">Pengeluaran</div>
     </div>
 
     <div id="txEntryFields">
@@ -489,75 +494,20 @@
         Transfer
       </button>
     </div>
-  </div>
 
-  <!-- ==================== EDIT TRANSACTION ==================== -->
-  <div id="screen-edit" class="screen px-5">
-    <div class="screen-header flex items-center gap-3 mb-5">
-      <button onclick="goBack()" class="w-9 h-9 rounded-full bg-slate-100 flex items-center justify-center">
-        <i class="fas fa-arrow-left text-slate-600"></i>
+    <!-- Mode edit: tepat dua aksi, "Hapus" (kiri) dan "Simpan" (kanan). -->
+    <div id="txEditButtons" class="flex gap-3 items-center" hidden>
+      <button type="button" onclick="deleteTransaction()" id="txEditDeleteButton"
+        class="tx-action-danger py-3.5 rounded-xl border font-semibold text-sm">
+        <span>Hapus</span>
+        <i class="fas fa-spinner fa-spin tx-action-spinner" hidden aria-hidden="true"></i>
       </button>
-      <h1 class="text-xl font-bold text-slate-800 flex-1">Edit Transaksi</h1>
-      <button onclick="deleteTransaction()" aria-label="Hapus transaksi" title="Hapus transaksi" class="w-10 h-10 rounded-xl bg-red-50 flex items-center justify-center text-red-600 border border-red-200">
-        <i class="fas fa-trash-can"></i>
+      <button type="button" onclick="saveEdit()" id="txEditSaveButton"
+        class="tx-action-primary py-3.5 rounded-xl bg-primary-600 text-white font-semibold text-sm shadow-lg shadow-primary-200">
+        <span>Simpan</span>
+        <i class="fas fa-spinner fa-spin tx-action-spinner" hidden aria-hidden="true"></i>
       </button>
     </div>
-
-    <div class="flex bg-slate-100 rounded-xl p-1 mb-5">
-      <button id="edit-type-expense" onclick="setEditType('expense')" class="flex-1 py-2.5 rounded-lg text-sm font-semibold bg-white shadow text-red-500">Pengeluaran</button>
-      <button id="edit-type-income" onclick="setEditType('income')" class="flex-1 py-2.5 rounded-lg text-sm font-medium text-slate-500">Pemasukan</button>
-    </div>
-
-    <div class="mb-5">
-      <input type="text" class="amount-input" value="Rp 45.000" id="editAmount" inputmode="numeric" autocomplete="off" data-money-input data-money-required readonly />
-    </div>
-
-    <div class="mb-4">
-      <label class="text-xs font-medium text-slate-500 mb-1 block">Tanggal</label>
-      <input type="date" id="editDate" class="w-full app-date-input" readonly onclick="openDatePicker('editDate')" value="2026-11-12" />
-    </div>
-
-    <div id="editCategoryFields" class="mb-4">
-      <label class="text-xs font-medium text-slate-500 mb-1 block">Kategori</label>
-      <div class="card p-3 flex items-center gap-3">
-        <div id="editCategoryIcon" class="w-9 h-9 rounded-lg bg-slate-500 text-white flex items-center justify-center">
-          <i class="fas fa-receipt"></i>
-        </div>
-        <input type="hidden" id="editCategory" value="" />
-        <button type="button" onclick="openEditCategoryPicker()" aria-label="Pilih kategori" class="flex-1 flex items-center justify-between gap-2 text-left">
-          <span id="editCategoryName" class="text-sm font-medium text-slate-800 truncate">Pilih kategori</span>
-          <i class="fas fa-chevron-down text-slate-400 text-xs"></i>
-        </button>
-      </div>
-      <input type="hidden" id="editSubcategory" value="" />
-      <div id="editSubcategoryChips" class="flex flex-wrap gap-2 mt-2" role="group" aria-label="Pilihan sub kategori"></div>
-    </div>
-
-    <div class="mb-4">
-      <label class="text-xs font-medium text-slate-500 mb-1 block">Merchant / Toko</label>
-      <input type="text" id="editMerchant" value="Warung Padang" class="w-full card p-3 text-sm outline-none border border-slate-100" />
-    </div>
-
-    <div class="mb-4">
-      <label class="text-xs font-medium text-slate-500 mb-1 block">Catatan</label>
-      <textarea id="editNote" rows="2" class="w-full card p-3 text-sm outline-none border border-slate-100 resize-none">Makan siang</textarea>
-    </div>
-
-    <div id="editAccountFields" class="mb-6">
-      <label class="text-xs font-medium text-slate-500 mb-1 block">Akun</label>
-      <button type="button" onclick="openAccountPicker('edit')" class="card p-3 w-full flex items-center justify-between text-left">
-        <div class="flex items-center gap-3">
-          <div id="editAccountLogo" class="account-logo"></div>
-          <span id="editAccountName" class="text-sm font-medium text-slate-800">Pilih akun</span>
-        </div>
-        <i class="fas fa-chevron-down text-slate-400 text-xs"></i>
-      </button>
-      <input id="editAccountValue" type="hidden" />
-    </div>
-
-    <button onclick="saveEdit()" class="w-full py-3.5 rounded-xl bg-primary-600 text-white font-semibold shadow-lg shadow-primary-200">
-      Simpan Perubahan
-    </button>
   </div>
 
   <!-- ==================== SCAN ==================== -->

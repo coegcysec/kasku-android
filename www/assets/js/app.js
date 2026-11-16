@@ -9,7 +9,11 @@
   // total diturunkan dari jumlah budget kategori agar perilaku lama tetap jalan.
   let totalBudget = 0;
   let editingId = null;
-  let editType = 'expense';
+  // Form transaksi dipakai bersama oleh mode "add" dan "edit". Pada mode edit
+  // tipe transaksi terkunci dan tombol aksi hanya "Hapus" + "Simpan".
+  let transactionFormMode = 'add';
+  let editOriginScreen = 'transactions';
+  let editFormSnapshot = '';
   let appReady = false;
   const THEME_KEY = 'kasku.theme.v1';
   const PAYDAY_KEY = 'kasku.payday.v1';
@@ -1215,47 +1219,6 @@
     input.value = chip.dataset.sub || '';
   }
 
-  function renderEditCategoryOptions(type, selectedCategory = '', selectedSub = '') {
-    const categories = transactionCategories[type] || transactionCategories.expense;
-    const input = document.getElementById('editCategory');
-    if (!input) return;
-    const selected = categories.some(item => item.name === selectedCategory)
-      ? selectedCategory
-      : categories[0].name;
-    input.value = selected;
-    const nameLabel = document.getElementById('editCategoryName');
-    if (nameLabel) nameLabel.textContent = selected;
-    updateSubcategoryOptions(selected, selectedSub, 'editSubcategory');
-    const definition = categoryDefinition(type, selected);
-    const icon = document.getElementById('editCategoryIcon');
-    if (icon && definition) {
-      icon.className = `w-9 h-9 rounded-lg ${definition.color} text-white flex items-center justify-center`;
-      icon.innerHTML = `<i class="fas ${definition.icon}"></i>`;
-    }
-  }
-
-  function openEditCategoryPicker() {
-    const categories = transactionCategories[editType] || transactionCategories.expense;
-    const current = document.getElementById('editCategory').value;
-    openOptionPicker(
-      'Pilih kategori',
-      categories.map(category => ({ value: category.name, label: category.name })),
-      current,
-      value => {
-        document.getElementById('editCategory').value = value;
-        const nameLabel = document.getElementById('editCategoryName');
-        if (nameLabel) nameLabel.textContent = value;
-        updateEditSubcategory();
-        const definition = categoryDefinition(editType, value);
-        const icon = document.getElementById('editCategoryIcon');
-        if (icon && definition) {
-          icon.className = `w-9 h-9 rounded-lg ${definition.color} text-white flex items-center justify-center`;
-          icon.innerHTML = `<i class="fas ${definition.icon}"></i>`;
-        }
-      }
-    );
-  }
-
   function renderCategoryGrid(type, selected) {
     const categories = [...(transactionCategories[type] || transactionCategories.expense)];
     // "Lainnya" selalu posisi akhir, walaupun kategori custom ditambahkan di tengah.
@@ -1279,7 +1242,10 @@
     else if (screen === 'reports') renderReports();
     else if (screen === 'accounts') renderAccounts();
     else if (screen === 'import') renderImportPreview();
-    else if (screen === 'add') resetAddForm();
+    else if (screen === 'add') {
+      if (transactionFormMode === 'edit') renderEditForm();
+      else resetAddForm();
+    }
   }
 
   function setActiveNav(screen) {
@@ -1295,6 +1261,12 @@
     if (currentScreen === 'import' && screen !== 'import') resetImportPreview();
     // Keypad nominal ditutup saat berpindah halaman.
     if (isMoneyKeypadOpen()) closeMoneyKeypad();
+    // Mode edit hanya berlaku selama form transaksi terbuka; setelah keluar, form
+    // kembali ke mode tambah untuk form tambah berikutnya.
+    if (currentScreen === 'add' && screen !== 'add' && transactionFormMode === 'edit') {
+      transactionFormMode = 'add';
+      editFormSnapshot = '';
+    }
     if (pagerSettle) {
       clearTimeout(pagerSettle.timer);
       pagerSettle = null;
@@ -1499,13 +1471,29 @@
     setActiveNav(currentScreen);
   }, { passive: true });
 
-  function goBack() {
+  function goBack(skipEditConfirm = false) {
+    // Keluar dari form edit dengan perubahan yang belum disimpan perlu konfirmasi.
+    if (!skipEditConfirm && transactionFormMode === 'edit' && currentScreen === 'add' &&
+      editFormHasChanges()) {
+      confirmExitEditForm();
+      return;
+    }
     if (historyStack.length > 0) {
       const prev = historyStack.pop();
       navigate(prev, false);
     } else {
       navigate('dashboard', false);
     }
+  }
+
+  async function confirmExitEditForm() {
+    const discard = await window.showAppConfirm(
+      'Perubahan transaksi belum disimpan. Keluar tanpa menyimpan?',
+      { title: 'Keluar dari edit?', confirmText: 'Keluar', cancelText: 'Lanjut edit' }
+    );
+    if (!discard) return;
+    editFormSnapshot = '';
+    goBack(true);
   }
 
   let lastBackPressAt = 0;
@@ -4350,53 +4338,141 @@
   }
 
   function openEdit(id) {
-    const tx = sampleTx.find(t => t.id === id);
+    let tx = sampleTx.find(t => t.id === id);
     if (!tx) return;
-    if (tx.transferFee) {
-      alert('Biaya admin mengikuti transaksi transfer dan tidak bisa diedit terpisah.');
+    // Biaya admin adalah bagian dari transfer: edit diarahkan ke transfer induknya.
+    if (tx.transferFee && tx.transferGroupId) {
+      const parent = sampleTx.find(item =>
+        item.transferGroupId === tx.transferGroupId && item.type === 'transfer');
+      if (parent) tx = parent;
+    }
+    editingId = tx.id;
+    transactionFormMode = 'edit';
+    editOriginScreen = currentScreen === 'add' ? 'transactions' : currentScreen;
+    navigate('add');
+  }
+
+  // Mode edit: isi form transaksi bersama dengan nilai transaksi yang diedit.
+  function renderEditForm() {
+    const tx = sampleTx.find(item => item.id === editingId);
+    if (!tx) {
+      transactionFormMode = 'add';
+      resetAddForm();
       return;
     }
-    editingId = id;
-    document.getElementById('editAmount').value = formatRp(tx.amount);
-    document.getElementById('editMerchant').value = tx.merchant || '';
-    document.getElementById('editDate').value = tx.date;
-    document.getElementById('editNote').value = tx.note || '';
     const isTransfer = tx.type === 'transfer' || Boolean(tx.transferGroupId);
-    document.getElementById('edit-type-expense').parentElement.style.display = isTransfer ? 'none' : 'flex';
-    document.getElementById('editCategoryFields').hidden = isTransfer;
-    document.getElementById('editAccountFields').hidden = isTransfer;
-    document.getElementById('editAccountValue').value = tx.account || '';
-    document.getElementById('editAccountName').textContent = tx.account || 'Pilih akun';
+    const type = isTransfer ? 'transfer' : (tx.type === 'income' ? 'income' : 'expense');
+    applyTypeSegment(type);
+    setAddFormMode(type);
+
+    if (isTransfer) {
+      renderEditTransferForm(tx);
+    } else {
+      renderEditEntryForm(tx, type);
+    }
+    editFormSnapshot = captureEditFormState();
+  }
+
+  function renderEditEntryForm(tx, type) {
+    document.getElementById('amountInput').value = formatRp(tx.amount);
+    scheduleNominalCaretSync();
+    document.getElementById('txMerchant').value = tx.merchant || '';
+    document.getElementById('txNote').value = tx.note || '';
+    syncDateChip('dateChips', 'txDate', tx.date);
+    renderCategoryGrid(type, tx.category);
+    const selected = document.querySelector('#categoryGrid .cat-btn.selected')?.dataset.cat || tx.category;
+    updateSubcategoryOptions(selected, tx.sub);
     const account = accounts.find(item => item.name === tx.account);
-    renderAccountIcon(document.getElementById('editAccountLogo'), tx.account || '', account?.type);
-    setEditType(tx.type === 'income' ? 'income' : 'expense');
-    navigate('edit');
+    if (account) {
+      showSelectedTransactionAccount(account);
+    } else {
+      document.getElementById('selectedAccName').textContent = tx.account || 'Pilih akun';
+    }
   }
 
-  function setEditType(type) {
-    editType = type === 'income' ? 'income' : 'expense';
-    ['expense','income'].forEach(t => {
-      const btn = document.getElementById('edit-type-' + t);
-      if (!btn) return;
-      btn.className = 'flex-1 py-2.5 rounded-lg text-sm font-medium text-slate-500';
+  function renderEditTransferForm(tx) {
+    // Satu grup transfer = transaksi transfer + transaksi masuk + biaya admin.
+    const groupId = tx.transferGroupId || tx.id;
+    const group = sampleTx.filter(item => {
+      const itemGroupId = item.transferGroupId ||
+        (item.type === 'transfer' ? item.id : null);
+      return itemGroupId === groupId;
     });
-    const active = document.getElementById('edit-type-' + type);
-    if (type === 'expense') active.className = 'flex-1 py-2.5 rounded-lg text-sm font-semibold bg-white shadow text-red-500';
-    if (type === 'income') active.className = 'flex-1 py-2.5 rounded-lg text-sm font-semibold bg-white shadow text-emerald-500';
-    const tx = sampleTx.find(item => item.id === editingId);
-    renderEditCategoryOptions(
-      type,
-      tx?.type === type ? tx.category : '',
-      tx?.type === type ? tx.sub : ''
-    );
+    const feeTx = group.find(item => item.transferFee);
+    document.getElementById('transferAmount').value = formatRp(tx.amount);
+    scheduleNominalCaretSync();
+    document.getElementById('transferNote').value = tx.note || '';
+    syncDateChip('transferDateChips', 'transferDate', tx.date);
+    const from = accounts.find(item => item.name === tx.fromAccount);
+    const to = accounts.find(item => item.name === tx.toAccount);
+    if (from) {
+      document.getElementById('transferFrom').value = from.name;
+      renderTransferAccountButton('from', from);
+    }
+    if (to) {
+      document.getElementById('transferTo').value = to.name;
+      renderTransferAccountButton('to', to);
+    }
+    applyAdminFee(feeTx ? Number(feeTx.amount || 0) : 0);
   }
 
-  function updateEditSubcategory() {
-    updateSubcategoryOptions(
-      document.getElementById('editCategory').value,
-      '',
-      'editSubcategory'
-    );
+  // Chip tanggal terpilih mengikuti tanggal transaksi: hari ini / kemarin / tanggal lain.
+  function syncDateChip(chipsId, inputId, dateKey) {
+    const now = new Date();
+    const today = toDatePickerKey(now);
+    const yesterday = toDatePickerKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1));
+    const mode = dateKey === today ? 'today' : (dateKey === yesterday ? 'yesterday' : 'custom');
+    applyDateChip(chipsId, inputId, mode);
+    document.getElementById(inputId).value = dateKey;
+  }
+
+  // Chip biaya admin: pakai nominal yang sudah ada; bila tidak sama dengan chip
+  // yang tersedia, tampilkan sebagai "Atur sendiri" (tanpa membuat transaksi baru).
+  function applyAdminFee(fee) {
+    const chips = Array.from(document.querySelectorAll('#adminFeeChips .date-chip'));
+    const custom = document.getElementById('customAdminFee');
+    let matched = false;
+    chips.forEach(chip => {
+      const value = chip.dataset.fee;
+      const active = value !== 'custom' && Number(value) === Number(fee || 0);
+      chip.classList.toggle('active', active);
+      if (active) matched = true;
+    });
+    if (matched) {
+      custom.value = '';
+      custom.hidden = true;
+      custom.classList.add('hidden');
+      return;
+    }
+    const customChip = chips.find(chip => chip.dataset.fee === 'custom');
+    if (customChip) customChip.classList.add('active');
+    custom.value = fee > 0 ? formatRp(fee) : '';
+    custom.hidden = fee <= 0;
+    custom.classList.toggle('hidden', fee <= 0);
+  }
+
+  // Ringkasan nilai form edit untuk mendeteksi perubahan yang belum disimpan.
+  function captureEditFormState() {
+    return JSON.stringify({
+      amount: document.getElementById('amountInput').value,
+      transferAmount: document.getElementById('transferAmount').value,
+      merchant: document.getElementById('txMerchant').value,
+      note: document.getElementById('txNote').value,
+      transferNote: document.getElementById('transferNote').value,
+      date: document.getElementById('txDate').value,
+      transferDate: document.getElementById('transferDate').value,
+      category: document.querySelector('#categoryGrid .cat-btn.selected')?.dataset.cat || '',
+      sub: document.getElementById('txSubCat').value,
+      account: document.getElementById('selectedAccName')?.textContent?.trim() || '',
+      from: document.getElementById('transferFrom').value,
+      to: document.getElementById('transferTo').value,
+      fee: document.getElementById('customAdminFee').value,
+      feeActive: document.querySelector('#adminFeeChips .date-chip.active')?.dataset.fee || ''
+    });
+  }
+
+  function editFormHasChanges() {
+    return Boolean(editFormSnapshot) && captureEditFormState() !== editFormSnapshot;
   }
 
   function renderAccounts() {
@@ -4438,6 +4514,18 @@
   }
 
   function setType(type) {
+    // Pada mode edit tipe transaksi terkunci: tab tipe disembunyikan dan
+    // hanya satu segmen (tidak bisa diketuk) yang ditampilkan.
+    if (transactionFormMode === 'edit') return;
+    applyTypeButtons(type);
+    setAddFormMode(type);
+    if (type !== 'transfer') {
+      const selected = document.querySelector('#categoryGrid .cat-btn.selected')?.dataset.cat;
+      renderCategoryGrid(type, selected);
+    }
+  }
+
+  function applyTypeButtons(type) {
     ['expense','income','transfer'].forEach(t => {
       const btn = document.getElementById('type-' + t);
       if (btn) btn.className = 'flex-1 py-2.5 rounded-lg text-sm font-medium text-slate-500';
@@ -4446,27 +4534,50 @@
     if (type === 'expense') active.className = 'flex-1 py-2.5 rounded-lg text-sm font-semibold bg-white shadow text-red-500';
     if (type === 'income') active.className = 'flex-1 py-2.5 rounded-lg text-sm font-semibold bg-white shadow text-emerald-500';
     if (type === 'transfer') active.className = 'flex-1 py-2.5 rounded-lg text-sm font-semibold bg-white shadow text-indigo-500';
-    setAddFormMode(type);
-    if (type !== 'transfer') {
-      const selected = document.querySelector('#categoryGrid .cat-btn.selected')?.dataset.cat;
-      renderCategoryGrid(type, selected);
+  }
+
+  // Segmen tipe terkunci (mode edit) occupy posisi yang sama dengan tab tipe.
+  function applyTypeSegment(type) {
+    const isEdit = transactionFormMode === 'edit';
+    const tabs = document.getElementById('txTypeTabs');
+    const locked = document.getElementById('txTypeLocked');
+    const label = document.getElementById('txTypeLockedLabel');
+    if (tabs) {
+      tabs.hidden = isEdit;
+      tabs.classList.toggle('hidden', isEdit);
     }
+    if (locked) {
+      locked.hidden = !isEdit;
+      locked.classList.toggle('hidden', !isEdit);
+    }
+    if (isEdit && label) {
+      const text = type === 'transfer' ? 'Transfer' : (type === 'income' ? 'Pemasukan' : 'Pengeluaran');
+      const tone = type === 'transfer' ? 'text-indigo-500' : (type === 'income' ? 'text-emerald-500' : 'text-red-500');
+      label.textContent = text;
+      label.className = `flex-1 py-2.5 rounded-lg text-sm font-semibold bg-white shadow text-center ${tone}`;
+    }
+    const title = document.getElementById('addTitle');
+    if (title) title.textContent = isEdit ? 'Edit Transaksi' : 'Catat Transaksi';
   }
 
   // Catat Manual menampilkan field sesuai jenis: Pengeluaran/Pemasukan atau Transfer.
+  // Mode edit memakai komponen yang sama; hanya tombol aksi yang berbeda.
   function setAddFormMode(type) {
     const isTransfer = type === 'transfer';
+    const isEdit = transactionFormMode === 'edit';
     const toggle = (id, visible) => {
       const el = document.getElementById(id);
       if (!el) return;
       el.hidden = !visible;
       el.classList.toggle('hidden', !visible);
     };
+    applyTypeSegment(type);
     toggle('txEntryFields', !isTransfer);
-    toggle('txSaveButtons', !isTransfer);
+    toggle('txSaveButtons', !isTransfer && !isEdit);
     toggle('transferFields', isTransfer);
-    toggle('transferSaveButton', isTransfer);
-    if (isTransfer) prepareTransferForm();
+    toggle('transferSaveButton', isTransfer && !isEdit);
+    toggle('txEditButtons', isEdit);
+    if (isTransfer && !isEdit) prepareTransferForm();
   }
 
   // ===== Date chips =====

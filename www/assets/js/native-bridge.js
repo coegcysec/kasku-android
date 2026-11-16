@@ -9,8 +9,6 @@
     : null;
   let database = null;
   let activeType = 'expense';
-  let activeEditType = 'expense';
-  let accountPickerTarget = 'transaction';
   let editingAccountName = null;
   // State terakhir yang sukses disimpan; dipakai sebagai target rollback saat
   // penyimpanan gagal, supaya perubahan yang gagal disimpan tidak tertinggal di memori.
@@ -522,11 +520,6 @@
     activeType = type;
     return originalSetType(type);
   };
-  const originalSetEditType = window.setEditType;
-  window.setEditType = function(type) {
-    activeEditType = type;
-    return originalSetEditType(type);
-  };
 
   let transactionSavePending = false;
   window.saveTransaction = async function(keepOpen) {
@@ -575,93 +568,241 @@
     }
   };
 
+  // ===== Edit transaksi (form bersama dengan mode tambah) =====
+  let editSavePending = false;
+  let editDeletePending = false;
+
+  function setEditActionBusy(buttonId, busy) {
+    const button = document.getElementById(buttonId);
+    if (!button) return;
+    button.disabled = busy;
+    button.classList.toggle('tx-action-busy', busy);
+    const spinner = button.querySelector('.tx-action-spinner');
+    if (spinner) spinner.hidden = !busy;
+  }
+
+  // Nominal biaya admin aktif: chip tetap (0/2500/6500) atau input "Atur sendiri".
+  function readAdminFee() {
+    const activeFee = document.querySelector('#adminFeeChips .date-chip.active');
+    if (activeFee?.dataset.fee === 'custom') {
+      return parseAmount(document.getElementById('customAdminFee')?.value);
+    }
+    return Number(activeFee?.dataset.fee || 0);
+  }
+
+  // Satu grup transfer = transaksi transfer + transaksi masuk + biaya admin.
+  function transferGroupOf(transaction) {
+    const groupId = transaction.transferGroupId || transaction.id;
+    return sampleTx.filter(item => {
+      const itemGroupId = item.transferGroupId ||
+        (item.type === 'transfer' ? item.id : null);
+      return itemGroupId === groupId;
+    });
+  }
+
   window.saveEdit = async function() {
-    const tx = sampleTx.find(item => item.id === editingId);
-    if (!tx) return;
-    if (tx.transferFee) {
-      alert('Biaya admin mengikuti transaksi transfer dan tidak bisa diedit terpisah.');
+    // Cegah simpan ganda saat tombol ditekan beruntun.
+    if (editSavePending) return;
+    let tx = sampleTx.find(item => item.id === editingId);
+    if (!tx) {
+      await window.alert('Transaksi tidak ditemukan.');
       return;
     }
-    const amount = parseAmount(document.getElementById('editAmount').value);
-    if (!amount) {
-      alert('Nominal tidak valid.');
-      return;
+    // Biaya admin selalu ikut diedit lewat transaksi transfer induknya.
+    if (tx.transferFee && tx.transferGroupId) {
+      const parent = sampleTx.find(item =>
+        item.transferGroupId === tx.transferGroupId && item.type === 'transfer');
+      if (parent) tx = parent;
     }
-    const linkedTransactions = tx.transferGroupId
-      ? sampleTx.filter(item => item.transferGroupId === tx.transferGroupId && !item.transferFee)
-      : [tx];
     const isTransfer = tx.type === 'transfer' || Boolean(tx.transferGroupId);
-    const accountName = isTransfer
-      ? tx.account
-      : document.getElementById('editAccountValue').value;
-    if (!isTransfer && !accounts.some(item => item.name === accountName)) {
-      alert('Pilih akun yang masih tersedia.');
-      return;
-    }
-    linkedTransactions.forEach(transaction => adjustBalance(transaction, -1));
-    tx.amount = amount;
-    if (!isTransfer) {
-      tx.type = activeEditType;
-      tx.category = document.getElementById('editCategory').value;
-      tx.sub = document.getElementById('editSubcategory').value;
-      tx.account = accountName;
-    }
-    tx.merchant = document.getElementById('editMerchant').value.trim() || tx.category;
-    tx.date = document.getElementById('editDate').value || tx.date;
-    tx.note = document.getElementById('editNote').value.trim();
-    for (const transaction of linkedTransactions) {
-      if (transaction !== tx) {
-        transaction.amount = amount;
-        transaction.date = tx.date;
-        transaction.time = tx.time;
-        transaction.note = tx.note;
-      }
-      adjustBalance(transaction, 1);
-    }
-    if (!await persistAndRender()) return;
+
+    // Validasi sama seperti mode tambah.
+    let amount = 0;
+    let category = '';
+    let sub = '';
+    let accountName = '';
+    let merchant = '';
+    let date = '';
+    let note = '';
+    let fromAccount = '';
+    let toAccount = '';
+    let fee = 0;
+
     if (isTransfer) {
-      const transfer = linkedTransactions.find(transaction => transaction.type === 'transfer');
-      if (transfer) {
-        await rememberAccountUsage({
-          transferFrom: transfer.fromAccount,
-          transferTo: transfer.toAccount
-        });
+      fromAccount = document.getElementById('transferFrom').value;
+      toAccount = document.getElementById('transferTo').value;
+      amount = parseAmount(document.getElementById('transferAmount').value);
+      fee = readAdminFee();
+      date = document.getElementById('transferDate').value || todayISO();
+      note = document.getElementById('transferNote').value.trim();
+      if (!fromAccount || !toAccount || fromAccount === toAccount) {
+        await window.alert('Pilih dua akun yang berbeda.');
+        return;
+      }
+      if (!accounts.some(item => item.name === fromAccount) ||
+        !accounts.some(item => item.name === toAccount)) {
+        await window.alert('Pilih akun yang masih tersedia.');
+        return;
+      }
+      if (!amount) {
+        await window.alert('Masukkan nominal transfer yang valid.');
+        return;
       }
     } else {
-      await rememberAccountUsage({ transaction: accountName });
+      amount = parseAmount(document.getElementById('amountInput').value);
+      category = document.querySelector('#categoryGrid .cat-btn.selected')?.dataset.cat || '';
+      sub = document.getElementById('txSubCat').value;
+      accountName = document.getElementById('selectedAccName')?.textContent?.trim() || '';
+      merchant = document.getElementById('txMerchant').value.trim();
+      date = document.getElementById('txDate').value || todayISO();
+      note = document.getElementById('txNote').value.trim();
+      if (!amount) {
+        await window.alert('Masukkan nominal transaksi yang valid.');
+        return;
+      }
+      if (!category) {
+        await window.alert('Pilih kategori transaksi.');
+        return;
+      }
+      if (!accounts.some(item => item.name === accountName)) {
+        await window.alert('Pilih akun yang masih tersedia.');
+        return;
+      }
     }
-    navigate('transactions', false);
-    historyStack = [];
+
+    editSavePending = true;
+    setEditActionBusy('txEditSaveButton', true);
+    try {
+      if (isTransfer) {
+        const group = transferGroupOf(tx);
+        const transfer = group.find(item => item.type === 'transfer') || tx;
+        const incoming = group.find(item => item.type === 'income' && !item.transferFee);
+        const feeTx = group.find(item => item.transferFee);
+
+        // Kembalikan efek saldo lama (transfer sudah termasuk biaya admin lama).
+        adjustBalance(transfer, -1);
+        if (incoming) adjustBalance(incoming, -1);
+
+        transfer.amount = amount;
+        transfer.fromAccount = fromAccount;
+        transfer.toAccount = toAccount;
+        transfer.account = `${fromAccount} → ${toAccount}`;
+        transfer.fee = fee;
+        transfer.date = date;
+        transfer.note = note;
+        if (incoming) {
+          incoming.amount = amount;
+          incoming.account = toAccount;
+          incoming.fromAccount = fromAccount;
+          incoming.toAccount = toAccount;
+          incoming.merchant = `Transfer dari ${fromAccount}`;
+          incoming.date = date;
+          incoming.note = note;
+        }
+        // Biaya admin terikat: perbarui transaksi yang sudah ada, buat satu kali
+        // bila belum ada, atau hapus saat biaya diubah menjadi nol.
+        if (fee > 0) {
+          if (feeTx) {
+            feeTx.amount = fee;
+            feeTx.account = fromAccount;
+            feeTx.fromAccount = fromAccount;
+            feeTx.toAccount = toAccount;
+            feeTx.date = date;
+            feeTx.note = note;
+          } else {
+            sampleTx.unshift({
+              id: nextTransactionId(),
+              transferGroupId: transfer.transferGroupId || transfer.id,
+              transferFee: true,
+              type: 'expense',
+              amount: fee,
+              merchant: 'Biaya admin transfer',
+              category: 'Pengeluaran Keuangan Lainnya',
+              sub: 'Biaya admin',
+              account: fromAccount,
+              fromAccount,
+              toAccount,
+              fee: 0,
+              date,
+              time: transfer.time || '',
+              note
+            });
+          }
+        } else if (feeTx) {
+          const feeIndex = sampleTx.findIndex(item => item.id === feeTx.id);
+          if (feeIndex >= 0) sampleTx.splice(feeIndex, 1);
+        }
+
+        adjustBalance(transfer, 1);
+        if (incoming) adjustBalance(incoming, 1);
+      } else {
+        // Kembalikan efek saldo lama, terapkan efek baru, ID transaksi tetap.
+        adjustBalance(tx, -1);
+        tx.amount = amount;
+        tx.category = category;
+        tx.sub = sub;
+        tx.account = accountName;
+        tx.merchant = merchant || category;
+        tx.date = date;
+        tx.note = note;
+        adjustBalance(tx, 1);
+      }
+
+      if (!await persistAndRender()) return;
+      if (isTransfer) {
+        await rememberAccountUsage({ transferFrom: fromAccount, transferTo: toAccount });
+      } else {
+        await rememberAccountUsage({ transaction: accountName });
+      }
+      showAppToast('Transaksi tersimpan');
+      navigate(editOriginScreen || 'transactions', false);
+      historyStack = [];
+    } finally {
+      editSavePending = false;
+      setEditActionBusy('txEditSaveButton', false);
+    }
   };
 
   window.deleteTransaction = async function() {
-    if (!await window.showAppConfirm('Hapus transaksi ini?', {
-      title: 'Hapus transaksi',
-      confirmText: 'Hapus',
-      destructive: true
-    })) return;
-    const transaction = sampleTx.find(item => item.id === editingId);
-    if (transaction) {
-      const linkedTransactions = transaction.transferGroupId
-        ? sampleTx.filter(item => item.transferGroupId === transaction.transferGroupId && !item.transferFee)
-        : [transaction];
-      linkedTransactions.forEach(item => adjustBalance(item, -1));
-      // Hapus juga catatan biaya admin (transferFee) yang terikat ke grup transfer ini,
-      // agar tidak tersisa catatan pengeluaran aneh setelah transfer dihapus.
-      const allLinkedIds = new Set(
-        transaction.transferGroupId
-          ? sampleTx
-              .filter(item => item.transferGroupId === transaction.transferGroupId)
-              .map(item => item.id)
-          : [transaction.id]
-      );
-      for (let index = sampleTx.length - 1; index >= 0; index -= 1) {
-        if (allLinkedIds.has(sampleTx[index].id)) sampleTx.splice(index, 1);
-      }
+    // Cegah hapus ganda saat tombol ditekan beruntun.
+    if (editDeletePending) return;
+    const tx = sampleTx.find(item => item.id === editingId);
+    if (!tx) {
+      await window.alert('Transaksi tidak ditemukan.');
+      return;
     }
-    if (!await persistAndRender()) return;
-    navigate('transactions', false);
-    historyStack = [];
+    const confirmed = await window.showAppConfirm(
+      'Transaksi dan pengaruhnya pada saldo akun akan dibatalkan.',
+      {
+        title: 'Hapus transaksi?',
+        confirmText: 'Hapus',
+        cancelText: 'Batal',
+        destructive: true
+      }
+    );
+    if (!confirmed) return;
+
+    editDeletePending = true;
+    setEditActionBusy('txEditDeleteButton', true);
+    try {
+      const isTransfer = tx.type === 'transfer' || Boolean(tx.transferGroupId);
+      // Transfer: hapus transaksi transfer, transaksi masuk, dan biaya admin
+      // terikat sekaligus agar tidak meninggalkan transaksi yatim.
+      const group = isTransfer ? transferGroupOf(tx) : [tx];
+      group.forEach(item => adjustBalance(item, -1));
+      const removeIds = new Set(group.map(item => item.id));
+      for (let index = sampleTx.length - 1; index >= 0; index -= 1) {
+        if (removeIds.has(sampleTx[index].id)) sampleTx.splice(index, 1);
+      }
+
+      if (!await persistAndRender()) return;
+      showAppToast('Transaksi dihapus');
+      navigate(editOriginScreen || 'transactions', false);
+      historyStack = [];
+    } finally {
+      editDeletePending = false;
+      setEditActionBusy('txEditDeleteButton', false);
+    }
   };
 
   window.openAddAccount = async function() {
@@ -909,12 +1050,11 @@
     });
   };
 
-  window.openAccountPicker = function(target = 'transaction') {
+  window.openAccountPicker = function() {
     if (!accounts.length) {
       alert('Tambahkan akun terlebih dahulu.');
       return;
     }
-    accountPickerTarget = target === 'edit' ? 'edit' : 'transaction';
     const list = document.getElementById('accountPickerList');
     list.replaceChildren();
     const accountTypes = ['Cash', 'Bank', 'Bank Digital', 'E-Wallet', 'E-Money', 'Investasi'];
@@ -961,14 +1101,8 @@
       alert('Akun tidak ditemukan.');
       return;
     }
-    if (accountPickerTarget === 'edit') {
-      document.getElementById('editAccountValue').value = account.name;
-      document.getElementById('editAccountName').textContent = account.name;
-      renderAccountIcon(document.getElementById('editAccountLogo'), account.name, inferAccountType(account.name) || account.type);
-    } else {
-      document.getElementById('selectedAccName').textContent = account.name;
-      renderAccountIcon(document.getElementById('selectedAccLogo'), account.name, inferAccountType(account.name) || account.type);
-    }
+    document.getElementById('selectedAccName').textContent = account.name;
+    renderAccountIcon(document.getElementById('selectedAccLogo'), account.name, inferAccountType(account.name) || account.type);
     window.closeAccountPicker();
   };
 
