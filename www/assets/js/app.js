@@ -4952,9 +4952,12 @@
         const amtClass = tx.type === 'income' ? '' : ' text-red-600';
         const sign = tx.type === 'income' ? '+' : '- ';
         const itemTitle = (level === 2) ? (tx.sub || tx.category || tx.merchant || 'Transaksi') : (tx.category || tx.merchant || 'Transaksi');
+        const account = tx.account || '-';
+        const note = String(tx.note || '').trim();
+        const subLine = note ? `${account} - ${note}` : account;
         return `<div class="nt-tcard" onclick="openEdit(${Number(tx.id)})">
           <span class="nt-ic"><span class="w-11 h-11 rounded-xl ${icon.color} flex items-center justify-center" style="font-size:18px"><i class="fas ${icon.icon}"></i></span></span>
-          <div class="nt-mid"><b>${escapeHTML(itemTitle)}</b><span>${escapeHTML(tx.account || '-')}</span></div>
+          <div class="nt-mid"><b>${escapeHTML(itemTitle)}</b><span>${escapeHTML(subLine)}</span></div>
           <span class="nt-amt${amtClass}">${sign}${formatRp(Number(tx.amount)||0)}</span>
         </div>`;
       }).join('');
