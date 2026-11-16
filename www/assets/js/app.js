@@ -1,3 +1,46 @@
+
+  // Loading/busy state untuk tombol async (indikasi delay, mis. simpan di Android).
+  function setButtonBusy(button, busy) {
+    if (!button || !(button instanceof HTMLElement)) return;
+    if (busy) {
+      if (button.dataset.busyCount) {
+        button.dataset.busyCount = String(Number(button.dataset.busyCount) + 1);
+        return;
+      }
+      button.dataset.busyCount = '1';
+      button.disabled = true;
+      button.setAttribute('aria-busy', 'true');
+      button.classList.add('btn-busy');
+      if (!button.querySelector('.btn-spinner, .tx-action-spinner')) {
+        const sp = document.createElement('i');
+        sp.className = 'fas fa-spinner fa-spin btn-spinner';
+        sp.setAttribute('aria-hidden', 'true');
+        sp.style.display = 'inline-block';
+        button.appendChild(sp);
+      }
+    } else {
+      const count = Number(button.dataset.busyCount || '0');
+      if (count > 1) {
+        button.dataset.busyCount = String(count - 1);
+        return;
+      }
+      delete button.dataset.busyCount;
+      button.disabled = false;
+      button.removeAttribute('aria-busy');
+      button.classList.remove('btn-busy');
+      const sp = button.querySelector('.btn-spinner');
+      if (sp) sp.remove();
+    }
+  }
+  function getActionButton(explicit) {
+    if (explicit && explicit instanceof HTMLElement) return explicit.closest('button') || explicit;
+    const ae = document.activeElement;
+    return (ae && ae instanceof HTMLElement) ? (ae.closest('button') || null) : null;
+  }
+  window.setButtonBusy = setButtonBusy;
+  window.getActionButton = getActionButton;
+
+
   let userName = '';
   let pin = '';
   let tempPin = '';
@@ -519,20 +562,26 @@
   }
 
   async function saveProfileChanges() {
-    const name = document.getElementById('profileNameInput').value.trim();
-    if (!name) {
-      alert('Nama profil tidak boleh kosong.');
-      return;
-    }
+    const __busyBtn = window.getActionButton ? window.getActionButton() : null;
+    if (window.setButtonBusy) window.setButtonBusy(__busyBtn, true);
     try {
-      await window.KasKuSecurity.saveProfile({ name });
-      userName = name;
-      document.getElementById('settingsName').textContent = name;
-      document.getElementById('userNameDisplay').textContent = name;
-      closeSettingsModal(null, 'profileEditorModal');
-    } catch (error) {
-      console.error('KasKu profile could not be saved', error);
-      alert('Profil gagal disimpan. Coba lagi.');
+      const name = document.getElementById('profileNameInput').value.trim();
+      if (!name) {
+        alert('Nama profil tidak boleh kosong.');
+        return;
+      }
+      try {
+        await window.KasKuSecurity.saveProfile({ name });
+        userName = name;
+        document.getElementById('settingsName').textContent = name;
+        document.getElementById('userNameDisplay').textContent = name;
+        closeSettingsModal(null, 'profileEditorModal');
+      } catch (error) {
+        console.error('KasKu profile could not be saved', error);
+        alert('Profil gagal disimpan. Coba lagi.');
+      }
+    } finally {
+      if (window.setButtonBusy) window.setButtonBusy(__busyBtn, false);
     }
   }
 
@@ -542,22 +591,28 @@
   }
 
   async function savePayday() {
-    const nextPayday = Number(document.getElementById('paydayInput').value);
-    if (!Number.isInteger(nextPayday) || nextPayday < 1 || nextPayday > 31) {
-      alert('Tanggal gajian harus antara 1 dan 31.');
-      return;
-    }
-    const previousPayday = payday;
-    payday = nextPayday;
+    const __busyBtn = window.getActionButton ? window.getActionButton() : null;
+    if (window.setButtonBusy) window.setButtonBusy(__busyBtn, true);
     try {
-      await window.KasKuStore.setSetting(PAYDAY_KEY, payday);
-      updatePaydayStatus();
-      renderDashboard();
-      closeSettingsModal(null, 'paydayEditorModal');
-    } catch (error) {
-      payday = previousPayday;
-      console.error('KasKu payday could not be saved', error);
-      alert('Tanggal gajian gagal disimpan.');
+      const nextPayday = Number(document.getElementById('paydayInput').value);
+      if (!Number.isInteger(nextPayday) || nextPayday < 1 || nextPayday > 31) {
+        alert('Tanggal gajian harus antara 1 dan 31.');
+        return;
+      }
+      const previousPayday = payday;
+      payday = nextPayday;
+      try {
+        await window.KasKuStore.setSetting(PAYDAY_KEY, payday);
+        updatePaydayStatus();
+        renderDashboard();
+        closeSettingsModal(null, 'paydayEditorModal');
+      } catch (error) {
+        payday = previousPayday;
+        console.error('KasKu payday could not be saved', error);
+        alert('Tanggal gajian gagal disimpan.');
+      }
+    } finally {
+      if (window.setButtonBusy) window.setButtonBusy(__busyBtn, false);
     }
   }
 
@@ -698,67 +753,73 @@
   }
 
   async function saveCustomCategory() {
-    const type = document.getElementById('customCategoryType').value;
-    const newName = document.getElementById('customCategoryName').value.trim();
-    const selectedName = document.getElementById('existingCategoryInput').value;
-    const addedSubcategories = [...new Set(document.getElementById('customSubcategories').value
-      .split(',')
-      .map(value => value.trim())
-      .filter(Boolean))];
-    if (!['expense', 'income'].includes(type)) {
-      alert('Pilih jenis transaksi.');
-      return;
-    }
-    const categories = transactionCategories[type];
-    if (!newName && !addedSubcategories.length) {
-      alert('Pilih kategori yang sudah ada dan tambahkan sub kategori, atau masukkan nama kategori baru.');
-      return;
-    }
-    const categoryName = newName || selectedName;
-    const existing = categories.find(category => category.name.toLowerCase() === categoryName.toLowerCase());
-    if (newName && existing) {
-      alert('Kategori tersebut sudah ada. Pilih kategori itu dari daftar untuk menambahkan sub kategori.');
-      return;
-    }
-    if (!newName && !existing) {
-      alert('Pilih kategori yang sudah ada.');
-      return;
-    }
-
-    const sub = newName
-      ? addedSubcategories
-      : [...new Set([...existing.sub, ...addedSubcategories])];
-    const category = { name: newName || existing.name, type, sub, isCustom: Boolean(newName) };
-    const isBuiltIn = !newName && existing;
-    // Kategori bawaan tidak dimasukkan ke customCategories, sehingga tidak
-    // muncul dalam daftar kategori custom dan tidak dapat dihapus lewat sana.
-    const nextCategories = isBuiltIn
-      ? customCategories
-      : [
-          ...customCategories.filter(item =>
-            item.type !== type || item.name.toLowerCase() !== category.name.toLowerCase()
-          ),
-          category
-        ];
+    const __busyBtn = window.getActionButton ? window.getActionButton() : null;
+    if (window.setButtonBusy) window.setButtonBusy(__busyBtn, true);
     try {
-      await window.KasKuStore.setSetting(CUSTOM_CATEGORIES_KEY, nextCategories);
-      customCategories = nextCategories;
-      if (existing) {
-        existing.sub = sub;
-      } else if (!isBuiltIn) {
-        const targetCategories = transactionCategories[type];
-        const lainnyaIndex = targetCategories.findIndex(item => item.name === 'Lainnya');
-        const entry = { name: category.name, icon: 'fa-tag', color: 'bg-slate-500', sub };
-        if (lainnyaIndex >= 0) targetCategories.splice(lainnyaIndex, 0, entry);
-        else targetCategories.push(entry);
+      const type = document.getElementById('customCategoryType').value;
+      const newName = document.getElementById('customCategoryName').value.trim();
+      const selectedName = document.getElementById('existingCategoryInput').value;
+      const addedSubcategories = [...new Set(document.getElementById('customSubcategories').value
+        .split(',')
+        .map(value => value.trim())
+        .filter(Boolean))];
+      if (!['expense', 'income'].includes(type)) {
+        alert('Pilih jenis transaksi.');
+        return;
       }
-      document.getElementById('customCategoryName').value = '';
-      document.getElementById('customSubcategories').value = '';
-      renderCategoryManagerOptions();
-      renderCustomCategories();
-    } catch (error) {
-      console.error('KasKu custom category could not be saved', error);
-      alert('Kategori gagal disimpan.');
+      const categories = transactionCategories[type];
+      if (!newName && !addedSubcategories.length) {
+        alert('Pilih kategori yang sudah ada dan tambahkan sub kategori, atau masukkan nama kategori baru.');
+        return;
+      }
+      const categoryName = newName || selectedName;
+      const existing = categories.find(category => category.name.toLowerCase() === categoryName.toLowerCase());
+      if (newName && existing) {
+        alert('Kategori tersebut sudah ada. Pilih kategori itu dari daftar untuk menambahkan sub kategori.');
+        return;
+      }
+      if (!newName && !existing) {
+        alert('Pilih kategori yang sudah ada.');
+        return;
+      }
+
+      const sub = newName
+        ? addedSubcategories
+        : [...new Set([...existing.sub, ...addedSubcategories])];
+      const category = { name: newName || existing.name, type, sub, isCustom: Boolean(newName) };
+      const isBuiltIn = !newName && existing;
+      // Kategori bawaan tidak dimasukkan ke customCategories, sehingga tidak
+      // muncul dalam daftar kategori custom dan tidak dapat dihapus lewat sana.
+      const nextCategories = isBuiltIn
+        ? customCategories
+        : [
+            ...customCategories.filter(item =>
+              item.type !== type || item.name.toLowerCase() !== category.name.toLowerCase()
+            ),
+            category
+          ];
+      try {
+        await window.KasKuStore.setSetting(CUSTOM_CATEGORIES_KEY, nextCategories);
+        customCategories = nextCategories;
+        if (existing) {
+          existing.sub = sub;
+        } else if (!isBuiltIn) {
+          const targetCategories = transactionCategories[type];
+          const lainnyaIndex = targetCategories.findIndex(item => item.name === 'Lainnya');
+          const entry = { name: category.name, icon: 'fa-tag', color: 'bg-slate-500', sub };
+          if (lainnyaIndex >= 0) targetCategories.splice(lainnyaIndex, 0, entry);
+          else targetCategories.push(entry);
+        }
+        document.getElementById('customCategoryName').value = '';
+        document.getElementById('customSubcategories').value = '';
+        renderCategoryManagerOptions();
+        renderCustomCategories();
+      } catch (error) {
+        console.error('KasKu custom category could not be saved', error);
+        alert('Kategori gagal disimpan.');
+      }
+    } finally {
+      if (window.setButtonBusy) window.setButtonBusy(__busyBtn, false);
     }
   }
 
@@ -799,47 +860,59 @@
   }
 
   async function saveChangedPin() {
-    const currentPin = document.getElementById('currentPinInput').value;
-    const newPin = document.getElementById('newPinInput').value;
-    const confirmation = document.getElementById('confirmNewPinInput').value;
-    if (!/^\d{4}$/.test(currentPin) || !/^\d{4}$/.test(newPin)) {
-      alert('PIN saat ini dan PIN baru harus terdiri dari 4 angka.');
-      return;
-    }
-    if (newPin !== confirmation) {
-      alert('Konfirmasi PIN baru tidak sama.');
-      return;
-    }
+    const __busyBtn = window.getActionButton ? window.getActionButton() : null;
+    if (window.setButtonBusy) window.setButtonBusy(__busyBtn, true);
     try {
-      if (!await window.KasKuSecurity.verifyPin(currentPin)) {
-        alert('PIN saat ini salah.');
+      const currentPin = document.getElementById('currentPinInput').value;
+      const newPin = document.getElementById('newPinInput').value;
+      const confirmation = document.getElementById('confirmNewPinInput').value;
+      if (!/^\d{4}$/.test(currentPin) || !/^\d{4}$/.test(newPin)) {
+        alert('PIN saat ini dan PIN baru harus terdiri dari 4 angka.');
         return;
       }
-      await window.KasKuSecurity.savePin(newPin);
-      closeSettingsModal(null, 'changePinModal');
-      alert('PIN berhasil diubah.');
-    } catch (error) {
-      console.error('KasKu PIN could not be changed', error);
-      alert(error.message || 'PIN gagal diubah.');
+      if (newPin !== confirmation) {
+        alert('Konfirmasi PIN baru tidak sama.');
+        return;
+      }
+      try {
+        if (!await window.KasKuSecurity.verifyPin(currentPin)) {
+          alert('PIN saat ini salah.');
+          return;
+        }
+        await window.KasKuSecurity.savePin(newPin);
+        closeSettingsModal(null, 'changePinModal');
+        alert('PIN berhasil diubah.');
+      } catch (error) {
+        console.error('KasKu PIN could not be changed', error);
+        alert(error.message || 'PIN gagal diubah.');
+      }
+    } finally {
+      if (window.setButtonBusy) window.setButtonBusy(__busyBtn, false);
     }
   }
 
   async function saveAutoLock(button) {
-    const nextValue = Number(button?.dataset?.autolock);
-    if (![-1, 0, 1, 5, 15].includes(nextValue)) {
-      alert('Pilihan auto-lock tidak valid.');
-      return;
-    }
-    const previousValue = autoLockMinutes;
-    autoLockMinutes = nextValue;
-    renderAutoLockOptions();
+    const __busyBtn = window.getActionButton ? window.getActionButton(button) : (button || null);
+    if (window.setButtonBusy) window.setButtonBusy(__busyBtn, true);
     try {
-      await window.KasKuStore.setSetting(AUTO_LOCK_KEY, autoLockMinutes);
-    } catch (error) {
-      autoLockMinutes = previousValue;
+      const nextValue = Number(button?.dataset?.autolock);
+      if (![-1, 0, 1, 5, 15].includes(nextValue)) {
+        alert('Pilihan auto-lock tidak valid.');
+        return;
+      }
+      const previousValue = autoLockMinutes;
+      autoLockMinutes = nextValue;
       renderAutoLockOptions();
-      console.error('KasKu auto-lock preference could not be saved', error);
-      alert('Pengaturan auto-lock gagal disimpan.');
+      try {
+        await window.KasKuStore.setSetting(AUTO_LOCK_KEY, autoLockMinutes);
+      } catch (error) {
+        autoLockMinutes = previousValue;
+        renderAutoLockOptions();
+        console.error('KasKu auto-lock preference could not be saved', error);
+        alert('Pengaturan auto-lock gagal disimpan.');
+      }
+    } finally {
+      if (window.setButtonBusy) window.setButtonBusy(__busyBtn, false);
     }
   }
 
@@ -2193,10 +2266,35 @@
     if (typeButton) setHomeAccountFilter(typeButton.dataset.homeAccountFilter);
   });
 
-  function syncDateRangePlaceholders() {
+  function formatRangeDisplayDate(dateKey) {
+    if (!dateKey) return '';
+    return new Date(`${dateKey}T12:00:00`).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+  }
+
+  function getEffectiveRangeDate(inputId, hiddenValue) {
+    if (hiddenValue) return hiddenValue;
+    if (inputId === 'filterTxStartDate' || inputId === 'repStartDate') return getPeriodInfo().startKey;
+    if (inputId === 'filterTxEndDate' || inputId === 'repEndDate') return getPeriodInfo().endKey;
+    return '';
+  }
+
+  function syncDateRangeFields() {
     document.querySelectorAll('.tx-range-field').forEach(field => {
-      const input = field.querySelector('input');
-      field.classList.toggle('has-value', Boolean(input && input.value));
+      const hidden = field.querySelector('input[type="hidden"][id]');
+      const btn = field.querySelector('.tx-range-display[data-date-input]');
+      const textEl = field.querySelector('.tx-range-display-text');
+      // Fallback: field lama (single-date app-date-input) jika masih ada
+      if (!hidden || !btn) {
+        const input = field.querySelector('input');
+        field.classList.toggle('has-value', Boolean(input && input.value));
+        return;
+      }
+      const id = hidden.id;
+      const explicit = hidden.value || '';
+      const effective = getEffectiveRangeDate(id, explicit);
+      field.classList.toggle('has-value', Boolean(effective));
+      if (textEl) textEl.textContent = effective ? formatRangeDisplayDate(effective) : 'Pilih tanggal';
+      field.classList.toggle('is-active', datePickerInputId === id && document.getElementById('datePickerModal')?.classList.contains('show'));
     });
   }
 
@@ -2212,22 +2310,18 @@
 
   function renderTransactions(filter = '') {
     const q = filter.toLowerCase();
-    const startDate = document.getElementById('filterTxStartDate')?.value || '';
-    const endDate = document.getElementById('filterTxEndDate')?.value || '';
-    syncDateRangePlaceholders();
+    const startInput = document.getElementById('filterTxStartDate');
+    const endInput = document.getElementById('filterTxEndDate');
+    const defaultPeriod = getPeriodInfo();
+    const startDate = startInput?.value || defaultPeriod.startKey;
+    const endDate = endInput?.value || defaultPeriod.endKey;
+    syncDateRangeFields();
     const rangeError = document.getElementById('txDateRangeError');
     const rangeSummary = document.getElementById('txDateRangeSummary');
     const formatDate = value => new Date(`${value}T12:00:00`)
       .toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
-    const summary = startDate && endDate
-      ? `${formatDate(startDate)} – ${formatDate(endDate)}`
-      : startDate
-        ? `Mulai ${formatDate(startDate)}`
-        : endDate
-          ? `Sampai ${formatDate(endDate)}`
-          : 'Semua tanggal';
-    rangeSummary.textContent = summary;
-    if (startDate && endDate && startDate > endDate) {
+    rangeSummary.textContent = `${formatDate(startDate)} – ${formatDate(endDate)}`;
+    if (startDate > endDate) {
       rangeError.textContent = 'Tanggal mulai harus sama atau lebih awal dari tanggal akhir.';
       rangeError.hidden = false;
       rangeError.classList.remove('hidden');
@@ -2239,8 +2333,8 @@
     rangeError.classList.add('hidden');
     const filtered = sampleTx.filter(tx =>
       tx.type === txFilterType &&
-      (!startDate || tx.date >= startDate) &&
-      (!endDate || tx.date <= endDate) &&
+      tx.date >= startDate &&
+      tx.date <= endDate &&
       (!q ||
         String(tx.merchant || '').toLowerCase().includes(q) ||
         String(tx.category || '').toLowerCase().includes(q) ||
@@ -2529,7 +2623,7 @@
       `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
     const startInput = document.getElementById('repStartDate');
     const endInput = document.getElementById('repEndDate');
-    syncDateRangePlaceholders();
+    syncDateRangeFields();
     const defaultPeriod = getPeriodInfo();
     const startDate = startInput.value || defaultPeriod.startKey;
     const endDate = endInput.value || defaultPeriod.endKey;
@@ -2796,34 +2890,46 @@
   }
 
   async function exportTransactions() {
-    if (!window.KasKuReportExport?.exportCsv) {
-      await window.alert('Ekspor CSV tidak tersedia pada versi ini.');
-      return;
-    }
+    const __busyBtn = window.getActionButton ? window.getActionButton() : null;
+    if (window.setButtonBusy) window.setButtonBusy(__busyBtn, true);
     try {
-      const result = await window.KasKuReportExport.exportCsv(sampleTx);
-      await window.alert(result.location === 'download'
-        ? `File CSV berhasil disimpan di folder Download perangkat.\nLokasi: ${result.displayPath}`
-        : `File CSV diunduh: ${result.filename}`);
-    } catch (error) {
-      console.error('KasKu CSV export failed', error);
-      await window.alert('Ekspor CSV gagal. Silakan coba lagi.');
+      if (!window.KasKuReportExport?.exportCsv) {
+        await window.alert('Ekspor CSV tidak tersedia pada versi ini.');
+        return;
+      }
+      try {
+        const result = await window.KasKuReportExport.exportCsv(sampleTx);
+        await window.alert(result.location === 'download'
+          ? `File CSV berhasil disimpan di folder Download perangkat.\nLokasi: ${result.displayPath}`
+          : `File CSV diunduh: ${result.filename}`);
+      } catch (error) {
+        console.error('KasKu CSV export failed', error);
+        await window.alert('Ekspor CSV gagal. Silakan coba lagi.');
+      }
+    } finally {
+      if (window.setButtonBusy) window.setButtonBusy(__busyBtn, false);
     }
   }
 
   async function exportReportPdf() {
-    if (!currentReportExportData) {
-      await window.alert('Pilih rentang tanggal laporan yang valid terlebih dahulu.');
-      return;
-    }
+    const __busyBtn = window.getActionButton ? window.getActionButton() : null;
+    if (window.setButtonBusy) window.setButtonBusy(__busyBtn, true);
     try {
-      const result = await window.KasKuReportExport.export(currentReportExportData);
-      await window.alert(result.location === 'download'
-        ? `PDF berhasil disimpan di folder Download perangkat.\nLokasi: ${result.displayPath}`
-        : `PDF berhasil dibuat dan diunduh.\nLokasi: folder Download browser.\n${result.filename}`);
-    } catch (error) {
-      console.error('KasKu PDF export failed', error);
-      await window.alert(`PDF gagal dibuat: ${error.message || 'Terjadi kesalahan.'}`);
+      if (!currentReportExportData) {
+        await window.alert('Pilih rentang tanggal laporan yang valid terlebih dahulu.');
+        return;
+      }
+      try {
+        const result = await window.KasKuReportExport.export(currentReportExportData);
+        await window.alert(result.location === 'download'
+          ? `PDF berhasil disimpan di folder Download perangkat.\nLokasi: ${result.displayPath}`
+          : `PDF berhasil dibuat dan diunduh.\nLokasi: folder Download browser.\n${result.filename}`);
+      } catch (error) {
+        console.error('KasKu PDF export failed', error);
+        await window.alert(`PDF gagal dibuat: ${error.message || 'Terjadi kesalahan.'}`);
+      }
+    } finally {
+      if (window.setButtonBusy) window.setButtonBusy(__busyBtn, false);
     }
   }
 
@@ -4588,19 +4694,44 @@
 
   function openDatePicker(inputId) {
     const input = document.getElementById(inputId);
-    if (!input || input.type !== 'date') return;
+    if (!input) return;
+    const isRangeDisplay = !!(document.querySelector(`.tx-range-display[data-date-input="${inputId}"]`) || document.querySelector(`.tx-range-field[data-date-field="${inputId}"]`));
+    if (input.type !== 'date' && input.type !== 'hidden') return;
+    if (input.type === 'hidden' && !isRangeDisplay) return;
     datePickerInputId = inputId;
-    const initialValue = input.value || input.min || input.max || toDatePickerKey(new Date());
+    let initialValue = input.value || '';
+    if (!initialValue && isRangeDisplay) initialValue = getEffectiveRangeDate(inputId, '');
+    initialValue = initialValue || input.min || input.max || toDatePickerKey(new Date());
     const initialDate = new Date(`${initialValue}T12:00:00`);
     datePickerMonth = new Date(initialDate.getFullYear(), initialDate.getMonth(), 1);
-    document.getElementById('datePickerClear').hidden = !inputId.startsWith('filterTx');
+    document.getElementById('datePickerClear').hidden = !(isRangeDisplay || inputId.startsWith('filterTx') || inputId.startsWith('repStart') || inputId.startsWith('repEnd'));
     renderDatePicker();
-    document.getElementById('datePickerModal').classList.add('show');
+    const modal = document.getElementById('datePickerModal');
+    modal.classList.add('show');
+    syncDateRangeFields();
+    const fieldBtn = document.querySelector(`.tx-range-display[data-date-input="${inputId}"]`);
+    if (fieldBtn) {
+      try { fieldBtn.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (_) {}
+    }
     if (datePickerEscapeHandler) document.removeEventListener('keydown', datePickerEscapeHandler);
     datePickerEscapeHandler = event => {
       if (event.key === 'Escape') closeDatePicker();
     };
     document.addEventListener('keydown', datePickerEscapeHandler);
+  }
+
+  function getDatePickerPairRange(inputId) {
+    if (inputId === 'filterTxStartDate' || inputId === 'filterTxEndDate') {
+      const s = document.getElementById('filterTxStartDate')?.value || '';
+      const e = document.getElementById('filterTxEndDate')?.value || '';
+      return { start: getEffectiveRangeDate('filterTxStartDate', s), end: getEffectiveRangeDate('filterTxEndDate', e) };
+    }
+    if (inputId === 'repStartDate' || inputId === 'repEndDate') {
+      const s = document.getElementById('repStartDate')?.value || '';
+      const e = document.getElementById('repEndDate')?.value || '';
+      return { start: getEffectiveRangeDate('repStartDate', s), end: getEffectiveRangeDate('repEndDate', e) };
+    }
+    return null;
   }
 
   function renderDatePicker() {
@@ -4619,6 +4750,9 @@
     document.querySelector('#datePickerModal .date-picker-nav:last-child').disabled =
       Boolean(input.max && nextMonthStart > input.max);
 
+    const pair = getDatePickerPairRange(datePickerInputId);
+    const selectedKey = input.value || (pair ? (datePickerInputId.endsWith('StartDate') ? pair.start : pair.end) : '');
+
     const firstDay = new Date(year, month, 1);
     const gridStart = new Date(year, month, 1 - firstDay.getDay());
     const dayButtons = Array.from({ length: 42 }, (_, index) => {
@@ -4626,16 +4760,18 @@
       const dateKey = toDatePickerKey(date);
       const isOutside = date.getMonth() !== month;
       const isDisabled = Boolean((input.min && dateKey < input.min) || (input.max && dateKey > input.max));
+      const inRange = pair && pair.start && pair.end && dateKey > pair.start && dateKey < pair.end;
       const classes = [
         'calendar-day',
         isOutside ? 'outside' : '',
-        dateKey === input.value ? 'selected' : '',
+        inRange ? 'in-range' : '',
+        dateKey === selectedKey ? 'selected' : '',
         dateKey === todayKey ? 'today' : ''
       ].filter(Boolean).join(' ');
       const accessibleDate = date.toLocaleDateString('id-ID', {
         day: 'numeric', month: 'long', year: 'numeric'
       });
-      return `<button type="button" class="${classes}" data-date="${dateKey}" aria-label="${accessibleDate}" aria-pressed="${dateKey === input.value}" ${isDisabled ? 'disabled' : ''} onclick="selectDatePickerDate('${dateKey}')">${date.getDate()}</button>`;
+      return `<button type="button" class="${classes}" data-date="${dateKey}" aria-label="${accessibleDate}" aria-pressed="${dateKey === selectedKey}" ${isDisabled ? 'disabled' : ''} onclick="selectDatePickerDate('${dateKey}')">${date.getDate()}</button>`;
     });
     document.getElementById('datePickerDays').innerHTML = dayButtons.join('');
     const todayButton = document.getElementById('datePickerToday');
@@ -4651,12 +4787,34 @@
     const input = document.getElementById(datePickerInputId);
     if (!input) return;
     input.value = dateKey;
+
+    if (datePickerInputId === 'filterTxStartDate') {
+      const end = document.getElementById('filterTxEndDate');
+      const effEnd = getEffectiveRangeDate('filterTxEndDate', end ? end.value : '');
+      if (end && effEnd && dateKey > effEnd) { end.value = dateKey; }
+    } else if (datePickerInputId === 'filterTxEndDate') {
+      const start = document.getElementById('filterTxStartDate');
+      const effStart = getEffectiveRangeDate('filterTxStartDate', start ? start.value : '');
+      if (start && effStart && dateKey < effStart) { start.value = dateKey; }
+    } else if (datePickerInputId === 'repStartDate') {
+      const end = document.getElementById('repEndDate');
+      const effEnd = getEffectiveRangeDate('repEndDate', end ? end.value : '');
+      if (end && effEnd && dateKey > effEnd) { end.value = dateKey; }
+    } else if (datePickerInputId === 'repEndDate') {
+      const start = document.getElementById('repStartDate');
+      const effStart = getEffectiveRangeDate('repStartDate', start ? start.value : '');
+      if (start && effStart && dateKey < effStart) { start.value = dateKey; }
+    }
+
     if (datePickerInputId === 'txDate' || datePickerInputId === 'transferDate') {
       input.classList.add('date-custom-visible');
       const chipsId = datePickerInputId === 'txDate' ? 'dateChips' : 'transferDateChips';
       document.querySelectorAll(`#${chipsId} .date-chip`).forEach(c => c.classList.toggle('active', c.dataset.d === 'custom'));
     }
     input.dispatchEvent(new Event('change', { bubbles: true }));
+    if (datePickerInputId.startsWith('filterTx')) filterTransactions();
+    else if (datePickerInputId.startsWith('repStart') || datePickerInputId.startsWith('repEnd')) filterReports();
+    else syncDateRangeFields();
     closeDatePicker();
   }
 
@@ -4666,9 +4824,13 @@
 
   function clearDatePickerValue() {
     const input = document.getElementById(datePickerInputId);
-    if (!input || !datePickerInputId.startsWith('filterTx')) return;
+    if (!input) return;
+    const isRange = datePickerInputId.startsWith('filterTx') || datePickerInputId.startsWith('repStart') || datePickerInputId.startsWith('repEnd');
+    if (!isRange) return;
     input.value = '';
     input.dispatchEvent(new Event('change', { bubbles: true }));
+    if (datePickerInputId.startsWith('filterTx')) filterTransactions();
+    else filterReports();
     closeDatePicker();
   }
 
@@ -4680,6 +4842,7 @@
       document.removeEventListener('keydown', datePickerEscapeHandler);
       datePickerEscapeHandler = null;
     }
+    syncDateRangeFields();
   }
 
   // Reset penuh: dipakai saat form tambah dibuka dari awal (navigasi ke layar add).
@@ -5279,3 +5442,57 @@ function renderReportDonut(config) {
     }
   }
 
+
+
+  // Swipe kiri/kanan pada layar Catat Transaksi untuk pindah tab Pengeluaran/Pemasukan/Transfer.
+  (function initAddTxTabSwipe() {
+    const screen = document.getElementById('screen-add');
+    if (!screen) return;
+    const types = ['expense', 'income', 'transfer'];
+    function currentTxType() {
+      const tf = document.getElementById('transferFields');
+      if (tf && !tf.hidden && !tf.classList.contains('hidden')) return 'transfer';
+      const inc = document.getElementById('type-income');
+      if (inc && /emerald|shadow/.test(inc.className) && inc.className.includes('bg-white')) return 'income';
+      return 'expense';
+    }
+    let startX = 0, startY = 0, tracking = false, locked = null;
+    screen.addEventListener('touchstart', (e) => {
+      if (!e.touches || e.touches.length !== 1) { tracking = false; return; }
+      if (currentScreen !== 'add') { tracking = false; return; }
+      // Mode edit: tipe terkunci, swipe tidak pindah tab.
+      if (typeof transactionFormMode !== 'undefined' && transactionFormMode === 'edit') { tracking = false; return; }
+      const t = e.target;
+      if (t && t.closest && t.closest('input, textarea, select, [data-money-input], .money-keypad, .category-grid, #txTypeTabs, #dateChips, #transferDateChips, #adminFeeChips, #txSubCatChips, button, a')) {
+        tracking = false; return;
+      }
+      startX = e.touches[0].clientX;
+      startY = e.touches[0].clientY;
+      tracking = true;
+      locked = null;
+    }, { passive: true });
+    screen.addEventListener('touchmove', (e) => {
+      if (!tracking || !e.touches || e.touches.length !== 1) return;
+      const dx = e.touches[0].clientX - startX;
+      const dy = e.touches[0].clientY - startY;
+      if (locked === null && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) {
+        locked = Math.abs(dx) > Math.abs(dy) ? 'h' : 'v';
+      }
+      if (locked === 'v') { tracking = false; }
+    }, { passive: true });
+    screen.addEventListener('touchend', (e) => {
+      if (!tracking || locked !== 'h') { tracking = false; locked = null; return; }
+      const touch = e.changedTouches && e.changedTouches[0];
+      if (!touch) { tracking = false; locked = null; return; }
+      const dx = touch.clientX - startX;
+      const dy = touch.clientY - startY;
+      tracking = false; locked = null;
+      if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.2) return;
+      const cur = currentTxType();
+      const idx = types.indexOf(cur);
+      if (idx < 0) return;
+      const next = dx < 0 ? idx + 1 : idx - 1;
+      if (next < 0 || next >= types.length) return;
+      const fn = window.setType || setType; if (typeof fn === 'function') fn(types[next]);
+    }, { passive: true });
+  })();

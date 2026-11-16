@@ -294,16 +294,22 @@
       <div class="grid grid-cols-2 gap-3">
         <label class="min-w-0">
           <span class="block text-xs text-slate-500 mb-1">Dari</span>
-          <span class="tx-range-field">
-            <input type="date" id="filterTxStartDate" class="tx-range-input app-date-input" readonly onclick="openDatePicker('filterTxStartDate')" onchange="filterTransactions()" aria-label="Tanggal mulai" />
-            <span class="tx-range-placeholder" aria-hidden="true">hh/bb/yyyy</span>
+          <span class="tx-range-field" data-date-field="filterTxStartDate">
+            <input type="hidden" id="filterTxStartDate" value="" />
+            <button type="button" class="tx-range-display" data-date-input="filterTxStartDate" onclick="openDatePicker('filterTxStartDate')" aria-label="Pilih tanggal mulai">
+              <span class="tx-range-display-text">Pilih tanggal</span>
+              <i class="fas fa-calendar-alt tx-range-display-icon" aria-hidden="true"></i>
+            </button>
           </span>
         </label>
         <label class="min-w-0">
           <span class="block text-xs text-slate-500 mb-1">Sampai</span>
-          <span class="tx-range-field">
-            <input type="date" id="filterTxEndDate" class="tx-range-input app-date-input" readonly onclick="openDatePicker('filterTxEndDate')" onchange="filterTransactions()" aria-label="Tanggal akhir" />
-            <span class="tx-range-placeholder" aria-hidden="true">hh/bb/yyyy</span>
+          <span class="tx-range-field" data-date-field="filterTxEndDate">
+            <input type="hidden" id="filterTxEndDate" value="" />
+            <button type="button" class="tx-range-display" data-date-input="filterTxEndDate" onclick="openDatePicker('filterTxEndDate')" aria-label="Pilih tanggal akhir">
+              <span class="tx-range-display-text">Pilih tanggal</span>
+              <i class="fas fa-calendar-alt tx-range-display-icon" aria-hidden="true"></i>
+            </button>
           </span>
         </label>
       </div>
@@ -496,7 +502,7 @@
     </div>
 
     <!-- Mode edit: tepat dua aksi, "Hapus" (kiri) dan "Simpan" (kanan). -->
-    <div id="txEditButtons" class="flex gap-3 items-center" hidden>
+    <div id="txEditButtons" class="flex gap-3 items-center mt-5" hidden>
       <button type="button" onclick="deleteTransaction()" id="txEditDeleteButton"
         class="tx-action-danger py-3.5 rounded-xl border font-semibold text-sm">
         <span>Hapus</span>
@@ -645,16 +651,22 @@
       <div class="grid grid-cols-2 gap-3">
         <label class="min-w-0">
           <span class="block text-xs text-slate-500 mb-1">Dari</span>
-          <span class="tx-range-field">
-            <input type="date" id="repStartDate" class="tx-range-input app-date-input" readonly onclick="openDatePicker('repStartDate')" onchange="filterReports()" aria-label="Tanggal mulai laporan" />
-            <span class="tx-range-placeholder" aria-hidden="true">hh/bb/yyyy</span>
+          <span class="tx-range-field" data-date-field="repStartDate">
+            <input type="hidden" id="repStartDate" value="" />
+            <button type="button" class="tx-range-display" data-date-input="repStartDate" onclick="openDatePicker('repStartDate')" aria-label="Pilih tanggal mulai">
+              <span class="tx-range-display-text">Pilih tanggal</span>
+              <i class="fas fa-calendar-alt tx-range-display-icon" aria-hidden="true"></i>
+            </button>
           </span>
         </label>
         <label class="min-w-0">
           <span class="block text-xs text-slate-500 mb-1">Sampai</span>
-          <span class="tx-range-field">
-            <input type="date" id="repEndDate" class="tx-range-input app-date-input" readonly onclick="openDatePicker('repEndDate')" onchange="filterReports()" aria-label="Tanggal akhir laporan" />
-            <span class="tx-range-placeholder" aria-hidden="true">hh/bb/yyyy</span>
+          <span class="tx-range-field" data-date-field="repEndDate">
+            <input type="hidden" id="repEndDate" value="" />
+            <button type="button" class="tx-range-display" data-date-input="repEndDate" onclick="openDatePicker('repEndDate')" aria-label="Pilih tanggal akhir">
+              <span class="tx-range-display-text">Pilih tanggal</span>
+              <i class="fas fa-calendar-alt tx-range-display-icon" aria-hidden="true"></i>
+            </button>
           </span>
         </label>
       </div>

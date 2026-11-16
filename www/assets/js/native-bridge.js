@@ -534,60 +534,66 @@
   window.saveTransaction = async function(keepOpen) {
     // Cegah simpan ganda saat tombol ditekan beruntun sebelum form direset.
     if (transactionSavePending) return;
-    const amount = parseAmount(document.getElementById('amountInput').value);
-    const merchant = document.getElementById('txMerchant').value.trim();
-    const categoryEl = document.querySelector('.cat-btn.selected');
-    const category = categoryEl?.dataset.cat || (activeType === 'income' ? 'Pemasukan' : 'Lainnya');
-    const account = document.getElementById('selectedAccName')?.textContent?.trim() || 'Cash';
-    const date = document.getElementById('txDate').value || todayISO();
-    if (!amount) {
-      alert('Masukkan nominal transaksi yang valid.');
-      return;
-    }
-    if (!accounts.some(item => item.name === account)) {
-      alert('Pilih akun yang masih tersedia.');
-      return;
-    }
-    const tx = {
-      id: Date.now() * 1000 + Math.floor(Math.random() * 1000),
-      type: activeType,
-      amount,
-      merchant: merchant || category,
-      category,
-      sub: document.getElementById('txSubCat').value,
-      account,
-      date,
-      time: new Date().toTimeString().slice(0, 5),
-      note: document.getElementById('txNote').value.trim()
-    };
-    transactionSavePending = true;
+    const __busyBtn = window.getActionButton ? window.getActionButton() : null;
+    if (window.setButtonBusy) window.setButtonBusy(__busyBtn, true);
     try {
-      sampleTx.unshift(tx);
-      adjustBalance(tx, 1);
-      if (!await persistStateOnly()) return;
-      if (keepOpen) {
-        clearAddFormForNextEntry();
-        showAppToast('Transaksi tersimpan');
-        // Render berat (laporan/donut, dsb.) ditunda agar klik tidak terasa delay di Android.
-        setTimeout(() => {
-          renderAllViewsSafe();
-          rememberAccountUsage({ transaction: account }).catch((error) => {
-            console.error('KasKu last-used account setting could not be saved', error);
-          });
-        }, 0);
-      } else {
-        navigate('dashboard', false);
-        historyStack = [];
-        showAppToast('Transaksi tersimpan');
-        setTimeout(() => {
-          try { renderTransactions(); renderAccounts(); renderBudgets(); renderReports(); } catch (e) {}
-          rememberAccountUsage({ transaction: account }).catch((error) => {
-            console.error('KasKu last-used account setting could not be saved', error);
-          });
-        }, 0);
+      const amount = parseAmount(document.getElementById('amountInput').value);
+      const merchant = document.getElementById('txMerchant').value.trim();
+      const categoryEl = document.querySelector('.cat-btn.selected');
+      const category = categoryEl?.dataset.cat || (activeType === 'income' ? 'Pemasukan' : 'Lainnya');
+      const account = document.getElementById('selectedAccName')?.textContent?.trim() || 'Cash';
+      const date = document.getElementById('txDate').value || todayISO();
+      if (!amount) {
+        alert('Masukkan nominal transaksi yang valid.');
+        return;
+      }
+      if (!accounts.some(item => item.name === account)) {
+        alert('Pilih akun yang masih tersedia.');
+        return;
+      }
+      const tx = {
+        id: Date.now() * 1000 + Math.floor(Math.random() * 1000),
+        type: activeType,
+        amount,
+        merchant: merchant || category,
+        category,
+        sub: document.getElementById('txSubCat').value,
+        account,
+        date,
+        time: new Date().toTimeString().slice(0, 5),
+        note: document.getElementById('txNote').value.trim()
+      };
+      transactionSavePending = true;
+      try {
+        sampleTx.unshift(tx);
+        adjustBalance(tx, 1);
+        if (!await persistStateOnly()) return;
+        if (keepOpen) {
+          clearAddFormForNextEntry();
+          showAppToast('Transaksi tersimpan');
+          // Render berat (laporan/donut, dsb.) ditunda agar klik tidak terasa delay di Android.
+          setTimeout(() => {
+            renderAllViewsSafe();
+            rememberAccountUsage({ transaction: account }).catch((error) => {
+              console.error('KasKu last-used account setting could not be saved', error);
+            });
+          }, 0);
+        } else {
+          navigate('dashboard', false);
+          historyStack = [];
+          showAppToast('Transaksi tersimpan');
+          setTimeout(() => {
+            try { renderTransactions(); renderAccounts(); renderBudgets(); renderReports(); } catch (e) {}
+            rememberAccountUsage({ transaction: account }).catch((error) => {
+              console.error('KasKu last-used account setting could not be saved', error);
+            });
+          }, 0);
+        }
+      } finally {
+        transactionSavePending = false;
       }
     } finally {
-      transactionSavePending = false;
+      if (window.setButtonBusy) window.setButtonBusy(__busyBtn, false);
     }
   };
 
@@ -858,47 +864,53 @@
   };
 
   window.saveNewAccount = async function() {
-    const name = document.getElementById('accountNameInput').value.trim();
-    const type = document.getElementById('accountTypeInput').value;
-    const balanceInput = document.getElementById('accountBalanceInput').value;
-    const balanceDigits = balanceInput.replace(/\D/g, '');
-    const balance = Number(balanceDigits || 0);
-    if (!name) {
-      alert('Masukkan nama akun.');
-      return;
+    const __busyBtn = window.getActionButton ? window.getActionButton() : null;
+    if (window.setButtonBusy) window.setButtonBusy(__busyBtn, true);
+    try {
+      const name = document.getElementById('accountNameInput').value.trim();
+      const type = document.getElementById('accountTypeInput').value;
+      const balanceInput = document.getElementById('accountBalanceInput').value;
+      const balanceDigits = balanceInput.replace(/\D/g, '');
+      const balance = Number(balanceDigits || 0);
+      if (!name) {
+        alert('Masukkan nama akun.');
+        return;
+      }
+      if (accounts.some(account => account.name.toLowerCase() === name.toLowerCase())) {
+        alert('Akun dengan nama tersebut sudah ada.');
+        return;
+      }
+      if (!['Cash', 'Bank', 'Bank Digital', 'E-Wallet', 'E-Money', 'Investasi'].includes(type)) {
+        alert('Pilih jenis akun yang tersedia.');
+        return;
+      }
+      if (!Number.isSafeInteger(balance) || balance < 0) {
+        alert('Saldo awal tidak valid.');
+        return;
+      }
+      accounts.push({ name, type, balance: 0 });
+      if (balance > 0) {
+        const openingBalance = {
+          id: Date.now() * 1000 + Math.floor(Math.random() * 1000),
+          type: 'income',
+          amount: balance,
+          merchant: `Saldo awal - ${name}`,
+          category: 'Saldo awal',
+          sub: '',
+          account: name,
+          date: todayISO(),
+          time: new Date().toTimeString().slice(0, 5),
+          note: document.getElementById('accountInitialNote').value.trim()
+        };
+        sampleTx.unshift(openingBalance);
+        adjustBalance(openingBalance, 1);
+      }
+      if (!await persistAndRender()) return;
+      if (balance > 0) await rememberAccountUsage({ transaction: name });
+      window.closeAccountModal();
+    } finally {
+      if (window.setButtonBusy) window.setButtonBusy(__busyBtn, false);
     }
-    if (accounts.some(account => account.name.toLowerCase() === name.toLowerCase())) {
-      alert('Akun dengan nama tersebut sudah ada.');
-      return;
-    }
-    if (!['Cash', 'Bank', 'Bank Digital', 'E-Wallet', 'E-Money', 'Investasi'].includes(type)) {
-      alert('Pilih jenis akun yang tersedia.');
-      return;
-    }
-    if (!Number.isSafeInteger(balance) || balance < 0) {
-      alert('Saldo awal tidak valid.');
-      return;
-    }
-    accounts.push({ name, type, balance: 0 });
-    if (balance > 0) {
-      const openingBalance = {
-        id: Date.now() * 1000 + Math.floor(Math.random() * 1000),
-        type: 'income',
-        amount: balance,
-        merchant: `Saldo awal - ${name}`,
-        category: 'Saldo awal',
-        sub: '',
-        account: name,
-        date: todayISO(),
-        time: new Date().toTimeString().slice(0, 5),
-        note: document.getElementById('accountInitialNote').value.trim()
-      };
-      sampleTx.unshift(openingBalance);
-      adjustBalance(openingBalance, 1);
-    }
-    if (!await persistAndRender()) return;
-    if (balance > 0) await rememberAccountUsage({ transaction: name });
-    window.closeAccountModal();
   };
 
   window.editAccount = function(name) {
@@ -937,120 +949,132 @@
   };
 
   window.saveEditedAccount = async function() {
-    const account = accounts.find(item => item.name === editingAccountName);
-    if (!account) {
-      alert('Akun tidak ditemukan.');
-      return;
-    }
-    const previousName = account.name;
-    const name = document.getElementById('editAccountNameInput').value.trim();
-    const type = document.getElementById('editAccountTypeInput').value;
-    const balanceInput = document.getElementById('editAccountCurrentBalance').value;
-    const balanceDigits = balanceInput.replace(/\D/g, '');
-    const balanceMagnitude = Number(balanceDigits || 0);
-    const currentBalance = Math.round(Number(account.balance) || 0);
-    const targetBalance = balanceInput.trimStart().startsWith('-')
-      ? -balanceMagnitude
-      : balanceMagnitude;
-    const balanceDifference = targetBalance - currentBalance;
-    if (!name) {
-      alert('Nama akun tidak boleh kosong.');
-      return;
-    }
-    if (accounts.some(item =>
-      item !== account && item.name.toLowerCase() === name.toLowerCase()
-    )) {
-      alert('Akun dengan nama tersebut sudah ada.');
-      return;
-    }
-    if (!['Cash', 'Bank', 'Bank Digital', 'E-Wallet', 'E-Money', 'Investasi'].includes(type)) {
-      alert('Pilih jenis akun yang tersedia.');
-      return;
-    }
-    if (!Number.isSafeInteger(balanceMagnitude) || !Number.isSafeInteger(targetBalance) ||
-      !Number.isSafeInteger(balanceDifference)) {
-      alert('Masukkan saldo akun yang valid.');
-      return;
-    }
-
-    account.name = name;
-    account.type = type;
-    if (name !== previousName) {
-      sampleTx.forEach(transaction => {
-        if (transaction.type === 'transfer' || transaction.transferGroupId) {
-          if (transaction.fromAccount === previousName) transaction.fromAccount = name;
-          if (transaction.toAccount === previousName) transaction.toAccount = name;
-          if (transaction.fromAccount && transaction.toAccount) {
-            transaction.account = transaction.type === 'transfer'
-              ? `${transaction.fromAccount} → ${transaction.toAccount}`
-              : transaction.toAccount;
-          }
-        } else if (transaction.account === previousName) {
-          transaction.account = name;
-        }
-      });
-    }
-
-    if (balanceDifference !== 0) {
-      const increase = balanceDifference > 0;
-      const transaction = {
-        id: Date.now() * 1000 + Math.floor(Math.random() * 1000),
-        type: increase ? 'income' : 'expense',
-        amount: Math.abs(balanceDifference),
-        merchant: `Penyesuaian saldo - ${name}`,
-        category: increase ? 'Penambahan saldo' : 'Pengurangan saldo',
-        sub: '',
-        account: name,
-        date: todayISO(),
-        time: new Date().toTimeString().slice(0, 5),
-        note: document.getElementById('editAccountNote').value.trim()
-      };
-      sampleTx.unshift(transaction);
-      adjustBalance(transaction, 1);
-    }
-
-    if (!await persistAndRender()) return;
-    if (name !== previousName) {
-      const lastUsed = window.getLastUsedAccounts();
-      const usageUpdates = {};
-      for (const key of ['transaction', 'transferFrom', 'transferTo']) {
-        if (lastUsed[key] === previousName) usageUpdates[key] = name;
+    const __busyBtn = window.getActionButton ? window.getActionButton() : null;
+    if (window.setButtonBusy) window.setButtonBusy(__busyBtn, true);
+    try {
+      const account = accounts.find(item => item.name === editingAccountName);
+      if (!account) {
+        alert('Akun tidak ditemukan.');
+        return;
       }
-      if (Object.keys(usageUpdates).length) await window.rememberUsedAccounts(usageUpdates);
+      const previousName = account.name;
+      const name = document.getElementById('editAccountNameInput').value.trim();
+      const type = document.getElementById('editAccountTypeInput').value;
+      const balanceInput = document.getElementById('editAccountCurrentBalance').value;
+      const balanceDigits = balanceInput.replace(/\D/g, '');
+      const balanceMagnitude = Number(balanceDigits || 0);
+      const currentBalance = Math.round(Number(account.balance) || 0);
+      const targetBalance = balanceInput.trimStart().startsWith('-')
+        ? -balanceMagnitude
+        : balanceMagnitude;
+      const balanceDifference = targetBalance - currentBalance;
+      if (!name) {
+        alert('Nama akun tidak boleh kosong.');
+        return;
+      }
+      if (accounts.some(item =>
+        item !== account && item.name.toLowerCase() === name.toLowerCase()
+      )) {
+        alert('Akun dengan nama tersebut sudah ada.');
+        return;
+      }
+      if (!['Cash', 'Bank', 'Bank Digital', 'E-Wallet', 'E-Money', 'Investasi'].includes(type)) {
+        alert('Pilih jenis akun yang tersedia.');
+        return;
+      }
+      if (!Number.isSafeInteger(balanceMagnitude) || !Number.isSafeInteger(targetBalance) ||
+        !Number.isSafeInteger(balanceDifference)) {
+        alert('Masukkan saldo akun yang valid.');
+        return;
+      }
+
+      account.name = name;
+      account.type = type;
+      if (name !== previousName) {
+        sampleTx.forEach(transaction => {
+          if (transaction.type === 'transfer' || transaction.transferGroupId) {
+            if (transaction.fromAccount === previousName) transaction.fromAccount = name;
+            if (transaction.toAccount === previousName) transaction.toAccount = name;
+            if (transaction.fromAccount && transaction.toAccount) {
+              transaction.account = transaction.type === 'transfer'
+                ? `${transaction.fromAccount} → ${transaction.toAccount}`
+                : transaction.toAccount;
+            }
+          } else if (transaction.account === previousName) {
+            transaction.account = name;
+          }
+        });
+      }
+
+      if (balanceDifference !== 0) {
+        const increase = balanceDifference > 0;
+        const transaction = {
+          id: Date.now() * 1000 + Math.floor(Math.random() * 1000),
+          type: increase ? 'income' : 'expense',
+          amount: Math.abs(balanceDifference),
+          merchant: `Penyesuaian saldo - ${name}`,
+          category: increase ? 'Penambahan saldo' : 'Pengurangan saldo',
+          sub: '',
+          account: name,
+          date: todayISO(),
+          time: new Date().toTimeString().slice(0, 5),
+          note: document.getElementById('editAccountNote').value.trim()
+        };
+        sampleTx.unshift(transaction);
+        adjustBalance(transaction, 1);
+      }
+
+      if (!await persistAndRender()) return;
+      if (name !== previousName) {
+        const lastUsed = window.getLastUsedAccounts();
+        const usageUpdates = {};
+        for (const key of ['transaction', 'transferFrom', 'transferTo']) {
+          if (lastUsed[key] === previousName) usageUpdates[key] = name;
+        }
+        if (Object.keys(usageUpdates).length) await window.rememberUsedAccounts(usageUpdates);
+      }
+      window.closeEditAccountModal();
+    } finally {
+      if (window.setButtonBusy) window.setButtonBusy(__busyBtn, false);
     }
-    window.closeEditAccountModal();
   };
 
   window.deleteAccount = async function() {
-    const account = accounts.find(item => item.name === editingAccountName);
-    if (!account) {
-      alert('Akun tidak ditemukan.');
-      return;
-    }
-    if (accounts.length <= 1) {
-      alert('Minimal harus ada satu akun. Tambahkan akun lain sebelum menghapus akun ini.');
-      return;
-    }
-    const balanceText = Math.abs(Number(account.balance) || 0).toLocaleString('id-ID');
-    const confirmed = await window.showAppConfirm(
-      `Hapus akun "${account.name}" dengan saldo Rp ${balanceText}? Riwayat transaksi tetap disimpan, tetapi saldo akun ini akan dihapus.`,
-      { title: 'Hapus akun', confirmText: 'Hapus akun', destructive: true }
-    );
-    if (!confirmed) return;
-
-    const removedName = account.name;
-    accounts.splice(accounts.indexOf(account), 1);
-    const selectedAccount = document.getElementById('selectedAccName');
-    if (selectedAccount?.textContent.trim() === removedName) {
-      selectedAccount.textContent = accounts[0].name;
-      renderAccountIcon(
-        document.getElementById('selectedAccLogo'),
-        accounts[0].name,
-        accounts[0].type
+    const __busyBtn = window.getActionButton ? window.getActionButton() : null;
+    try {
+      const account = accounts.find(item => item.name === editingAccountName);
+      if (!account) {
+        alert('Akun tidak ditemukan.');
+        return;
+      }
+      if (accounts.length <= 1) {
+        alert('Minimal harus ada satu akun. Tambahkan akun lain sebelum menghapus akun ini.');
+        return;
+      }
+      const balanceText = Math.abs(Number(account.balance) || 0).toLocaleString('id-ID');
+      const confirmed = await window.showAppConfirm(
+        `Hapus akun "${account.name}" dengan saldo Rp ${balanceText}? Riwayat transaksi tetap disimpan, tetapi saldo akun ini akan dihapus.`,
+        { title: 'Hapus akun', confirmText: 'Hapus akun', destructive: true }
       );
+      if (!confirmed) return;
+      if (window.setButtonBusy) window.setButtonBusy(__busyBtn, true);
+
+      const removedName = account.name;
+      accounts.splice(accounts.indexOf(account), 1);
+      const selectedAccount = document.getElementById('selectedAccName');
+      if (selectedAccount?.textContent.trim() === removedName) {
+        selectedAccount.textContent = accounts[0].name;
+        renderAccountIcon(
+          document.getElementById('selectedAccLogo'),
+          accounts[0].name,
+          accounts[0].type
+        );
+      }
+      if (!await persistAndRender()) return;
+      window.closeEditAccountModal();
+    } finally {
+      if (window.setButtonBusy) window.setButtonBusy(__busyBtn, false);
     }
-    if (!await persistAndRender()) return;
-    window.closeEditAccountModal();
   };
 
   window.syncAccountType = function(inputId) {
@@ -1133,110 +1157,116 @@
   window.saveTransfer = async function(keepOpen) {
     // Cegah simpan ganda saat tombol ditekan beruntun sebelum form direset.
     if (transferSavePending) return;
-    const fromAccount = document.getElementById('transferFrom').value;
-    const toAccount = document.getElementById('transferTo').value;
-    const amount = parseAmount(document.getElementById('transferAmount').value);
-    const feeInput = document.getElementById('customAdminFee');
-    const activeFee = document.querySelector('#adminFeeChips .date-chip.active');
-    const fee = activeFee?.dataset.fee === 'custom'
-      ? parseAmount(feeInput.value)
-      : Number(activeFee?.dataset.fee || 0);
-    if (!fromAccount || !toAccount || fromAccount === toAccount) {
-      alert('Pilih dua akun yang berbeda.');
-      return;
-    }
-    if (!amount) {
-      alert('Masukkan nominal transfer yang valid.');
-      return;
-    }
-    const transferId = nextTransactionId();
-    const transferDateInput = document.getElementById('transferDate');
-    const date = (transferDateInput && transferDateInput.value) || todayISO();
-    const time = new Date().toTimeString().slice(0, 5);
-    const note = document.getElementById('transferNote').value.trim();
-    const transaction = {
-      id: transferId,
-      transferGroupId: transferId,
-      type: 'transfer',
-      amount,
-      merchant: 'Transfer',
-      category: 'Transfer',
-      sub: '',
-      account: `${fromAccount} → ${toAccount}`,
-      fromAccount,
-      toAccount,
-      fee,
-      date,
-      time,
-      note
-    };
-    const incomingTransaction = {
-      id: nextTransactionId([transferId]),
-      transferGroupId: transferId,
-      type: 'income',
-      amount,
-      merchant: `Transfer dari ${fromAccount}`,
-      category: 'Transfer',
-      sub: '',
-      account: toAccount,
-      fromAccount,
-      toAccount,
-      fee: 0,
-      date,
-      time,
-      note
-    };
-    transferSavePending = true;
+    const __busyBtn = window.getActionButton ? window.getActionButton() : null;
+    if (window.setButtonBusy) window.setButtonBusy(__busyBtn, true);
     try {
-      sampleTx.unshift(incomingTransaction, transaction);
-      adjustBalance(transaction, 1);
-      adjustBalance(incomingTransaction, 1);
-      if (fee > 0) {
-        const feeTransaction = {
-          id: nextTransactionId([transferId]),
-          transferGroupId: transferId,
-          transferFee: true,
-          type: 'expense',
-          amount: fee,
-          merchant: 'Biaya admin transfer',
-          category: 'Pengeluaran Keuangan Lainnya',
-          sub: 'Biaya admin',
-          account: fromAccount,
-          fromAccount,
-          toAccount: null,
-          fee: 0,
-          date,
-          time,
-          note: `Biaya admin transfer ${fromAccount} → ${toAccount}`
-        };
-        sampleTx.unshift(feeTransaction);
-        // Saldo pengirim sudah dikurangi biaya admin via adjustBalance transfer (amount + fee);
-        // catatan biaya admin ini hanya untuk laporan pengeluaran, tidak menambah beban saldo lagi.
+      const fromAccount = document.getElementById('transferFrom').value;
+      const toAccount = document.getElementById('transferTo').value;
+      const amount = parseAmount(document.getElementById('transferAmount').value);
+      const feeInput = document.getElementById('customAdminFee');
+      const activeFee = document.querySelector('#adminFeeChips .date-chip.active');
+      const fee = activeFee?.dataset.fee === 'custom'
+        ? parseAmount(feeInput.value)
+        : Number(activeFee?.dataset.fee || 0);
+      if (!fromAccount || !toAccount || fromAccount === toAccount) {
+        alert('Pilih dua akun yang berbeda.');
+        return;
       }
-      if (!await persistStateOnly()) return;
-      if (keepOpen) {
-        prepareTransferForm();
-        closeMoneyKeypad();
-        showAppToast('Transfer tersimpan');
-        setTimeout(() => {
-          renderAllViewsSafe();
-          rememberAccountUsage({ transferFrom: fromAccount, transferTo: toAccount }).catch((error) => {
-            console.error('KasKu last-used account setting could not be saved', error);
-          });
-        }, 0);
-      } else {
-        navigate('dashboard', false);
-        historyStack = [];
-        showAppToast('Transfer tersimpan');
-        setTimeout(() => {
-          try { renderTransactions(); renderAccounts(); renderBudgets(); renderReports(); } catch (e) {}
-          rememberAccountUsage({ transferFrom: fromAccount, transferTo: toAccount }).catch((error) => {
-            console.error('KasKu last-used account setting could not be saved', error);
-          });
-        }, 0);
+      if (!amount) {
+        alert('Masukkan nominal transfer yang valid.');
+        return;
+      }
+      const transferId = nextTransactionId();
+      const transferDateInput = document.getElementById('transferDate');
+      const date = (transferDateInput && transferDateInput.value) || todayISO();
+      const time = new Date().toTimeString().slice(0, 5);
+      const note = document.getElementById('transferNote').value.trim();
+      const transaction = {
+        id: transferId,
+        transferGroupId: transferId,
+        type: 'transfer',
+        amount,
+        merchant: 'Transfer',
+        category: 'Transfer',
+        sub: '',
+        account: `${fromAccount} → ${toAccount}`,
+        fromAccount,
+        toAccount,
+        fee,
+        date,
+        time,
+        note
+      };
+      const incomingTransaction = {
+        id: nextTransactionId([transferId]),
+        transferGroupId: transferId,
+        type: 'income',
+        amount,
+        merchant: `Transfer dari ${fromAccount}`,
+        category: 'Transfer',
+        sub: '',
+        account: toAccount,
+        fromAccount,
+        toAccount,
+        fee: 0,
+        date,
+        time,
+        note
+      };
+      transferSavePending = true;
+      try {
+        sampleTx.unshift(incomingTransaction, transaction);
+        adjustBalance(transaction, 1);
+        adjustBalance(incomingTransaction, 1);
+        if (fee > 0) {
+          const feeTransaction = {
+            id: nextTransactionId([transferId]),
+            transferGroupId: transferId,
+            transferFee: true,
+            type: 'expense',
+            amount: fee,
+            merchant: 'Biaya admin transfer',
+            category: 'Pengeluaran Keuangan Lainnya',
+            sub: 'Biaya admin',
+            account: fromAccount,
+            fromAccount,
+            toAccount: null,
+            fee: 0,
+            date,
+            time,
+            note: `Biaya admin transfer ${fromAccount} → ${toAccount}`
+          };
+          sampleTx.unshift(feeTransaction);
+          // Saldo pengirim sudah dikurangi biaya admin via adjustBalance transfer (amount + fee);
+          // catatan biaya admin ini hanya untuk laporan pengeluaran, tidak menambah beban saldo lagi.
+        }
+        if (!await persistStateOnly()) return;
+        if (keepOpen) {
+          prepareTransferForm();
+          closeMoneyKeypad();
+          showAppToast('Transfer tersimpan');
+          setTimeout(() => {
+            renderAllViewsSafe();
+            rememberAccountUsage({ transferFrom: fromAccount, transferTo: toAccount }).catch((error) => {
+              console.error('KasKu last-used account setting could not be saved', error);
+            });
+          }, 0);
+        } else {
+          navigate('dashboard', false);
+          historyStack = [];
+          showAppToast('Transfer tersimpan');
+          setTimeout(() => {
+            try { renderTransactions(); renderAccounts(); renderBudgets(); renderReports(); } catch (e) {}
+            rememberAccountUsage({ transferFrom: fromAccount, transferTo: toAccount }).catch((error) => {
+              console.error('KasKu last-used account setting could not be saved', error);
+            });
+          }, 0);
+        }
+      } finally {
+        transferSavePending = false;
       }
     } finally {
-      transferSavePending = false;
+      if (window.setButtonBusy) window.setButtonBusy(__busyBtn, false);
     }
   };
 
@@ -1267,47 +1297,59 @@
   };
 
   window.saveBudget = async function() {
-    const category = document.getElementById('budgetCategoryInput').value.trim();
-    const amount = parseAmount(document.getElementById('budgetAmountInput').value);
-    if (!category) {
-      alert('Masukkan nama kategori budget.');
-      return;
-    }
-    if (!amount) {
-      alert('Masukkan batas budget yang valid.');
-      return;
-    }
-    if (editingBudgetCategory) {
-      const budget = budgets.find(item => item.category === editingBudgetCategory);
-      if (!budget) {
-        alert('Budget tidak ditemukan.');
+    const __busyBtn = window.getActionButton ? window.getActionButton() : null;
+    if (window.setButtonBusy) window.setButtonBusy(__busyBtn, true);
+    try {
+      const category = document.getElementById('budgetCategoryInput').value.trim();
+      const amount = parseAmount(document.getElementById('budgetAmountInput').value);
+      if (!category) {
+        alert('Masukkan nama kategori budget.');
         return;
       }
-      if (budgets.some(item => item !== budget && item.category.toLowerCase() === category.toLowerCase())) {
-        alert('Kategori tersebut sudah memiliki budget.');
+      if (!amount) {
+        alert('Masukkan batas budget yang valid.');
         return;
       }
-      budget.category = category;
-      budget.amount = amount;
-    } else {
-      if (budgets.some(budget => budget.category.toLowerCase() === category.toLowerCase())) {
-        alert('Kategori tersebut sudah memiliki budget.');
-        return;
+      if (editingBudgetCategory) {
+        const budget = budgets.find(item => item.category === editingBudgetCategory);
+        if (!budget) {
+          alert('Budget tidak ditemukan.');
+          return;
+        }
+        if (budgets.some(item => item !== budget && item.category.toLowerCase() === category.toLowerCase())) {
+          alert('Kategori tersebut sudah memiliki budget.');
+          return;
+        }
+        budget.category = category;
+        budget.amount = amount;
+      } else {
+        if (budgets.some(budget => budget.category.toLowerCase() === category.toLowerCase())) {
+          alert('Kategori tersebut sudah memiliki budget.');
+          return;
+        }
+        budgets.push({ category, amount });
       }
-      budgets.push({ category, amount });
+      if (await persistAndRender()) window.closeBudgetEditor();
+    } finally {
+      if (window.setButtonBusy) window.setButtonBusy(__busyBtn, false);
     }
-    if (await persistAndRender()) window.closeBudgetEditor();
   };
 
   window.deleteBudget = async function(category) {
-    if (!await window.showAppConfirm(`Hapus budget ${category}?`, {
-      title: 'Hapus budget',
-      confirmText: 'Hapus',
-      destructive: true
-    })) return;
-    const index = budgets.findIndex(item => item.category === category);
-    if (index >= 0) budgets.splice(index, 1);
-    await persistAndRender();
+    const __busyBtn = window.getActionButton ? window.getActionButton() : null;
+    try {
+      if (!await window.showAppConfirm(`Hapus budget ${category}?`, {
+        title: 'Hapus budget',
+        confirmText: 'Hapus',
+        destructive: true
+      })) return;
+      if (window.setButtonBusy) window.setButtonBusy(__busyBtn, true);
+      const index = budgets.findIndex(item => item.category === category);
+      if (index >= 0) budgets.splice(index, 1);
+      await persistAndRender();
+    } finally {
+      if (window.setButtonBusy) window.setButtonBusy(__busyBtn, false);
+    }
   };
 
   // Budget total periode (P5.1). Disimpan sebagai setting terpisah dari budget kategori.
@@ -1326,24 +1368,30 @@
   };
 
   window.saveTotalBudget = async function() {
-    const amount = parseAmount(document.getElementById('totalBudgetInput').value);
-    if (!amount) {
-      alert('Masukkan total budget yang valid.');
-      return;
-    }
-    const previous = totalBudget;
-    totalBudget = amount;
+    const __busyBtn = window.getActionButton ? window.getActionButton() : null;
+    if (window.setButtonBusy) window.setButtonBusy(__busyBtn, true);
     try {
-      await window.KasKuStore.setSetting(TOTAL_BUDGET_KEY, totalBudget);
-    } catch (error) {
-      totalBudget = previous;
-      console.error('KasKu total budget could not be saved', error);
-      alert('Total budget gagal disimpan.');
-      return;
+      const amount = parseAmount(document.getElementById('totalBudgetInput').value);
+      if (!amount) {
+        alert('Masukkan total budget yang valid.');
+        return;
+      }
+      const previous = totalBudget;
+      totalBudget = amount;
+      try {
+        await window.KasKuStore.setSetting(TOTAL_BUDGET_KEY, totalBudget);
+      } catch (error) {
+        totalBudget = previous;
+        console.error('KasKu total budget could not be saved', error);
+        alert('Total budget gagal disimpan.');
+        return;
+      }
+      window.closeTotalBudgetModal();
+      renderBudgets();
+      renderDashboard();
+    } finally {
+      if (window.setButtonBusy) window.setButtonBusy(__busyBtn, false);
     }
-    window.closeTotalBudgetModal();
-    renderBudgets();
-    renderDashboard();
   };
 
   window.clearAppData = async function() {
