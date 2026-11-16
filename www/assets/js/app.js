@@ -2200,6 +2200,16 @@
     });
   }
 
+
+  // Total nominal per tanggal (transaksi yang sedang tampil/terfilter pada grup hari itu).
+  function sumDayTotal(transactions, type) {
+    const total = (transactions || []).reduce((sum, tx) => sum + (Number(tx.amount) || 0), 0);
+    if (!total) return '';
+    if (type === 'income') return `+ ${formatRp(total)}`;
+    if (type === 'transfer') return formatRp(total);
+    return `- ${formatRp(total)}`;
+  }
+
   function renderTransactions(filter = '') {
     const q = filter.toLowerCase();
     const startDate = document.getElementById('filterTxStartDate')?.value || '';
@@ -2257,6 +2267,8 @@
       const dayGroups = [...days.entries()].map(([date, transactions]) => {
         const dayLabel = new Date(`${date}T12:00:00`)
           .toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long' });
+        const dayTotalText = sumDayTotal(transactions, txFilterType);
+        const dayTotalClass = txFilterType === 'income' ? 'tx-day-total income' : (txFilterType === 'transfer' ? 'tx-day-total transfer' : 'tx-day-total expense');
         const cards = transactions.map(tx => {
           const icon = transactionIconInfo(tx);
           const isTransfer = tx.type === 'transfer';
@@ -2278,7 +2290,10 @@
             </div>`;
         }).join('');
         return `<div class="mb-3">
-          <h3 class="text-xs font-semibold text-slate-500 mb-2 capitalize">${escapeHTML(dayLabel)}</h3>
+          <div class="tx-day-header mb-2">
+            <h3 class="text-xs font-semibold text-slate-500 capitalize tx-day-label">${escapeHTML(dayLabel)}</h3>
+            ${dayTotalText ? `<span class="${dayTotalClass}">${escapeHTML(dayTotalText)}</span>` : ''}
+          </div>
           <div class="space-y-2">${cards}</div>
         </div>`;
       }).join('');

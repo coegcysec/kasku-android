@@ -1574,3 +1574,31 @@ input.kasku-nominal-aktif {
 .nt-row.is-selected { box-shadow: 0 0 0 2px var(--c, var(--kasku-primary)); background: var(--nt-card, #fff); }
 .nt-row.is-dimmed { opacity: 0.35; }
 .phone-frame.dark-mode .nt-row.is-selected { background: var(--nt-card, #334155); }
+
+/* Header tanggal Transaksi: total harian di kanan */
+.tx-day-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 12px; /* sejajar tepi konten kartu (card p-3) */
+}
+.tx-day-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+}
+.tx-day-total {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+.tx-day-total.expense { color: var(--kasku-danger, #dc2626); opacity: 0.85; }
+.tx-day-total.income { color: #059669; opacity: 0.9; }
+.tx-day-total.transfer { color: var(--nt-sub, #64748b); }
+.phone-frame.dark-mode .tx-day-total.expense { color: #f87171; opacity: 0.9; }
+.phone-frame.dark-mode .tx-day-total.income { color: #34d399; opacity: 0.9; }
+.phone-frame.dark-mode .tx-day-total.transfer { color: #94a3b8; }

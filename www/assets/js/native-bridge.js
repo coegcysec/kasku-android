@@ -479,18 +479,22 @@
     budgets.splice(0, budgets.length, ...snap.budgets);
   }
 
-  async function persistAndRender() {
+  async function persistStateOnly() {
     // Snapshot diambil saat penyimpanan sukses terakhir, bukan setelah mutasi state,
     // supaya rollback mengembalikan state yang benar-benar tersimpan di database.
     const rollbackState = lastPersistedState || snapshotState();
     try {
       await window.KasKuStore.saveState();
+      return true;
     } catch (saveError) {
       restoreState(rollbackState);
       logStorageError('KasKu: penyimpanan gagal', saveError);
       await window.alert('Data gagal disimpan. Perubahan belum tersimpan.');
       return false;
     }
+  }
+
+  function renderAllViewsSafe() {
     try {
       renderDashboard();
       renderTransactions();
@@ -501,6 +505,11 @@
       // Simpan sudah berhasil; jangan tampilkan "data gagal disimpan" yang menyesatkan.
       logStorageError('KasKu: render gagal setelah simpan', renderError);
     }
+  }
+
+  async function persistAndRender() {
+    if (!await persistStateOnly()) return false;
+    renderAllViewsSafe();
     return true;
   }
 
@@ -555,14 +564,28 @@
     try {
       sampleTx.unshift(tx);
       adjustBalance(tx, 1);
-      if (!await persistAndRender()) return;
-      await rememberAccountUsage({ transaction: account });
-      if (keepOpen) clearAddFormForNextEntry();
-      else {
+      if (!await persistStateOnly()) return;
+      if (keepOpen) {
+        clearAddFormForNextEntry();
+        showAppToast('Transaksi tersimpan');
+        // Render berat (laporan/donut, dsb.) ditunda agar klik tidak terasa delay di Android.
+        setTimeout(() => {
+          renderAllViewsSafe();
+          rememberAccountUsage({ transaction: account }).catch((error) => {
+            console.error('KasKu last-used account setting could not be saved', error);
+          });
+        }, 0);
+      } else {
         navigate('dashboard', false);
         historyStack = [];
+        showAppToast('Transaksi tersimpan');
+        setTimeout(() => {
+          try { renderTransactions(); renderAccounts(); renderBudgets(); renderReports(); } catch (e) {}
+          rememberAccountUsage({ transaction: account }).catch((error) => {
+            console.error('KasKu last-used account setting could not be saved', error);
+          });
+        }, 0);
       }
-      showAppToast('Transaksi tersimpan');
     } finally {
       transactionSavePending = false;
     }
@@ -1190,16 +1213,27 @@
         // Saldo pengirim sudah dikurangi biaya admin via adjustBalance transfer (amount + fee);
         // catatan biaya admin ini hanya untuk laporan pengeluaran, tidak menambah beban saldo lagi.
       }
-      if (!await persistAndRender()) return;
-      await rememberAccountUsage({ transferFrom: fromAccount, transferTo: toAccount });
+      if (!await persistStateOnly()) return;
       if (keepOpen) {
         prepareTransferForm();
         closeMoneyKeypad();
         showAppToast('Transfer tersimpan');
+        setTimeout(() => {
+          renderAllViewsSafe();
+          rememberAccountUsage({ transferFrom: fromAccount, transferTo: toAccount }).catch((error) => {
+            console.error('KasKu last-used account setting could not be saved', error);
+          });
+        }, 0);
       } else {
         navigate('dashboard', false);
         historyStack = [];
         showAppToast('Transfer tersimpan');
+        setTimeout(() => {
+          try { renderTransactions(); renderAccounts(); renderBudgets(); renderReports(); } catch (e) {}
+          rememberAccountUsage({ transferFrom: fromAccount, transferTo: toAccount }).catch((error) => {
+            console.error('KasKu last-used account setting could not be saved', error);
+          });
+        }, 0);
       }
     } finally {
       transferSavePending = false;
