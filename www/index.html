@@ -311,10 +311,10 @@
     </div>
 
     <!-- Tab transaksi: Pengeluaran / Pemasukan / Transfer -->
-    <div class="tx-tabs mb-4" id="txTabs" role="tablist" aria-label="Jenis transaksi">
-      <button role="tab" class="tx-tab active" data-f="expense" onclick="setTxFilter('expense')" aria-selected="true">Pengeluaran</button>
-      <button role="tab" class="tx-tab" data-f="income" onclick="setTxFilter('income')" aria-selected="false">Pemasukan</button>
-      <button role="tab" class="tx-tab" data-f="transfer" onclick="setTxFilter('transfer')" aria-selected="false">Transfer</button>
+    <div class="filter-row tx-tabs mb-4 rep-filter-sticky rep-tabs-underline" id="txTabs" role="tablist" aria-label="Jenis transaksi">
+      <button role="tab" class="filter-btn tx-tab active" data-f="expense" onclick="setTxFilter('expense')" aria-selected="true">Pengeluaran</button>
+      <button role="tab" class="filter-btn tx-tab" data-f="income" onclick="setTxFilter('income')" aria-selected="false">Pemasukan</button>
+      <button role="tab" class="filter-btn tx-tab" data-f="transfer" onclick="setTxFilter('transfer')" aria-selected="false">Transfer</button>
     </div>
 
     <div class="space-y-2" id="txList"></div>
@@ -661,12 +661,6 @@
       <p id="repDateRangeError" class="text-xs text-red-500 mt-2 hidden" role="status"></p>
     </div>
 
-    <div class="filter-row mb-5" id="repFilter">
-      <button class="filter-btn active" data-f="category" onclick="setRepFilter('category')">Kategori</button>
-      <button class="filter-btn" data-f="account" onclick="setRepFilter('account')">Akun</button>
-      <button class="filter-btn" data-f="merchant" onclick="setRepFilter('merchant')">Merchant</button>
-    </div>
-
     <!-- Statistik bulanan – grafik garis -->
     <div class="card p-5 mb-5" id="repTrendCard">
       <div class="flex justify-between items-center mb-4">
@@ -695,37 +689,46 @@
 
     <div class="card p-5 mb-5" id="repCategoryCard">
       <p class="font-semibold text-slate-800 mb-4" id="repBreakdownTitle">Pengeluaran per Kategori</p>
+      <div class="filter-row mb-4 rep-filter-sticky rep-tabs-underline rep-tabs-fullbleed" id="repFilter" role="tablist" aria-label="Kelompokkan pengeluaran">
+        <button class="filter-btn active" data-f="category" onclick="setRepFilter('category')" role="tab" aria-selected="true">Kategori</button>
+        <button class="filter-btn" data-f="account" onclick="setRepFilter('account')" role="tab" aria-selected="false">Akun</button>
+        <button class="filter-btn" data-f="merchant" onclick="setRepFilter('merchant')" role="tab" aria-selected="false">Merchant</button>
+      </div>
       <div class="report-breakdown-layout">
         <div id="repDonutChart" class="donut-chart" role="img" aria-label="Komposisi pengeluaran">
+          <div id="repDonutSvg" class="donut-chart-svg"></div>
           <div class="donut-chart-hole">
             <span>Total</span>
             <strong id="repDonutTotal">Rp0</strong>
           </div>
         </div>
-        <div class="space-y-2 text-sm" id="repBreakdown"></div>
+        <div id="repBreakdown"></div>
       </div>
 
-      <!-- Garis pemisah antara legenda donut dan drill-down laporan -->
-      <div class="rep-drill-divider" aria-hidden="true"></div>
-
-      <!-- Drill-down laporan 3 tingkat: Kategori/Akun/Merchant → Sub Kategori → Transaksi -->
-      <div id="repDrilldown" hidden>
-        <div id="repDrillNav" class="rep-drill-appbar" hidden>
-          <button type="button" onclick="repDrillUp()" class="rep-drill-appbar-back" aria-label="Kembali">
-            <i class="fas fa-chevron-left"></i>
-          </button>
-          <div class="rep-drill-appbar-center">
-            <div id="repDrillAppTitle" class="rep-drill-appbar-title"></div>
-            <div id="repDrillAppCrumb" class="rep-drill-appbar-crumb"></div>
-          </div>
-          <div class="rep-drill-appbar-spacer"></div>
-        </div>
-        <h3 id="repDrillTitle" class="text-sm font-semibold text-slate-800 mt-3 mb-1"></h3>
-        <p id="repDrillTotal" class="text-xs text-slate-600 mb-3"></p>
-        <div id="repDrillList"></div>
-      </div>
     </div>
 
+  </div>
+
+  <!-- ==================== REPORT DETAIL ==================== -->
+  <div id="screen-report-detail" class="screen px-5">
+    <div class="screen-header flex items-center gap-3 mb-5">
+      <button onclick="goBack()" class="w-9 h-9 rounded-full bg-slate-100 flex items-center justify-center" aria-label="Kembali">
+        <i class="fas fa-arrow-left text-slate-600"></i>
+      </button>
+      <div class="min-w-0 flex-1">
+        <h1 class="text-lg font-bold text-slate-800 truncate" id="repDetailTitle">Kategori</h1>
+        <p class="text-xs text-slate-500" id="repDetailPeriod">1 Nov 2026 – 16 Nov 2026</p>
+      </div>
+    </div>
+    <div id="repDetailDonutWrap" class="rep-detail-donut-wrap hidden">
+      <div class="rep-detail-donut-head">
+        <div class="rep-detail-donut-label" id="repDetailDonutLabel">Breakdown</div>
+        <div class="rep-detail-donut-total" id="repDetailDonutTotal">Rp0</div>
+      </div>
+      <div class="rep-detail-donut" id="repDetailDonut"></div>
+      <div id="repDetailDonutLegend" class="rep-detail-donut-legend"></div>
+    </div>
+    <div id="repDetailList"></div>
   </div>
 
   <!-- ==================== SETTINGS ==================== -->
@@ -816,7 +819,7 @@
         <div class="w-10 h-10 rounded-xl bg-red-50 flex items-center justify-center text-red-500"><i class="fas fa-info-circle"></i></div>
         <div class="flex-1">
           <p class="font-medium text-slate-800">Tentang KasKu</p>
-          <p class="text-xs text-slate-500">v<span id="appVersionLabel">1.7.1</span> • Offline-first</p>
+          <p class="text-xs text-slate-500">v<span id="appVersionLabel">1.8.1</span> • Offline-first</p>
         </div>
       </div>
 

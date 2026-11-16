@@ -1240,6 +1240,7 @@
     else if (screen === 'transactions') renderTransactions();
     else if (screen === 'budget') renderBudgets();
     else if (screen === 'reports') renderReports();
+    else if (screen === 'report-detail') renderReportDetail();
     else if (screen === 'accounts') renderAccounts();
     else if (screen === 'import') renderImportPreview();
     else if (screen === 'add') {
@@ -1478,6 +1479,27 @@
       confirmExitEditForm();
       return;
     }
+    // Di detail laporan: dari level 2 (transaksi sub kategori) kembali ke level 1
+    // (daftar sub kategori); dari level 1 kembali ke layar Pengeluaran.
+    if (currentScreen === 'report-detail' && reportDetail) {
+      if (reportDetail.level === 2) {
+        reportDetail.level = 1;
+        reportDetail.subKey = null;
+        reportDetail.subTotal = null;
+        reportDetail.name = reportDetail.key;
+        renderReportDetail();
+        return;
+      }
+      reportDetail = null;
+      navigate('reports', false);
+      return;
+    }
+    // Dari Transaksi/Budget/Laporan, back selalu kembali ke Beranda.
+    if (currentScreen === 'transactions' || currentScreen === 'budget' || currentScreen === 'reports') {
+      historyStack = [];
+      navigate('dashboard', false);
+      return;
+    }
     if (historyStack.length > 0) {
       const prev = historyStack.pop();
       navigate(prev, false);
@@ -1548,8 +1570,17 @@
 
   function handleBackButton() {
     if (isAppLocked()) return;
-    if (repDrillLevel > 1) {
-      repDrillUp();
+    if (currentScreen === 'report-detail' && reportDetail) {
+      if (reportDetail.level === 2) {
+        reportDetail.level = 1;
+        reportDetail.subKey = null;
+        reportDetail.subTotal = null;
+        reportDetail.name = reportDetail.key;
+        renderReportDetail();
+        return;
+      }
+      reportDetail = null;
+      navigate('reports', false);
       return;
     }
     if (isMoneyKeypadOpen()) {
@@ -1559,6 +1590,12 @@
     if (closeTopBackOverlay()) return;
     if (!pagerScreens.includes(currentScreen)) {
       goBack();
+      return;
+    }
+    // Dari Transaksi/Budget/Laporan, back selalu kembali ke Beranda.
+    if (currentScreen === 'transactions' || currentScreen === 'budget' || currentScreen === 'reports') {
+      historyStack = [];
+      navigate('dashboard', false);
       return;
     }
     if (historyStack.length > 0) {
@@ -1674,14 +1711,18 @@
     const startKey = `${start.getFullYear()}-${String(start.getMonth() + 1).padStart(2, '0')}-${String(start.getDate()).padStart(2, '0')}`;
     const endKey = `${end.getFullYear()}-${String(end.getMonth() + 1).padStart(2, '0')}-${String(end.getDate()).padStart(2, '0')}`;
     const sisaSaldo = accounts.reduce((sum, account) => sum + Number(account.balance || 0), 0);
-    const jatah = Math.floor(sisaSaldo / sisaHari);
     const periodTransactions = sampleTx.filter(tx => tx.date >= startKey && tx.date <= endKey);
     const income = periodTransactions.filter(tx =>
       tx.type === 'income' && !tx.transferGroupId && !isOpeningBalanceTx(tx)
     ).reduce((sum, tx) => sum + tx.amount, 0);
-    const expense = periodTransactions.filter(tx => tx.type === 'expense').reduce((sum, tx) => sum + tx.amount, 0);
+    const expense = periodTransactions.filter(tx =>
+      tx.type === 'expense' && !isOpeningBalanceTx(tx)
+    ).reduce((sum, tx) => sum + tx.amount, 0);
+    // Jatah per hari memakai saldo periode berjalan (bukan total saldo semua akun).
+    const saldoPeriode = income - expense;
+    const jatah = saldoPeriode > 0 ? Math.floor(saldoPeriode / sisaHari) : 0;
     return {
-      start, end, startKey, endKey, sisaHari, jatah, sisaSaldo, income, expense,
+      start, end, startKey, endKey, sisaHari, jatah, sisaSaldo, saldoPeriode, income, expense,
       label: `${formatDate(start)} - ${formatDate(end)}`
     };
   }
@@ -2011,7 +2052,7 @@
       subText = `Terpakai ${percent}% dari pemasukan`;
     }
     document.getElementById('sisaHariCard').textContent = p.sisaHari + ' hari';
-    document.getElementById('jatahPerHariCard').textContent = p.sisaSaldo > 0 ? formatRp(p.jatah) : '-';
+    document.getElementById('jatahPerHariCard').textContent = p.saldoPeriode > 0 ? formatRp(p.jatah) : '-';
     document.getElementById('saldoPeriodeLabel').textContent = `Periode gajian · ${p.label}`;
     document.getElementById('saldoPeriodeCard').textContent = formatRp(net);
     document.getElementById('saldoPeriodeSub').textContent = subText;
@@ -2474,9 +2515,9 @@
     const startInput = document.getElementById('repStartDate');
     const endInput = document.getElementById('repEndDate');
     syncDateRangePlaceholders();
-    const startDate = startInput.value ||
-      toISODate(new Date(now.getFullYear(), now.getMonth(), 1));
-    const endDate = endInput.value || toISODate(now);
+    const defaultPeriod = getPeriodInfo();
+    const startDate = startInput.value || defaultPeriod.startKey;
+    const endDate = endInput.value || defaultPeriod.endKey;
     const rangeError = document.getElementById('repDateRangeError');
     const rangeSummary = document.getElementById('repDateRangeSummary');
     const formatDate = value => new Date(`${value}T12:00:00`)
@@ -2488,19 +2529,15 @@
       rangeError.hidden = false;
       rangeError.classList.remove('hidden');
       currentReportExportData = null;
-      repDrillRows = [];
-      repDrillLevel = 1;
-      repDrillPath = [];
       ['repAverageIncome', 'repAverageExpense', 'repDonutTotal'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.textContent = formatRp(0);
       });
-      const drillEl = document.getElementById('repDrilldown');
-      if (drillEl) drillEl.hidden = true;
       document.getElementById('repTrend').textContent = '-';
       document.getElementById('repTrendContext').textContent = '';
       document.getElementById('repTrendLegend').replaceChildren();
-      document.getElementById('repDonutChart').style.background = 'conic-gradient(#475569 0% 100%)';
+      const donutSvgEl = document.getElementById('repDonutSvg');
+      if (donutSvgEl) donutSvgEl.innerHTML = '<svg viewBox="0 0 280 190" role="img"></svg>';
       document.getElementById('repDonutChart').setAttribute('aria-label', 'Rentang tanggal tidak valid');
       document.getElementById('repBreakdown').innerHTML =
         '<p class="text-slate-500">Periksa rentang tanggal laporan.</p>';
@@ -2516,9 +2553,6 @@
     );
     const income = rows.filter(tx => tx.type === 'income').reduce((sum, tx) => sum + tx.amount, 0);
     const expense = rows.filter(tx => tx.type === 'expense').reduce((sum, tx) => sum + tx.amount, 0);
-    repDrillRows = rows.filter(tx => tx.type === 'expense');
-    repDrillLevel = 1;
-    repDrillPath = [];
     const [startYear, startMonth] = startDate.split('-').map(Number);
     const [endYear, endMonth] = endDate.split('-').map(Number);
     const monthCount = (endYear - startYear) * 12 + (endMonth - startMonth) + 1;
@@ -2564,7 +2598,8 @@
       grouped.set(key, (grouped.get(key) || 0) + tx.amount);
     });
     const rankedBreakdown = [...grouped.entries()].sort((a, b) => b[1] - a[1]);
-    const breakdown = rankedBreakdown.length > 6
+    const otherCategoryKeys = rankedBreakdown.length > 6 ? rankedBreakdown.slice(5).map(([k]) => k) : null;
+    const breakdown = otherCategoryKeys
       ? [
           ...rankedBreakdown.slice(0, 5),
           ['Kategori lain', rankedBreakdown.slice(5).reduce((sum, [, amount]) => sum + amount, 0)]
@@ -2589,28 +2624,92 @@
         percent: expense ? Math.round(amount / expense * 100) : 0
       }))
     };
-    const chartColors = ['#0d9488', '#f97316', '#3b82f6', '#a855f7', '#e11d48', '#f59e0b'];
-    let chartOffset = 0;
-    const chartSegments = breakdown.map(([, amount], index) => {
-      const start = chartOffset;
-      chartOffset += expense ? amount / expense * 100 : 0;
-      return `${chartColors[index % chartColors.length]} ${start}% ${chartOffset}%`;
-    });
+    reportOtherCategoryKeys = (dimension === 'category') ? otherCategoryKeys : null;
     const donut = document.getElementById('repDonutChart');
-    donut.style.background = expense
-      ? `conic-gradient(${chartSegments.join(', ')})`
-      : 'conic-gradient(#475569 0% 100%)';
+    const donutSvgEl = document.getElementById('repDonutSvg');
+    if (donutSvgEl) {
+      const chartColors = ['#0d9488', '#f97316', '#3b82f6', '#a855f7', '#e11d48', '#f59e0b'];
+      const R = 50, C = 2 * Math.PI * R, cx = 140, cy = 95;
+      let acc = 0;
+      let svg = `<svg viewBox="0 0 280 190" role="img" aria-label="${expense ? `Komposisi pengeluaran ${formatRp(expense)}` : 'Belum ada pengeluaran'}">`;
+      if (expense && breakdown.length) {
+        // Segmen donut
+        breakdown.forEach(([, amount], i) => {
+          const len = amount / expense * C;
+          svg += `<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="${chartColors[i % chartColors.length]}" stroke-width="24" stroke-dasharray="${len.toFixed(1)} ${(C - len).toFixed(1)}" stroke-dashoffset="${(-acc).toFixed(1)}" transform="rotate(-90 ${cx} ${cy})"/>`;
+          acc += len;
+        });
+        // Label persen dengan garis penunjuk (di luar donut, tidak menempel, anti-tumpuk).
+        acc = 0;
+        const labels = [];
+        breakdown.forEach(([, amount], i) => {
+          const pct = expense ? Math.round(amount / expense * 100) : 0;
+          const len = amount / expense * C;
+          if (pct > 0) {
+            const midAngle = -Math.PI / 2 + (acc + len / 2) / C * 2 * Math.PI;
+            const rOuter = R + 14;
+            const rElbow = R + 22;
+            const x1 = cx + Math.cos(midAngle) * rOuter;
+            const y1 = cy + Math.sin(midAngle) * rOuter;
+            const x2 = cx + Math.cos(midAngle) * rElbow;
+            const y2 = cy + Math.sin(midAngle) * rElbow;
+            labels.push({ pct, color: chartColors[i % chartColors.length], midAngle, x1, y1, x2, y2, side: Math.cos(midAngle) >= 0 ? 'right' : 'left' });
+          }
+          acc += len;
+        });
+        const placeSide = (side) => {
+          const items = labels.filter(l => l.side === side).sort((a, b) => a.y2 - b.y2);
+          const minGap = 14, top = 12, bottom = 178;
+          for (let i = 1; i < items.length; i++) {
+            if (items[i].y2 - items[i - 1].y2 < minGap) items[i].y2 = items[i - 1].y2 + minGap;
+          }
+          if (items.length && items[items.length - 1].y2 > bottom) {
+            items[items.length - 1].y2 = bottom;
+            for (let i = items.length - 2; i >= 0; i--) {
+              if (items[i + 1].y2 - items[i].y2 < minGap) items[i].y2 = items[i + 1].y2 - minGap;
+            }
+          }
+          if (items.length && items[0].y2 < top) {
+            items[0].y2 = top;
+            for (let i = 1; i < items.length; i++) {
+              if (items[i].y2 - items[i - 1].y2 < minGap) items[i].y2 = items[i - 1].y2 + minGap;
+            }
+          }
+          return items;
+        };
+        [...placeSide('left'), ...placeSide('right')].forEach(l => {
+          const isRight = l.side === 'right';
+          const x3 = cx + (isRight ? (R + 34) : -(R + 34));
+          svg += `<polyline points="${l.x1.toFixed(1)},${l.y1.toFixed(1)} ${l.x2.toFixed(1)},${l.y2.toFixed(1)} ${x3.toFixed(1)},${l.y2.toFixed(1)}" fill="none" stroke="${l.color}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>`;
+          const tx = x3 + (isRight ? 3 : -3);
+          svg += `<text x="${tx.toFixed(1)}" y="${l.y2.toFixed(1)}" text-anchor="${isRight ? 'start' : 'end'}" dominant-baseline="middle" font-size="11" font-weight="600" fill="${l.color}">${l.pct}%</text>`;
+        });
+      } else {
+        svg += `<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="#475569" stroke-width="24"/>`;
+      }
+      svg += '</svg>';
+      donutSvgEl.innerHTML = svg;
+    }
     donut.setAttribute('aria-label', expense ? `Komposisi pengeluaran ${formatRp(expense)}` : 'Belum ada pengeluaran');
     document.getElementById('repDonutTotal').textContent = formatRp(expense);
-    document.getElementById('repBreakdown').innerHTML = breakdown.length
-      ? breakdown.map(([key, amount], index) => `<div class="flex items-center justify-between gap-3">
-          <span class="flex min-w-0 items-center gap-2 text-slate-600">
-            <span class="report-legend-color" style="background:${chartColors[index % chartColors.length]}"></span>
-            <span class="truncate">${escapeHTML(key)}</span>
-          </span>
-          <span class="font-medium text-slate-700 whitespace-nowrap">${formatRp(amount)} · ${expense ? Math.round(amount / expense * 100) : 0}%</span>
-        </div>`).join('')
-      : '<p class="text-slate-500">Belum ada pengeluaran pada periode ini.</p>';
+    const cardPalette = ['#0d9488', '#f97316', '#3b82f6', '#a855f7', '#e11d48', '#f59e0b', '#6366f1', '#14b8a6'];
+    const cardIcons = ['fa-tag', 'fa-wallet', 'fa-store', 'fa-user', 'fa-building', 'fa-car', 'fa-plane', 'fa-gift'];
+    if (breakdown.length) {
+      document.getElementById('repBreakdown').innerHTML = breakdown.map(([key, amount], index) => {
+        const color = cardPalette[index % cardPalette.length];
+        const icon = cardIcons[index % cardIcons.length];
+        const pct = expense ? Math.round(amount / expense * 100) : 0;
+        const safeName = escapeHTML(key);
+        const argName = escapeHTML(key);
+        return `<div class="nt-row" style="--c:${color}" onclick="openReportDetail('category', '${argName}', ${amount})" role="button" aria-label="Lihat ${safeName}">
+          <span class="nt-ico"><i class="fas ${icon}" style="font-size:20px;color:${color}"></i></span>
+          <div class="nt-rt"><b>${safeName}</b><span>${pct}% · - ${formatRp(amount)}</span></div>
+          <button class="nt-go" aria-hidden="true"><svg class="nt-i" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
+        </div>`;
+      }).join('');
+    } else {
+      document.getElementById('repBreakdown').innerHTML = '<p class="text-slate-500 text-center py-6">Belum ada pengeluaran pada periode ini.</p>';
+    };
 
     const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
     const reportMonthCount = (end.getFullYear() - start.getFullYear()) * 12 +
@@ -2692,128 +2791,8 @@
     document.getElementById('repTrendGraph').innerHTML = hasTrendData
       ? `<svg class="report-line-chart" viewBox="0 0 ${chartW} ${chartH}" role="img" aria-label="Tren bulanan pemasukan dan pengeluaran">${gridLines}${seriesLines}${monthLabels}</svg>`
       : '<p class="text-slate-400 text-xs py-6 text-center">Belum ada data pemasukan atau pengeluaran untuk grafik.</p>';
-    renderRepDrilldown();
   }
 
-  function repDrillDown(name) {
-    const type = repDrillLevel === 1 ? reportGrouping : 'sub';
-    repDrillPath.push({ type, name });
-    repDrillLevel = Math.min(3, repDrillLevel + 1);
-    renderRepDrilldown();
-  }
-
-  function repDrillUp() {
-    if (repDrillLevel > 1) {
-      repDrillPath.pop();
-      repDrillLevel -= 1;
-      renderRepDrilldown();
-    }
-  }
-
-  function renderRepDrilldown() {
-    const container = document.getElementById('repDrilldown');
-    if (!container) return;
-    const list = document.getElementById('repDrillList');
-    const title = document.getElementById('repDrillTitle');
-    const totalEl = document.getElementById('repDrillTotal');
-    const groupLabel = { category: 'Sub Kategori', account: 'Sub Akun', merchant: 'Sub Merchant' }[reportGrouping];
-    const rows = repDrillRows;
-    const breadcrumbLabels = repDrillPath.map(p => p.name).filter(Boolean);
-    const crumbEl = document.getElementById('repDrillAppCrumb');
-    const appTitleEl = document.getElementById('repDrillAppTitle');
-    if (crumbEl) crumbEl.textContent = breadcrumbLabels.length ? 'Laporan \u203a ' + breadcrumbLabels.join(' \u203a ') : '';
-    if (appTitleEl) appTitleEl.textContent = breadcrumbLabels[breadcrumbLabels.length - 1] || '';
-    const nav = document.getElementById('repDrillNav');
-    if (nav) {
-      const show = repDrillLevel > 1;
-      nav.hidden = !show;
-      if (show) {
-        nav.classList.remove('rep-drill-appbar--show');
-        void nav.offsetHeight;
-        nav.classList.add('rep-drill-appbar--show');
-      } else {
-        nav.classList.remove('rep-drill-appbar--show');
-      }
-    }
-    container.classList.toggle('rep-drill-level-1', repDrillLevel === 1);
-    let levelRows = [];
-    let total = 0;
-    if (repDrillLevel === 1) {
-      const label = { category: 'Kategori', account: 'Akun', merchant: 'Merchant' }[reportGrouping] || 'Kategori';
-      title.textContent = `${label} (pengeluaran)`;
-      const grouped = new Map();
-      rows.forEach(tx => {
-        const key = String(tx[reportGrouping] || 'Lainnya');
-        grouped.set(key, (grouped.get(key) || 0) + tx.amount);
-      });
-      total = [...grouped.values()].reduce((sum, amount) => sum + amount, 0);
-      levelRows = [...grouped.entries()]
-        .sort((a, b) => b[1] - a[1])
-        .map(([name, amount]) => ({
-          name, amount,
-          percent: total ? Math.round(amount / total * 100) : 0,
-          hasSub: true
-        }));
-    } else if (repDrillLevel === 2) {
-      const parent = repDrillPath[0];
-      const filtered = parent
-        ? rows.filter(tx => String(tx[repDrillPath[0].type] || 'Lainnya') === parent.name)
-        : rows;
-      title.textContent = `${groupLabel || 'Sub'} \u2013 ${parent ? parent.name : ''}`;
-      const subGrouped = new Map();
-      filtered.forEach(tx => {
-        const key = tx.sub || '(tanpa sub kategori)';
-        subGrouped.set(key, (subGrouped.get(key) || 0) + tx.amount);
-      });
-      total = [...subGrouped.values()].reduce((sum, amount) => sum + amount, 0);
-      levelRows = [...subGrouped.entries()]
-        .sort((a, b) => b[1] - a[1])
-        .map(([name, amount]) => ({
-          name, amount,
-          percent: total ? Math.round(amount / total * 100) : 0,
-          hasSub: true
-        }));
-    } else {
-      const parent = repDrillPath[0];
-      const sub = repDrillPath[1];
-      const filtered = rows.filter(tx => {
-        if (parent && String(tx[parent.type] || 'Lainnya') !== parent.name) return false;
-        if (!sub) return true;
-        return (tx.sub || '(tanpa sub kategori)') === sub.name;
-      });
-      title.textContent = `Transaksi \u2013 ${sub ? sub.name : (parent ? parent.name : '')}`;
-      total = filtered.reduce((sum, tx) => sum + tx.amount, 0);
-      levelRows = [...filtered]
-        .sort((a, b) => b.date.localeCompare(a.date) || Number(b.id) - Number(a.id))
-        .map(tx => ({
-          name: `${tx.date} \u00b7 ${tx.merchant || tx.category}`,
-          amount: tx.amount,
-          percent: 0,
-          hasSub: false,
-          isTx: true
-        }));
-    }
-    totalEl.textContent = `Total: ${formatRp(total)}`;
-    const html = levelRows.map(item => {
-      const clickable = Boolean(item.hasSub);
-      const cls = item.isTx || !clickable ? 'text-left text-sm' : 'text-left text-sm cursor-pointer hover:bg-slate-50/50';
-      const nameArg = clickable ? escapeHTML(JSON.stringify(item.name)) : '';
-      // Kolom tetap: nama fleksibel (ellipsis), nominal & persen rata kanan (tabular-nums), panah tetap.
-      // Slot persen & panah selalu dirender (kosong untuk baris transaksi) agar ujung kanan
-      // nominal berada di posisi yang sama di semua tingkat drill-down.
-      const percent = `<span class="rep-drill-percent text-slate-500">${item.isTx ? '' : `${item.percent}%`}</span>`;
-      const arrow = !item.isTx && item.hasSub
-        ? '<i class="fas fa-chevron-right rep-drill-arrow text-xs opacity-50" aria-hidden="true"></i>'
-        : '<span class="rep-drill-arrow" aria-hidden="true"></span>';
-      return `<div class="rep-drill-row ${cls}" ${clickable ? `onclick="repDrillDown(${nameArg})" role="button"` : ''} aria-label="${escapeHTML(item.name)}">
-        <span class="rep-drill-name font-medium text-slate-700">${escapeHTML(item.name)}</span>
-        <span class="rep-drill-amount font-semibold text-slate-800">${formatRp(item.amount)}</span>
-        ${percent}${arrow}
-      </div>`;
-    }).join('');
-    list.innerHTML = html || '<p class="text-xs text-slate-400 text-center py-4">Belum ada data.</p>';
-    container.hidden = false;
-  }
 
   function buildExpenseSummary(rows, dimension, totalExpense) {
     const grouped = new Map();
@@ -4422,8 +4401,10 @@
     const today = toDatePickerKey(now);
     const yesterday = toDatePickerKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1));
     const mode = dateKey === today ? 'today' : (dateKey === yesterday ? 'yesterday' : 'custom');
-    applyDateChip(chipsId, inputId, mode);
-    document.getElementById(inputId).value = dateKey;
+    applyDateChip(chipsId, inputId, mode, { openPicker: false });
+    const dateInput = document.getElementById(inputId);
+    dateInput.value = dateKey;
+    if (mode === 'custom') dateInput.classList.add('date-custom-visible');
   }
 
   // Chip biaya admin: pakai nominal yang sudah ada; bila tidak sama dengan chip
@@ -4582,16 +4563,26 @@
 
   // ===== Date chips =====
   // Dipakai form transaksi (#dateChips/#txDate) dan form transfer (#transferDateChips/#transferDate).
-  function applyDateChip(chipsId, inputId, mode) {
+  function applyDateChip(chipsId, inputId, mode, options = {}) {
+    const { openPicker = true } = options;
     document.querySelectorAll(`#${chipsId} .date-chip`).forEach(c => c.classList.toggle('active', c.dataset.d === mode));
     const dateInput = document.getElementById(inputId);
     const now = new Date();
-    const selected = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (mode === 'yesterday' ? 1 : 0));
     if (mode === 'custom') {
-      dateInput.classList.add('date-custom-visible');
-    } else {
-      dateInput.classList.remove('date-custom-visible');
+      if (openPicker) {
+        dateInput.classList.remove('date-custom-visible');
+        if (!dateInput.value) {
+          const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+          dateInput.value = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+        }
+        openDatePicker(inputId);
+      } else {
+        dateInput.classList.add('date-custom-visible');
+      }
+      return;
     }
+    dateInput.classList.remove('date-custom-visible');
+    const selected = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (mode === 'yesterday' ? 1 : 0));
     dateInput.value = `${selected.getFullYear()}-${String(selected.getMonth() + 1).padStart(2, '0')}-${String(selected.getDate()).padStart(2, '0')}`;
   }
 
@@ -4676,6 +4667,11 @@
     const input = document.getElementById(datePickerInputId);
     if (!input) return;
     input.value = dateKey;
+    if (datePickerInputId === 'txDate' || datePickerInputId === 'transferDate') {
+      input.classList.add('date-custom-visible');
+      const chipsId = datePickerInputId === 'txDate' ? 'dateChips' : 'transferDateChips';
+      document.querySelectorAll(`#${chipsId} .date-chip`).forEach(c => c.classList.toggle('active', c.dataset.d === 'custom'));
+    }
     input.dispatchEvent(new Event('change', { bubbles: true }));
     closeDatePicker();
   }
@@ -4762,9 +4758,8 @@
 
   // ===== Filter laporan =====
   let reportGrouping = 'category';
-  let repDrillLevel = 1;
-  let repDrillPath = [];
-  let repDrillRows = [];
+  let reportDetail = null;
+  let reportOtherCategoryKeys = null;
   function filterReports() {
     const startDate = document.getElementById('repStartDate').value;
     const endDate = document.getElementById('repEndDate').value;
@@ -4772,6 +4767,202 @@
     document.getElementById('repStartDate').max = endDate;
     renderReports();
   }
+
+  // Buka layar terpisah riwayat transaksi untuk kategori yang diklik.
+  // Level 1: tampil daftar sub kategori. Level 2: tampil transaksi sub kategori.
+  // Kirim dimensi, key (nama kategori, sinkron dengan data transaksi), dan nominal total kartu.
+  function openReportDetail(dimension, key, amount) {
+    const isOther = dimension === 'category' && key === 'Kategori lain' && Array.isArray(reportOtherCategoryKeys) && reportOtherCategoryKeys.length;
+    reportDetail = {
+      dimension: dimension,
+      key: key,
+      name: key,
+      total: Number(amount) || 0,
+      startDate: (document.getElementById('repStartDate') && document.getElementById('repStartDate').value) || getPeriodInfo().startKey,
+      endDate: (document.getElementById('repEndDate') && document.getElementById('repEndDate').value) || getPeriodInfo().endKey,
+      level: 1,
+      subKey: null,
+      subTotal: null,
+      otherKeys: isOther ? reportOtherCategoryKeys.slice() : null,
+    };
+    navigate('report-detail');
+  }
+
+  // Klik sub kategori di level 1: lanjut ke riwayat transaksi sub kategori tersebut.
+  // Jika sub kategori '(tanpa sub kategori)', tetap tampil nama kategori asli di header.
+  function openReportSub(subKey, subAmount) {
+    reportDetail.level = 2;
+    reportDetail.subKey = subKey;
+    reportDetail.subTotal = Number(subAmount) || 0;
+    reportDetail.name = subKey === '(tanpa sub kategori)' ? (reportDetail.key || subKey) : subKey;
+    renderReportDetail();
+  }
+
+  function renderReportDetail() {
+    if (!reportDetail) return;
+    const { dimension, key, name, startDate, endDate, level, subKey, otherKeys } = reportDetail;
+    const formatDate = value => new Date(value + 'T12:00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+    const titleEl = document.getElementById('repDetailTitle');
+    const periodEl = document.getElementById('repDetailPeriod');
+    const listEl = document.getElementById('repDetailList');
+    if (titleEl) titleEl.textContent = name;
+    if (periodEl && startDate && endDate) periodEl.textContent = formatDate(startDate) + ' – ' + formatDate(endDate);
+
+    const start = startDate || '';
+    const end = endDate || '';
+    const base = sampleTx.filter(tx => {
+      if (tx.type !== 'expense' || isOpeningBalanceTx(tx)) return false;
+      if (start && tx.date < start) return false;
+      if (end && tx.date > end) return false;
+      const val = String(tx[dimension] || 'Lainnya');
+      if (Array.isArray(otherKeys) && otherKeys.length) return otherKeys.includes(val);
+      return val === key;
+    });
+
+    // Level 1: tampil daftar sub kategori terlebih dahulu.
+    if (level === 1 && dimension === 'category') {
+      const subMap = new Map();
+      base.forEach(tx => {
+        const sub = tx.sub || '(tanpa sub kategori)';
+        subMap.set(sub, (subMap.get(sub) || 0) + tx.amount);
+      });
+      const ranked = [...subMap.entries()].sort((a, b) => b[1] - a[1]);
+      const cardPalette = ['#0d9488', '#f97316', '#3b82f6', '#a855f7', '#e11d48', '#f59e0b', '#6366f1', '#14b8a6'];
+      const cardIcons = ['fa-tag', 'fa-wallet', 'fa-store', 'fa-user', 'fa-building', 'fa-car', 'fa-plane', 'fa-gift'];
+      if (!ranked.length) {
+        listEl.innerHTML = '<p class="text-slate-500 text-center py-10">Tidak ada sub kategori pada periode ini.</p>';
+        return;
+      }
+      // Donut chart breakdown per sub kategori (level 1).
+      const donutWrap = document.getElementById('repDetailDonutWrap');
+      const donutEl = document.getElementById('repDetailDonut');
+      const donutLabel = document.getElementById('repDetailDonutLabel');
+      const donutTotal = document.getElementById('repDetailDonutTotal');
+      if (donutWrap && donutEl && donutLabel && donutTotal) {
+        const rTotal = ranked.reduce((sum, [, amount]) => sum + amount, 0);
+        donutWrap.classList.remove('hidden');
+        donutLabel.textContent = 'Per Sub Kategori';
+        donutTotal.textContent = formatRp(rTotal);
+        const R = 50, C = 2 * Math.PI * R, cx = 140, cy = 95;
+        const palette = ['#0d9488', '#f97316', '#3b82f6', '#a855f7', '#e11d48', '#f59e0b', '#6366f1', '#14b8a6'];
+        let acc = 0;
+        let svg = `<svg viewBox="0 0 280 190" role="img" aria-label="Diagram per sub kategori">`;
+        // Segmen donut
+        ranked.forEach(([sub, amount], i) => {
+          const len = amount / rTotal * C;
+          svg += `<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="${palette[i % palette.length]}" stroke-width="24" stroke-dasharray="${len.toFixed(1)} ${(C - len).toFixed(1)}" stroke-dashoffset="${(-acc).toFixed(1)}" transform="rotate(-90 ${cx} ${cy})"/>`;
+          acc += len;
+        });
+        // Label persen dengan garis penunjuk (di luar donut, tidak menempel, anti-tumpuk).
+        acc = 0;
+        const labels = [];
+        ranked.forEach(([sub, amount], i) => {
+          const pct = rTotal ? Math.round(amount / rTotal * 100) : 0;
+          const len = amount / rTotal * C;
+          if (pct > 0) {
+            const midAngle = -Math.PI / 2 + (acc + len / 2) / C * 2 * Math.PI;
+            const rOuter = R + 14;
+            const rElbow = R + 22;
+            const x1 = cx + Math.cos(midAngle) * rOuter;
+            const y1 = cy + Math.sin(midAngle) * rOuter;
+            const x2 = cx + Math.cos(midAngle) * rElbow;
+            const y2 = cy + Math.sin(midAngle) * rElbow;
+            labels.push({ pct, color: palette[i % palette.length], midAngle, x1, y1, x2, y2, side: Math.cos(midAngle) >= 0 ? 'right' : 'left' });
+          }
+          acc += len;
+        });
+        const placeSide = (side) => {
+          const items = labels.filter(l => l.side === side).sort((a, b) => a.y2 - b.y2);
+          const minGap = 14, top = 12, bottom = 178;
+          for (let i = 1; i < items.length; i++) {
+            if (items[i].y2 - items[i - 1].y2 < minGap) items[i].y2 = items[i - 1].y2 + minGap;
+          }
+          if (items.length && items[items.length - 1].y2 > bottom) {
+            items[items.length - 1].y2 = bottom;
+            for (let i = items.length - 2; i >= 0; i--) {
+              if (items[i + 1].y2 - items[i].y2 < minGap) items[i].y2 = items[i + 1].y2 - minGap;
+            }
+          }
+          if (items.length && items[0].y2 < top) {
+            items[0].y2 = top;
+            for (let i = 1; i < items.length; i++) {
+              if (items[i].y2 - items[i - 1].y2 < minGap) items[i].y2 = items[i - 1].y2 + minGap;
+            }
+          }
+          return items;
+        };
+        [...placeSide('left'), ...placeSide('right')].forEach(l => {
+          const isRight = l.side === 'right';
+          const x3 = cx + (isRight ? (R + 34) : -(R + 34));
+          svg += `<polyline points="${l.x1.toFixed(1)},${l.y1.toFixed(1)} ${l.x2.toFixed(1)},${l.y2.toFixed(1)} ${x3.toFixed(1)},${l.y2.toFixed(1)}" fill="none" stroke="${l.color}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>`;
+          const tx = x3 + (isRight ? 3 : -3);
+          svg += `<text x="${tx.toFixed(1)}" y="${l.y2.toFixed(1)}" text-anchor="${isRight ? 'start' : 'end'}" dominant-baseline="middle" font-size="11" font-weight="600" fill="${l.color}">${l.pct}%</text>`;
+        });
+        svg += '</svg>';
+        donutEl.innerHTML = svg;
+        const legendHtml = ranked.map(([sub, amount], i) => {
+          const pct = rTotal ? Math.round(amount / rTotal * 100) : 0;
+          const color = palette[i % palette.length];
+          const isNoSub = sub === '(tanpa sub kategori)';
+          const displayName = isNoSub ? key : sub;
+          const safe = escapeHTML(displayName);
+          return `<div class="rep-detail-legend-item"><span class="rep-detail-legend-color" style="background:${color}"></span><span class="rep-detail-legend-name truncate">${safe}</span><span class="rep-detail-legend-amt">${formatRp(amount)}</span></div>`;
+        }).join('');
+        document.getElementById('repDetailDonutLegend').innerHTML = legendHtml;
+      } else {
+        donutWrap.classList.add('hidden');
+      }
+      const html = ranked.map(([sub, amount], i) => {
+        const color = cardPalette[i % cardPalette.length];
+        const icon = cardIcons[i % cardIcons.length];
+        const isNoSub = sub === '(tanpa sub kategori)';
+        const displayName = isNoSub ? key : sub;
+        const safe = escapeHTML(displayName);
+        const arg = escapeHTML(sub);
+        return `<div class="nt-row" style="--c:${color}" onclick="openReportSub('${arg}', ${amount})" role="button" aria-label="Lihat ${safe}">
+          <span class="nt-ico"><i class="fas ${icon}" style="font-size:20px;color:${color}"></i></span>
+          <div class="nt-rt"><b>${safe}</b><span class="font-semibold text-sm text-red-500 whitespace-nowrap">- ${formatRp(amount)}</span></div>
+          <button class="nt-go" aria-hidden="true"><svg class="nt-i" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
+        </div>`;
+      }).join('');
+      listEl.innerHTML = html;
+      return;
+    }
+
+    // Level 2: riwayat transaksi sub kategori (atau langsung untuk akun/merchant).
+    document.getElementById('repDetailDonutWrap')?.classList.add('hidden');
+    const filtered = base.filter(tx => subKey ? String(tx.sub || '(tanpa sub kategori)') === subKey : true)
+      .sort((a, b) =>
+        b.date.localeCompare(a.date) ||
+        String(b.time || '').localeCompare(String(a.time || '')) ||
+        Number(b.id) - Number(a.id)
+      );
+
+    if (!filtered.length) {
+      listEl.innerHTML = '<p class="text-slate-500 text-center py-10">Tidak ada transaksi pada periode ini.</p>';
+      return;
+    }
+    const capFirst = str => str ? str.charAt(0).toUpperCase() + str.slice(1) : str;
+    const days = new Map();
+    filtered.forEach(tx => { if (!days.has(tx.date)) days.set(tx.date, []); days.get(tx.date).push(tx); });
+    const html = [...days.entries()].map(([date, transactions]) => {
+      const dayLabel = capFirst(new Date(date + 'T12:00:00').toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }));
+      const cards = transactions.map(tx => {
+        const icon = transactionIconInfo(tx);
+        const amtClass = tx.type === 'income' ? '' : ' text-red-600';
+        const sign = tx.type === 'income' ? '+' : '- ';
+        const itemTitle = (level === 2) ? (tx.sub || tx.category || tx.merchant || 'Transaksi') : (tx.category || tx.merchant || 'Transaksi');
+        return `<div class="nt-tcard" onclick="openEdit(${Number(tx.id)})">
+          <span class="nt-ic"><span class="w-11 h-11 rounded-xl ${icon.color} flex items-center justify-center" style="font-size:18px"><i class="fas ${icon.icon}"></i></span></span>
+          <div class="nt-mid"><b>${escapeHTML(itemTitle)}</b><span>${escapeHTML(tx.account || '-')}</span></div>
+          <span class="nt-amt${amtClass}">${sign}${formatRp(Number(tx.amount)||0)}</span>
+        </div>`;
+      }).join('');
+      return `<div class="nt-grp"><span>${escapeHTML(dayLabel)}</span></div><div class="nt-tx-list">${cards}</div>`;
+    }).join('');
+    listEl.innerHTML = html;
+  }
+
   function resetReportDateRange() {
     document.getElementById('repStartDate').value = '';
     document.getElementById('repEndDate').value = '';
@@ -4780,7 +4971,11 @@
     renderReports();
   }
   function setRepFilter(f) {
-    document.querySelectorAll('#repFilter .filter-btn').forEach(b => b.classList.toggle('active', b.dataset.f === f));
+    document.querySelectorAll('#repFilter .filter-btn').forEach(b => {
+      const active = b.dataset.f === f;
+      b.classList.toggle('active', active);
+      b.setAttribute('aria-selected', active ? 'true' : 'false');
+    });
     reportGrouping = f;
     renderReports();
   }

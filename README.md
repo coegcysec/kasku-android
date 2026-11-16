@@ -1,96 +1,110 @@
-# KasKu — Android starter project
+# KasKu — Aplikasi Pencatat Keuangan Pribadi (Android)
 
-Proyek ini mengemas prototype `kasku-preview.html` menjadi fondasi aplikasi Android menggunakan **Capacitor**. UI prototype dipertahankan dan disesuaikan agar mengisi layar perangkat Android.
+KasKu adalah aplikasi pencatat keuangan pribadi berbasis **Capacitor** (WebView + plugin native Android). Aplikasi berjalan **offline-first** di perangkat, ditujukan untuk penggunaan personal tanpa backend/cloud wajib.
 
-## Struktur folder
+- **Versi aplikasi:** `1.8.1` (`versionCode` 35, Android)
+- **Package:** `com.kasku.app`
+- **Platform target:** Android (Capacitor 8, compileSdk 36, minSdk/targetSdk sesuai `android/variables.gradle`)
+
+> Status: **siap dipakai untuk kebutuhan personal/offline**, namun beberapa fitur (terutama Scan E-Money/NFC, OCR struk, dan beberapa alur lanjutan) masih bersifat best-effort/pratinjau dan **perlu verifikasi di perangkat fisik**. Bukan rilis produksi tersertifikasi.
+
+## Fitur utama
+
+- **Onboarding & keamanan lokal:** profil nama, PIN aplikasi (hash PBKDF2 via Web Crypto, bukan plaintext), kunci aplikasi saat cold start/resume, opsi buka dengan biometrik (sidik jari/wajah) bila perangkat mendukung.
+- **Beranda:** ringkasan saldo/periode gajian, jatah per hari, kartu akun, ringkasan budget, carousel ringkasan, daftar transaksi terbaru.
+- **Transaksi:** catat Pengeluaran/Pemasukan/Transfer (termasuk biaya admin transfer), kategori/sub-kategori, akun, merchant/catatan/tanggal (Hari ini/Kemarin/Atur tanggal), pencarian & filter rentang tanggal, edit/hapus, tampilan daftar per jenis.
+- **Budget:** budget total periode & budget per kategori, progres terpakai/sisa/lebih, peringatan bila total kategori melebihi budget total (periode mengikuti tanggal gajian).
+- **Laporan (Pengeluaran):** ringkasan periode (mengikuti periode gajian), breakdown Kategori/Akun/Merchant, donut & tren, drill-down ke sub-kategori/merchant/akun hingga daftar transaksi, filter rentang tanggal, ekspor (PDF; CSV sesuai kemampuan yang tersedia).
+- **Akun & pengaturan:** kelola akun & saldo/penyesuaian, tema (terang/gelap/sistem), kategori/sub-kategori, tanggal gajian, impor/ekspor data, undo impor, hapus data (dengan konfirmasi).
+- **Impor CSV:** pratinjau impor (ringkasan, pemetaan akun/tujuan, penyesuaian saldo/saldo awal, deteksi duplikat, konfirmasi atomik) — termasuk format contoh di `sample data/`.
+- **Scan Struk (OCR on-device):** alur ambil/pilih foto & baca teks via ML Kit (best-effort parsing nominal/merchant/tanggal) untuk membantu isi form transaksi — **perlu verifikasi akurasi di perangkat**.
+- **Scan E-Money (NFC, best-effort):** pratinjau/impor saldo & riwayat kartu e-money (Mandiri e-money, BCA Flazz, BNI TapCash, BRI Brizzi; bergantung dukungan kartu/penerbit & perangkat NFC). Tanpa spesifikasi/AID/key, saldo/riwayat bisa tidak terbaca — aplikasi memberi pesan jelas, tanpa data fiktif. **Wajib diverifikasi di perangkat Android fisik ber-NFC.**
+- **Penyimpanan:** SQLite native (plugin Capacitor, enkripsi didukung di Android) dengan fallback/mekanisme recovery penyimpanan; aset web lokal (Tailwind CSS & Font Awesome dibundel lokal).
+
+## Struktur proyek (ringkas)
 
 ```text
 kasku-android/
-├── android/                     # Dibuat otomatis oleh Capacitor CLI
-├── docs/
-│   ├── opencode/                # Prompt utama dan prompt lanjutan OpenCode
-│   └── reference/               # Prototype HTML asli sebagai acuan
-├── scripts/                     # Skrip persiapan web
-├── www/
-│   ├── index.html               # Aplikasi UI yang dijalankan WebView
-│   └── assets/
-│       ├── css/native.css       # Penyesuaian tampilan Android
-│       └── js/native-bridge.js  # Persistensi transaksi/akun lokal sementara
-├── capacitor.config.ts
+├── android/                 # Proyek native Android (Capacitor)
+├── docs/                    # Dokumen (versioning, checklist, dsb.)
+├── output/                  # Artefak build (APK/AAB); APK terbaru untuk rilis repo
+├── resources/
+│   └── icon/                # Sumber ikon/splash aplikasi
+├── sample data/             # Contoh CSV impor (dipakai build/skrip)
+├── scripts/                 # Skrip build web, entry bundling, build Android, cek versi
+├── www/                     # Sumber web yang dibundle ke WebView
+│   ├── index.html
+│   └── assets/{css,js,webfonts}/
+├── capacitor.config.cjs     # Konfigurasi Capacitor
 ├── package.json
 └── README.md
 ```
 
-## Persyaratan pengembangan
+## Prasyarat pengembangan
 
-- Node.js 22 LTS atau lebih baru (lihat `.nvmrc`) dan npm.
-- Android Studio versi stabil, Android SDK (compileSdk 36), dan Android SDK Platform Tools.
-- JDK 21 LTS (pastikan `JAVA_HOME` menunjuk ke JDK 21).
-- Perangkat Android dengan USB debugging atau emulator.
+- **Node.js** 22 LTS atau lebih baru (lihat `.nvmrc`) & npm.
+- **JDK** 21 LTS (`JAVA_HOME` mengarah ke JDK 21).
+- **Android Studio** (stabil), **Android SDK** (compileSdk 36) & Platform Tools.
+- Perangkat Android (USB debugging) atau emulator untuk menjalankan/menguji.
 
-## Menyiapkan proyek Android
-
-Jalankan dari folder root proyek:
+## Menjalankan & build
 
 ```bash
+# instal dependensi
 npm install
-npm run android:init
+
+# siapkan/bundle aset web (Tailwind, Font Awesome, JS bundle)
+npm run web:build
+
+# sinkronkan ke proyek Android
 npm run android:sync
+
+# buka di Android Studio
 npm run android:open
 ```
 
-`android:init` menghasilkan proyek native Android resmi dari Capacitor. Setelah Android Studio terbuka, tunggu Gradle Sync selesai, pilih emulator/perangkat, lalu tekan **Run**.
-
-Untuk membuat APK debug melalui terminal Windows:
+Build APK debug (Windows/terminal, akan sync + `assembleDebug` dan menyalin ke `output/`):
 
 ```bash
 npm run android:build:debug
 ```
 
-Hasil umumnya berada di `android/app/build/outputs/apk/debug/app-debug.apk`.
-
-Untuk Linux/macOS, setelah sinkronisasi:
+Alternatif manual (setelah sync):
 
 ```bash
 cd android
+# Windows: gradlew.bat assembleDebug
 ./gradlew assembleDebug
 ```
 
+Output debug umumnya: `android/app/build/outputs/apk/debug/app-debug.apk` dan salinan di `output/KasKu-<version>-debug.apk`.
+
+### Rilis (signed)
+
+Signing rilis dibaca dari `android/keystore.properties` (tidak di-commit, lihat `android/keystore.properties.example`) atau environment variable `KASKU_KEYSTORE_FILE`, `KASKU_KEYSTORE_PASSWORD`, `KASKU_KEY_ALIAS`, `KASKU_KEY_PASSWORD`. Tanpa itu, build release dapat berjalan namun **tidak ditandatangani**. Jangan commit keystore/secret.
+
+## Artefak APK
+
+- APK build terbaru yang disertakan di repo: lihat folder [`output/`](output/) (mis. `KasKu-1.8.1-debug.apk` untuk versi saat ini, bila tersedia).
+
 ## CI/CD
 
-- `.github/workflows/android.yml` — berjalan saat push ke `main`/`fix/**` dan PR ke `main`: `npm ci`, cek konsistensi versi (`npm run version:check`), `npm run android:sync`, lalu `./gradlew assembleDebug test`. APK debug dan laporan unit test diunggah sebagai artifact.
-- `.github/workflows/android-release.yml` — berjalan manual (Actions → Android Release → Run workflow) atau saat push tag `v*`: membangun APK/AAB rilis yang ditandatangani, lalu memverifikasi tanda tangan dengan `apksigner`.
+- `.github/workflows/android.yml` — push ke `main`/`fix/**` & PR ke `main`: `npm ci`, cek konsistensi versi, `npm run android:sync`, `assembleDebug` + `test`, unggah artifact.
+- `.github/workflows/android-release.yml` — manual/tag `v*`: build APK/AAB rilis bertanda tangan & verifikasi (`apksigner`) menggunakan repository secrets.
 
-Signing rilis di CI memakai repository secrets: `KASKU_KEYSTORE_BASE64` (file `.jks` yang di-base64), `KASKU_KEYSTORE_PASSWORD`, `KASKU_KEY_ALIAS`, `KASKU_KEY_PASSWORD`. Untuk build lokal, salin `android/keystore.properties.example` menjadi `android/keystore.properties` (tidak di-commit) atau set environment variable `KASKU_KEYSTORE_FILE`/`KASKU_KEYSTORE_PASSWORD`/`KASKU_KEY_ALIAS`/`KASKU_KEY_PASSWORD`. Bila tidak tersedia, build release tetap berjalan tetapi tidak ditandatangani.
+## Catatan penting & batasan
 
-## Status implementasi saat ini
+- **Offline-first:** jangan menambah backend/cloud/login pihak ketiga tanpa persetujuan.
+- **Keamanan:** PIN tidak disimpan plaintext (hash PBKDF2). Penyimpanan bersifat lokal; evaluasi kebutuhan keamanan Anda sebelum menyimpan data sensitif. Keystore/secret tidak boleh di-commit.
+- **NFC/Scan:** fitur NFC e-money dan OCR struk adalah best-effort; hasil bergantung perangkat/kartu/kualitas foto — verifikasi sebelum diandalkan.
+- **Data & migrasi:** lakukan backup/ekspor berkala. Perubahan skema/data mengikuti evolusi aplikasi (lihat `docs/VERSIONING.md`).
+- **Verifikasi:** beberapa perubahan versi `1.8.x` (termasuk 1.8.1) masih berstatus *perlu verifikasi* di perangkat nyata — lihat riwayat di `docs/VERSIONING.md`.
 
-**Sudah tersedia**
-- UI dari prototype: onboarding, PIN flow, dashboard, transaksi, budget, laporan, pengaturan, akun, dan halaman scan struk.
-- Tampilan menyesuaikan layar penuh Android.
-- Penyimpanan lokal sementara untuk data transaksi dan penambahan akun melalui localStorage.
-- Konfigurasi awal Capacitor dan daftar plugin perangkat yang dapat dipakai pada tahap berikutnya.
+## Dokumentasi terkait
 
-**Belum boleh dianggap siap produksi**
-- PIN dan profil belum memakai autentikasi/penyimpanan aman yang benar.
-- Sebagian layar/aksi masih simulasi atau data contoh (misalnya OCR, transfer, budget, export, beberapa pengaturan).
-- Data contoh transaksi/akun bawaan prototype masih dipakai pada instalasi baru.
-- Data transaksi sementara memakai localStorage; belum dimigrasikan ke SQLite terenkripsi/penyimpanan database terstruktur.
-- Tailwind CSS dan Font Awesome masih dimuat dari CDN pada prototype. Aplikasi memerlukan internet untuk memuat aset tersebut sampai OpenCode memindahkannya ke aset lokal.
-- Belum ada pengujian perangkat, backup/restore, migrasi database, atau rilis signed APK/AAB.
+- [`docs/VERSIONING.md`](docs/VERSIONING.md) — aturan versi & riwayat perubahan.
+- [`docs/FEATURE_CHECKLIST.md`](docs/FEATURE_CHECKLIST.md) — checklist fitur (jika relevan).
 
-## Keamanan dan implementasi saat ini
+## Lisensi
 
-- PIN tidak disimpan dalam bentuk teks biasa. Hash PBKDF2 dibuat dengan Web Crypto API dan disimpan sebagai salt + hash yang aman.
-- Profil pengguna disimpan secara minimal dan dibatasi pada data yang diperlukan.
-- Aplikasi masih memakai storage lokal untuk prototype/demo; transisi ke SQLite aman dan migrasi data perlu dilakukan sebelum rilis produksi.
-- Semua perubahan arsitektur utama dicatat di `docs/IMPLEMENTATION_PLAN.md`.
-
-## Aturan penting
-
-- Aplikasi dirancang offline-first; jangan menambahkan backend/cloud/login pihak ketiga tanpa persetujuan.
-- Jangan menyimpan PIN dalam teks biasa. Gunakan derivasi hash yang aman dan Android Keystore untuk material rahasia.
-- Jangan mengklaim OCR sudah berjalan sebelum integrasi on-device diuji.
-- Jangan menghapus atau mengubah fitur UI prototype tanpa alasan dan tanpa mencatatnya.
-- Gunakan data dummy hanya sebagai seed/demo dan sediakan cara menghapusnya.
-- Baca `docs/opencode/MASTER_PROMPT.md` sebelum meminta OpenCode mengubah proyek.
+Lihat ketentuan lisensi di repositori ini (jika ada). Jika belum ditentukan, anggap penggunaan sesuai hak pemilik repositori.

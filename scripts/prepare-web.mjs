@@ -45,6 +45,14 @@ await build({
   target: 'es2020',
   outfile: 'www/assets/js/report-export.js',
 });
+await build({
+  entryPoints: ['scripts/nfc-emoney-entry.js'],
+  bundle: true,
+  format: 'iife',
+  platform: 'browser',
+  target: 'es2020',
+  outfile: 'www/assets/js/nfc-emoney.js',
+});
 const tailwindCli = 'node_modules/@tailwindcss/cli/dist/index.mjs';
 const { stdout, stderr } = await execFileAsync(process.execPath, [
   tailwindCli,

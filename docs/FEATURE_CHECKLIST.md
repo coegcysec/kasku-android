@@ -69,6 +69,7 @@ Status checklist for implemented features and remaining release work.
 
 ## Remaining / Not Yet Verified
 
+- [ ] Scan E-Money (NFC) — infrastruktur scan + pratinjau/pilih/konfirmasi impor saldo & riwayat (best-effort) untuk Mandiri e-money, BCA Flazz, BNI TapCash, BRI Brizzi; saldo/riwayat bergantung spesifikasi penerbit & butuh verifikasi di perangkat Android fisik ber-NFC dengan kartu asli (parser merek masih stub tanpa spes).
 - [x] Build and verify the Android debug APK in `output` (`1.2.3`, `versionCode` 6).
 - [x] Build and verify the Android debug APK in `output` (`1.4.1`, `versionCode` 9) on a physical Android device.
 - [x] Build and verify the Android debug APK in `output` (`1.4.2`, `versionCode` 10) on a physical Android device.
