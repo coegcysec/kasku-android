@@ -13,7 +13,8 @@
   // State terakhir yang sukses disimpan; dipakai sebagai target rollback saat
   // penyimpanan gagal, supaya perubahan yang gagal disimpan tidak tertinggal di memori.
   let lastPersistedState = null;
-  let editingBudgetCategory = null;
+  // Kunci budget yang sedang diedit = kategori + sub kategori (lihat budgetKey).
+  let editingBudgetKey = null;
 
   function parseStoredList(key, fallback) {
     const raw = localStorage.getItem(key);
@@ -124,8 +125,8 @@
       }
       for (const budget of budgets) {
         await run(
-          'INSERT INTO budgets (category, amount) VALUES (?, ?)',
-          [budget.category, budget.amount],
+          'INSERT INTO budgets (category, subcategory, amount) VALUES (?, ?, ?)',
+          [budget.category, budget.sub || '', budget.amount],
           false
         );
       }
@@ -254,8 +255,10 @@
         balance INTEGER NOT NULL DEFAULT 0
       );
       CREATE TABLE IF NOT EXISTS budgets (
-        category TEXT PRIMARY KEY COLLATE NOCASE,
-        amount INTEGER NOT NULL CHECK (amount > 0)
+        category TEXT NOT NULL COLLATE NOCASE,
+        subcategory TEXT NOT NULL DEFAULT '' COLLATE NOCASE,
+        amount INTEGER NOT NULL CHECK (amount > 0),
+        PRIMARY KEY (category, subcategory)
       );
       CREATE TABLE IF NOT EXISTS settings (
         key TEXT PRIMARY KEY,
@@ -279,6 +282,21 @@
         "UPDATE transactions SET transfer_fee = 1 WHERE transfer_group_id IS NOT NULL AND merchant = 'Biaya admin transfer'"
       );
     }
+    // Migrasi budget: tambah sub kategori. Budget lama tetap valid dan menjadi
+    // budget kategori utama (sub kategori kosong = kategori utama).
+    const budgetColumns = await query('PRAGMA table_info(budgets)');
+    if (budgetColumns.length && !budgetColumns.some(column => column.name === 'subcategory')) {
+      logStorageInit('migrasi-budget', 'menambah kolom sub kategori');
+      await run('ALTER TABLE budgets RENAME TO budgets_legacy');
+      await run(`CREATE TABLE budgets (
+        category TEXT NOT NULL COLLATE NOCASE,
+        subcategory TEXT NOT NULL DEFAULT '' COLLATE NOCASE,
+        amount INTEGER NOT NULL CHECK (amount > 0),
+        PRIMARY KEY (category, subcategory)
+      )`);
+      await run("INSERT INTO budgets (category, subcategory, amount) SELECT category, '', amount FROM budgets_legacy");
+      await run('DROP TABLE budgets_legacy');
+    }
     logStorageInit('migrasi-selesai');
     await migrateLegacyData();
 
@@ -286,7 +304,7 @@
     const [savedTransactions, savedAccounts, savedBudgets] = await Promise.all([
       query('SELECT id, type, amount, merchant, category, subcategory AS sub, account, date, time, note, from_account AS fromAccount, to_account AS toAccount, fee, transfer_group_id AS transferGroupId, transfer_fee AS transferFee FROM transactions ORDER BY date DESC, time DESC, id DESC'),
       query('SELECT name, type, balance FROM accounts ORDER BY name COLLATE NOCASE'),
-      query('SELECT category, amount FROM budgets ORDER BY category COLLATE NOCASE')
+      query('SELECT category, subcategory AS sub, amount FROM budgets ORDER BY category COLLATE NOCASE, subcategory COLLATE NOCASE')
     ]);
     updateArray(sampleTx, savedTransactions);
     updateArray(accounts, savedAccounts);
@@ -1270,64 +1288,85 @@
     }
   };
 
+  // Commit nominal dari komponen input bersama sebelum validasi/simpan. Nilai
+  // sudah masuk model pada setiap ketukan keypad, jadi Simpan tidak perlu
+  // menunggu tombol "Selesai"/blur dan aman walau keypad masih terbuka.
+  function commitMoneyInput(id) {
+    const input = document.getElementById(id);
+    return window.KasKuMoneyInput ? window.KasKuMoneyInput.amount(input) : parseAmount(input?.value);
+  }
+
   window.openAddBudgetCat = function() {
-    editingBudgetCategory = null;
+    editingBudgetKey = null;
     document.getElementById('budgetEditorTitle').textContent = 'Tambah Budget';
     window.renderBudgetCategoryOptions('');
     document.getElementById('budgetCategoryInput').disabled = false;
-    document.getElementById('budgetAmountInput').value = 'Rp ';
+    if (window.KasKuMoneyInput) window.KasKuMoneyInput.clear(document.getElementById('budgetAmountInput'));
     document.getElementById('budgetEditorModal').classList.add('show');
   };
 
-  window.editBudget = function(category) {
-    const budget = budgets.find(item => item.category === category);
+  window.editBudget = function(category, sub = '') {
+    const key = budgetKey(category, sub);
+    const budget = budgets.find(item => budgetKey(item.category, budgetSub(item)) === key);
     if (!budget) return;
-    editingBudgetCategory = category;
+    const selectedSub = budgetSub(budget);
+    editingBudgetKey = key;
     document.getElementById('budgetEditorTitle').textContent = 'Edit Budget';
-    window.renderBudgetCategoryOptions(category);
+    window.renderBudgetCategoryOptions(budget.category);
     document.getElementById('budgetCategoryInput').disabled = false;
-    document.getElementById('budgetAmountInput').value = `Rp ${Number(budget.amount).toLocaleString('id-ID')}`;
+    window.renderBudgetSubcategoryOptions(budget.category, selectedSub);
+    if (window.KasKuMoneyInput) {
+      window.KasKuMoneyInput.setAmount(document.getElementById('budgetAmountInput'), budget.amount);
+    } else {
+      document.getElementById('budgetAmountInput').value = `Rp ${Number(budget.amount).toLocaleString('id-ID')}`;
+    }
     document.getElementById('budgetEditorModal').classList.add('show');
   };
 
   window.closeBudgetEditor = function(event) {
     if (!event || event.target.id === 'budgetEditorModal') {
       document.getElementById('budgetEditorModal').classList.remove('show');
+      closeMoneyKeypad();
     }
   };
 
   window.saveBudget = async function() {
+    // Commit dulu (sinkron) supaya nominal terbaru yang sedang diketik sudah
+    // terbaca sebelum validasi/penyimpanan, termasuk saat keypad masih tampil.
+    const amount = commitMoneyInput('budgetAmountInput');
+    const category = document.getElementById('budgetCategoryInput').value.trim();
+    const sub = String(document.getElementById('budgetSubcategoryInput')?.value || '').trim();
+    if (!category) {
+      alert('Masukkan nama kategori budget.');
+      return;
+    }
+    if (!amount) {
+      alert('Masukkan batas budget yang valid.');
+      return;
+    }
+    // Kunci unik budget = kategori + sub kategori (periode tidak disimpan per
+    // baris karena budget berlaku berulang tiap periode gajian).
+    const key = budgetKey(category, sub);
+    const target = editingBudgetKey
+      ? budgets.find(item => budgetKey(item.category, budgetSub(item)) === editingBudgetKey)
+      : null;
+    if (editingBudgetKey && !target) {
+      alert('Budget tidak ditemukan.');
+      return;
+    }
+    if (budgets.some(item => item !== target && budgetKey(item.category, budgetSub(item)) === key)) {
+      alert(`Budget ${budgetLabel({ category, sub })} sudah ada.`);
+      return;
+    }
     const __busyBtn = window.getActionButton ? window.getActionButton() : null;
     if (window.setButtonBusy) window.setButtonBusy(__busyBtn, true);
     try {
-      const category = document.getElementById('budgetCategoryInput').value.trim();
-      const amount = parseAmount(document.getElementById('budgetAmountInput').value);
-      if (!category) {
-        alert('Masukkan nama kategori budget.');
-        return;
-      }
-      if (!amount) {
-        alert('Masukkan batas budget yang valid.');
-        return;
-      }
-      if (editingBudgetCategory) {
-        const budget = budgets.find(item => item.category === editingBudgetCategory);
-        if (!budget) {
-          alert('Budget tidak ditemukan.');
-          return;
-        }
-        if (budgets.some(item => item !== budget && item.category.toLowerCase() === category.toLowerCase())) {
-          alert('Kategori tersebut sudah memiliki budget.');
-          return;
-        }
-        budget.category = category;
-        budget.amount = amount;
+      if (target) {
+        target.category = category;
+        target.sub = sub;
+        target.amount = amount;
       } else {
-        if (budgets.some(budget => budget.category.toLowerCase() === category.toLowerCase())) {
-          alert('Kategori tersebut sudah memiliki budget.');
-          return;
-        }
-        budgets.push({ category, amount });
+        budgets.push({ category, sub, amount });
       }
       if (await persistAndRender()) window.closeBudgetEditor();
     } finally {
@@ -1335,16 +1374,20 @@
     }
   };
 
-  window.deleteBudget = async function(category) {
+  window.deleteBudget = async function(category, sub = '') {
+    const key = budgetKey(category, sub);
+    const budget = budgets.find(item => budgetKey(item.category, budgetSub(item)) === key);
+    if (!budget) return;
     const __busyBtn = window.getActionButton ? window.getActionButton() : null;
     try {
-      if (!await window.showAppConfirm(`Hapus budget ${category}?`, {
+      if (!await window.showAppConfirm(`Hapus budget ${budgetLabel(budget)}?`, {
         title: 'Hapus budget',
         confirmText: 'Hapus',
         destructive: true
       })) return;
       if (window.setButtonBusy) window.setButtonBusy(__busyBtn, true);
-      const index = budgets.findIndex(item => item.category === category);
+      // Hanya baris ini yang dihapus; budget sub kategori tidak ikut terhapus.
+      const index = budgets.indexOf(budget);
       if (index >= 0) budgets.splice(index, 1);
       await persistAndRender();
     } finally {
@@ -1356,14 +1399,19 @@
   window.openSetTotalBudget = function() {
     document.getElementById('totalBudgetEditorTitle').textContent =
       totalBudget > 0 ? 'Ubah Total Budget' : 'Atur Total Budget';
-    document.getElementById('totalBudgetInput').value =
-      totalBudget > 0 ? `Rp ${Number(totalBudget).toLocaleString('id-ID')}` : 'Rp ';
+    if (window.KasKuMoneyInput) {
+      window.KasKuMoneyInput.setAmount(document.getElementById('totalBudgetInput'), totalBudget);
+    } else {
+      document.getElementById('totalBudgetInput').value =
+        totalBudget > 0 ? `Rp ${Number(totalBudget).toLocaleString('id-ID')}` : 'Rp ';
+    }
     document.getElementById('totalBudgetModal').classList.add('show');
   };
 
   window.closeTotalBudgetModal = function(event) {
     if (!event || event.target.id === 'totalBudgetModal') {
       document.getElementById('totalBudgetModal').classList.remove('show');
+      closeMoneyKeypad();
     }
   };
 
@@ -1371,7 +1419,8 @@
     const __busyBtn = window.getActionButton ? window.getActionButton() : null;
     if (window.setButtonBusy) window.setButtonBusy(__busyBtn, true);
     try {
-      const amount = parseAmount(document.getElementById('totalBudgetInput').value);
+      // Commit sinkron supaya nominal terbaru terbaca walau keypad masih terbuka.
+      const amount = commitMoneyInput('totalBudgetInput');
       if (!amount) {
         alert('Masukkan total budget yang valid.');
         return;
