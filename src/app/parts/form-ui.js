@@ -42,7 +42,7 @@
       label.className = `flex-1 py-2.5 rounded-lg text-sm font-semibold bg-white shadow text-center ${tone}`;
     }
     const title = document.getElementById('addTitle');
-    if (title) title.textContent = isEdit ? 'Edit Transaksi' : 'Catat Transaksi';
+    if (title) title.textContent = isEdit ? 'Ubah Transaksi' : 'Catat Transaksi';
   }
 
   // Catat Manual menampilkan field sesuai jenis: Pengeluaran/Pemasukan atau Transfer.

@@ -157,6 +157,8 @@
 .phone-frame.dark-mode .text-red-600 { color: #f87171 !important; }
 .phone-frame.dark-mode [class~="bg-white"] { background: #1e293b !important; }
 .phone-frame.dark-mode .bg-primary-100 { background: #134e4a !important; }
+.phone-frame.dark-mode .bg-primary-50 { background: #134e4a !important; }
+.phone-frame.dark-mode .text-primary-700 { color: #5eead4 !important; }
 .phone-frame.dark-mode .bg-blue-100 { background: #1e3a8a !important; }
 .phone-frame.dark-mode .bg-purple-100 { background: #581c87 !important; }
 .phone-frame.dark-mode .bg-amber-100 { background: #78350f !important; }

@@ -96,7 +96,7 @@
             <p class="font-medium text-slate-800 truncate">${escapeHTML(budgetLabel(budget))}</p>
             <p class="text-xs text-slate-500">${formatRp(used)} / ${formatRp(amount)}</p>
           </div>
-          <button onclick="editBudget(${categoryArg}, ${subArg})" class="text-primary-600 text-xs">Edit</button>
+          <button onclick="editBudget(${categoryArg}, ${subArg})" class="text-primary-600 text-xs">Ubah</button>
           <button onclick="deleteBudget(${categoryArg}, ${subArg})" class="text-red-500 text-xs" aria-label="Hapus budget ${escapeHTML(budgetLabel(budget))}"><i class="fas fa-trash"></i></button>
         </div>
         <div class="progress-bar"><div class="progress-fill" style="width:${Math.min(100, ratio)}%; background-color:${budgetProgressColor(ratio)}"></div></div>

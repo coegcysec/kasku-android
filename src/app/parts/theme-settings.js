@@ -206,6 +206,16 @@
     'Investasi': 'fa-chart-line'
   };
 
+  // Ikon yang bisa dipilih saat membuat kategori baru. Semua tersedia di bundle
+  // Font Awesome yang dipakai aplikasi (www/assets/css/fontawesome.css).
+  const CATEGORY_ICON_CHOICES = [
+    'fa-tag', 'fa-utensils', 'fa-shopping-bag', 'fa-car', 'fa-bus',
+    'fa-home', 'fa-heart', 'fa-gift', 'fa-plane', 'fa-book',
+    'fa-gamepad', 'fa-paw', 'fa-coins', 'fa-wallet', 'fa-briefcase',
+    'fa-stethoscope', 'fa-dumbbell', 'fa-mug-hot', 'fa-laptop', 'fa-receipt'
+  ];
+  const DEFAULT_CATEGORY_ICON = 'fa-tag';
+
   const transactionCategories = {
     expense: [
       { name: 'Makanan & minuman', icon: 'fa-utensils', color: 'bg-orange-500', sub: ['Makan pagi', 'Makan siang', 'Makan malam', 'Jajan', 'Minuman'] },
@@ -228,30 +238,65 @@
     ]
   };
 
+  // Kunci stabil untuk kategori bawaan. Dipakai supaya override tetap cocok
+  // walaupun nama kategorinya diubah pengguna (rename).
+  function builtInCategoryKey(type, name) {
+    return `builtin:${type}:${String(name).trim().toLowerCase()}`;
+  }
+
+  for (const type of ['expense', 'income']) {
+    for (const category of transactionCategories[type]) {
+      category.key = builtInCategoryKey(type, category.name);
+    }
+  }
+
   function loadCustomCategories(saved) {
     customCategories = [];
     if (!Array.isArray(saved)) return;
     for (const item of saved) {
       if (!item || !['expense', 'income'].includes(item.type) || typeof item.name !== 'string') continue;
       const name = item.name.trim();
-      const categories = transactionCategories[item.type];
-      if (!name || customCategories.some(category =>
-        category.type === item.type && category.name.toLowerCase() === name.toLowerCase()
-      )) continue;
+      if (!name) continue;
+      const type = item.type;
+      const categories = transactionCategories[type];
       const sub = Array.isArray(item.sub)
         ? [...new Set(item.sub.filter(value => typeof value === 'string').map(value => value.trim()).filter(Boolean))]
         : [];
-      const existing = categories.find(category => category.name.toLowerCase() === name.toLowerCase());
-      const category = { name: existing?.name || name, type: item.type, sub, isCustom: !existing };
-      customCategories.push(category);
-      if (existing) {
-        existing.sub = [...new Set([...existing.sub, ...sub])];
-        category.sub = existing.sub;
+      const icon = CATEGORY_ICON_CHOICES.includes(item.icon) ? item.icon : DEFAULT_CATEGORY_ICON;
+      // Data lama (sebelum ada key) tidak punya builtIn; isCustom lama dipakai
+      // sebagai penentu. Ikon lama sengaja tidak dipakai untuk kategori bawaan
+      // agar ikon bawaan tidak berubah menjadi fa-tag.
+      const legacy = typeof item.key !== 'string' || !item.key;
+      const builtIn = legacy ? item.isCustom !== true : item.builtIn === true;
+      const key = legacy
+        ? (builtIn ? builtInCategoryKey(type, name) : `custom:${name.toLowerCase()}`)
+        : item.key;
+      if (customCategories.some(category => category.key === key)) continue;
+      const record = { key, type, name, sub, icon, builtIn, color: item.color || 'bg-slate-500' };
+      customCategories.push(record);
+
+      if (builtIn) {
+        const target = categories.find(category => category.key === key) ||
+          categories.find(category => category.name.toLowerCase() === name.toLowerCase());
+        if (target) {
+          target.name = name;
+          target.sub = sub;
+          if (!legacy) target.icon = icon;
+          record.color = target.color || record.color;
+          record.icon = target.icon;
+        }
       } else {
-        const lainnyaIndex = categories.findIndex(item => item.name === 'Lainnya');
-        const entry = { name, icon: 'fa-tag', color: 'bg-slate-500', sub };
-        if (lainnyaIndex >= 0) categories.splice(lainnyaIndex, 0, entry);
-        else categories.push(entry);
+        const target = categories.find(category => category.key === key);
+        if (target) {
+          target.name = name;
+          target.sub = sub;
+          target.icon = icon;
+        } else {
+          const entry = { name, icon, color: record.color, sub, key };
+          const lainnyaIndex = categories.findIndex(category => category.name === 'Lainnya');
+          if (lainnyaIndex >= 0) categories.splice(lainnyaIndex, 0, entry);
+          else categories.push(entry);
+        }
       }
     }
   }

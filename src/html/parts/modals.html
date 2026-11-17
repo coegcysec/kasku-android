@@ -36,7 +36,7 @@
   <div id="accountEditModal" class="modal-overlay" onclick="closeEditAccountModal(event)">
     <div class="modal-sheet max-h-[90%] overflow-y-auto" onclick="event.stopPropagation()">
       <div class="flex items-center justify-between mb-5">
-        <h2 class="text-lg font-bold text-slate-800">Edit Akun</h2>
+        <h2 class="text-lg font-bold text-slate-800">Ubah Akun</h2>
         <button type="button" class="text-slate-400" onclick="closeEditAccountModal()" aria-label="Tutup"><i class="fas fa-times"></i></button>
       </div>
       <label class="block text-sm font-medium text-slate-700 mb-2" for="editAccountNameInput">Nama akun</label>
@@ -152,15 +152,29 @@
         <button type="button" data-type="expense" onclick="setCategoryManagerType('expense')" class="category-type-btn flex-1 py-2.5 rounded-lg text-sm font-semibold bg-white shadow text-red-500">Pengeluaran</button>
         <button type="button" data-type="income" onclick="setCategoryManagerType('income')" class="category-type-btn flex-1 py-2.5 rounded-lg text-sm font-medium text-slate-500">Pemasukan</button>
       </div>
-      <p class="block text-sm font-medium text-slate-700 mb-2" id="existingCategoryLabel">Kategori yang sudah ada</p>
+      <p class="block text-sm font-medium text-slate-700 mb-2" id="existingCategoryLabel">Kategori yang sudah ada (ketuk untuk mengubah)</p>
       <input type="hidden" id="existingCategoryInput" value="" />
+      <input type="hidden" id="categoryEditKey" value="" />
       <div id="existingCategoryChips" class="flex flex-wrap gap-2 mb-2" role="group" aria-labelledby="existingCategoryLabel"></div>
       <p id="existingCategorySubcategories" class="text-xs text-slate-500 mb-4"></p>
-      <label class="block text-sm font-medium text-slate-700 mb-2" for="customCategoryName">Atau buat nama kategori baru</label>
-      <input id="customCategoryName" type="text" maxlength="40" placeholder="Contoh: Hewan peliharaan (opsional)" class="w-full rounded-xl border border-slate-200 px-4 py-3 mb-4">
-      <label class="block text-sm font-medium text-slate-700 mb-2" for="customSubcategories">Tambahkan sub kategori (pisahkan dengan koma)</label>
-      <input id="customSubcategories" type="text" maxlength="160" placeholder="Contoh: Makanan, Perawatan" class="w-full rounded-xl border border-slate-200 px-4 py-3 mb-4">
-      <button type="button" onclick="saveCustomCategory()" class="w-full py-3 rounded-xl bg-primary-600 text-white font-semibold">Simpan Kategori</button>
+      <div id="categoryEditBanner" style="display:none" class="flex items-center justify-between gap-2 rounded-xl bg-primary-50 px-4 py-3 mb-4">
+        <span id="categoryEditBannerText" class="text-sm font-medium text-primary-700"></span>
+        <button type="button" onclick="resetCategoryForm()" class="text-sm font-semibold text-primary-700 shrink-0">Batal ubah</button>
+      </div>
+      <label class="block text-sm font-medium text-slate-700 mb-2" for="customCategoryName" id="customCategoryNameLabel">Nama kategori baru</label>
+      <div class="flex items-center gap-2 mb-2">
+        <button type="button" id="customCategoryIconButton" class="date-chip flex items-center justify-center shrink-0" aria-label="Pilih ikon kategori" aria-expanded="false" aria-controls="customCategoryIconOptions"><i class="fas fa-tag" id="customCategoryIconPreview"></i></button>
+        <input id="customCategoryName" type="text" maxlength="40" placeholder="Contoh: Hewan peliharaan" class="flex-1 min-w-0 rounded-xl border border-slate-200 px-4 py-3">
+      </div>
+      <input type="hidden" id="customCategoryIcon" value="fa-tag" />
+      <div id="customCategoryIconOptions" style="display:none" class="flex flex-wrap gap-2 mb-4" role="group" aria-label="Pilih ikon kategori"></div>
+      <p class="block text-sm font-medium text-slate-700 mb-2">Sub kategori</p>
+      <div id="categorySubEditor" class="space-y-2 mb-2"></div>
+      <div class="flex items-center gap-2 mb-4">
+        <input id="newCategorySubInput" type="text" maxlength="40" placeholder="Sub kategori baru" class="flex-1 min-w-0 rounded-xl border border-slate-200 px-4 py-3">
+        <button type="button" onclick="addEditorSubcategory()" class="date-chip shrink-0">Tambah</button>
+      </div>
+      <button type="button" onclick="saveCustomCategory()" class="w-full py-3 rounded-xl bg-primary-600 text-white font-semibold" id="saveCategoryButton">Simpan Kategori</button>
       <div class="mt-5">
         <h3 class="font-semibold text-slate-800 mb-2">Kategori buatan saya</h3>
         <div id="customCategoryList" class="space-y-2"></div>

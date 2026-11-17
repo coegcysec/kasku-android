@@ -176,7 +176,7 @@
         const accountArg = escapeHTML(JSON.stringify(a.name));
         html += `
             <button type="button" class="card p-3 w-full flex items-center gap-3 text-left" onclick="editAccount(${accountArg})"
-              aria-label="Edit akun ${escapeHTML(a.name)}">
+              aria-label="Ubah akun ${escapeHTML(a.name)}">
             <div class="account-logo" style="background:${logo.bg}">${logoContent}</div>
             <div class="flex-1">
               <p class="font-medium text-slate-800 text-sm">${escapeHTML(a.name)}</p>
