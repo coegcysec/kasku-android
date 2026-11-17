@@ -1,39 +1,28 @@
 # KASKU-P03 — Pecah app.css
 
-**Tujuan:** `www/assets/css/app.css` jadi hasil build dari `src/css/`.
-**Dependency:** P02. **Out of scope:** perubahan visual, Tailwind config, bundle vendor.
+**Tujuan:** `www/assets/css/app.css` jadi hasil build dari `src/css/parts/`.
+**Dependency:** P02. **Out of scope:** perubahan visual, Tailwind config, bundle vendor. **Status:** SELESAI (commit lokal).
 
-## Konteks singkat
-`app.css` 1.668 baris, 6 section header. Urutan partial **WAJIB** sama seperti file asli karena override dark-mode & seleksi berada di belakang; reorder = perubahan specificity.
+## Keputusan desain
+Sama seperti P02: potongan disatikan persis urutan asli (concat teks), bukan `@import` yang bisa mengubah urutan/specificity. Override dark-mode & seleksi bergantung pada posisi, jadi **byte-identik** adalah syarat.
 
-## Peta section (anchor baris asli)
-- 1-899: base/root, safe-area, nav bar, nominal form (116), tab transaksi (311), rentang tanggal (331), drill-down laporan (501), segmen jenis (554), tombol tanggal (568), legenda (589), option picker (869), auto-lock rows (880)
-- 900-1113: `IMPORT CSV PREVIEW` (termasuk `#screen-import::before { flex-shrink: 0 }` di 908, `.import-amount-input` 985, kotak hijau 1284 nanti ikut keypad)
-- 1114-1149: `FOCUS / AUTOFILL NORMALIZATION`
-- 1150-1206: `DESIGN TOKEN KAS KU`
-- 1207-1227: `AKSI FORM EDIT TRANSAKSI`
-- 1228-1307: `KEYPAD NOMINAL` (termasuk `input.kasku-nominal-aktif` di 1284 → outline/box-shadow none)
-- 1308-1668: `MINI APP BAR DRILL-DOWN LAPORAN` + turunannya
+## Sumber kebenaran & build
+- `src/css/parts/NN-*.css` = sumber kebenaran (potongan persis, newline di akhir wajib).
+- `scripts/build-css.mjs` = merakit parts terurut -> `www/assets/css/app.css` (menolak urutan putus/duplikat).
+- `npm run web:build` = `build:main` -> `build:css` -> `check:globals` -> `prepare-web.mjs`.
+- Baseline P03: `app.css` 1.668 baris, sha256 `03a9da9f…`.
 
-## Perubahan
-1. Buat `src/css/{tokens,base,components}.css` dan `src/css/screens/{dashboard,transactions,import,budget,reports,settings}.css`.
-2. Potong persis per blok, **jangan ubah deklarasi**. Catatan khusus:
-   - `tokens.css` harus paling awal di urutan efektif setelah base root (token dipakai komponen belakang).
-   - `screens/import.css` membawa `flex-shrink: 0` dan aturan kotak hijau (jangan hilang).
-   - override dark-mode tetap di belakangmasing-masing bloknya.
-3. `prepare-web.mjs`: bundle `src/css/index.css` (berisi `@import` berurutan) → `www/assets/css/app.css` via esbuild loader css, atau concat berurutan. Pastikan hasil tidak di-minify jika itu mengubah eval smoke.
-4. Jalankan `npm run web:build`.
+## Daftar parts (rentang baris baseline)
+00-base 1-310 · 01-transactions-filters 311-588 · 02-shared-overrides 589-899 · 03-import 900-1113 · 04-focus-tokens-actions 1114-1227 · 05-keypad 1228-1307 · 06-reports 1308-1668.
 
-## Verifikasi (wajib)
-- `diff` kalkulator: normalisasi whitespace lalu bandingkan `www/assets/css/app.css` sebelum/sesudah → semua deklarasi sama (boleh beda urutan komentar saja).
-- CDP computed style pada skenario impor:
-  - `getComputedStyle(#screen-import,'::before')` → `height: 34px`, `marginBottom: -34px`
-  - `.import-header` `getBoundingClientRect().top === 0`, back button `top === 46`
-  - `input.kasku-nominal-aktif` setelah blur → `outline-style: none`, `boxShadow: none`
-  - footer `top: 777.2`
-- Build APK + smoke CDP identik dengan baseline.
+Aturan penting yang ikut terjaga: `#screen-import::before { flex-shrink: 0 }` + strip 34px di `03-import.css`; `input.kasku-nominal-aktif` → `outline: none; box-shadow: none` di `05-keypad.css`; override dark-mode tetap di blok asalnya; `DESIGN TOKEN KAS KU` tetap di posisi aslinya (sebelum aksi form).
+
+## Verifikasi
+`npm run web:build` → OK · `cmp www/assets/css/app.css /tmp/opencode/app-css-baseline.css` → identik · `git diff HEAD -- www/assets/css/app.css www/assets/js/app.js` → kosong · `node --check www/assets/js/app.js` → OK · `npm run version:check` → 1.9.0/36 · `npm run android:build:debug` → BUILD SUCCESSFUL.
+
+Catatan: `tailwind.css` berubah tiap build (class `.flex-shrink`); restore via `git checkout -- www/assets/css/tailwind.css` setelah build.
 
 ## Done criteria
-Semua deklarasi CSS kebagian file `src/css/`, urutan efektif sama, computed style identik.
+7 parts, `app.css` byte-identik, computed style tidak berubah, bundle JS tidak berubah.
 
 **Lanjut:** `kasku-04-html-split.md`

@@ -1,0 +1,114 @@
+/* ==================== FOCUS / AUTOFILL NORMALIZATION ==================== */
+/* Android WebView terkadang menggambar highlight autofill/kuning pada kolom input.
+   Hilangkan highlight tersebut dan samakan warna teks agar konsisten. */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+textarea:-webkit-autofill {
+  -webkit-text-fill-color: #0f172a;
+  -webkit-box-shadow: 0 0 0 1000px #f7f8f7 inset;
+  box-shadow: 0 0 0 1000px #f7f8f7 inset;
+  transition: background-color 9999s ease-out 0s;
+}
+.phone-frame.dark-mode input:-webkit-autofill,
+.phone-frame.dark-mode input:-webkit-autofill:hover,
+.phone-frame.dark-mode input:-webkit-autofill:focus,
+.phone-frame.dark-mode textarea:-webkit-autofill {
+  -webkit-text-fill-color: #f1f5f9;
+  -webkit-box-shadow: 0 0 0 1000px #1e293b inset;
+  box-shadow: 0 0 0 1000px #1e293b inset;
+}
+.import-amount-input:-webkit-autofill,
+.import-amount-input:-webkit-autofill:hover,
+.import-amount-input:-webkit-autofill:focus {
+  -webkit-text-fill-color: #0f172a;
+  -webkit-box-shadow: 0 0 0 1000px transparent inset !important;
+  box-shadow: 0 0 0 1000px transparent inset !important;
+}
+.phone-frame.dark-mode .import-amount-input:-webkit-autofill,
+.phone-frame.dark-mode .import-amount-input:-webkit-autofill:hover,
+.phone-frame.dark-mode .import-amount-input:-webkit-autofill:focus {
+  -webkit-text-fill-color: #f1f5f9;
+  -webkit-box-shadow: 0 0 0 1000px transparent inset !important;
+  box-shadow: 0 0 0 1000px transparent inset !important;
+}
+
+
+/* ==================== DESIGN TOKEN KAS KU ==================== */
+/* Token warna untuk komponen baru (keypad). Nilainya diturunkan dari palet
+   yang sudah dipakai komponen lain (.card, .bg-slate-100, .text-slate-700,
+   --color-primary-600) agar tidak ada palet baru. */
+:root {
+  --kasku-surface-app: #edf1f0;
+  --kasku-surface: #f7f8f7;
+  --kasku-surface-variant: #e9efee;
+  --kasku-on-surface: #334155;
+  --kasku-on-surface-muted: #64748b;
+  --kasku-outline: #dbe3e2;
+  --kasku-primary: #0d9488;
+  --kasku-on-primary: #ffffff;
+  /* Chip bersama (tanggal, fee admin, sub kategori, kategori, segmen jenis). */
+  --kasku-chip-surface: #f1f5f9;
+  --kasku-chip-surface-pressed: #e2e8f0;
+  --kasku-chip-outline: #dbe3e2;
+  --kasku-chip-on-surface: #475569;
+  --kasku-chip-selected-surface: #f0fdfa;
+  --kasku-chip-selected-outline: #0d9488;
+  --kasku-chip-selected-on-surface: #0d9488;
+  /* Aksen bahaya (tombol "Hapus" pada form edit transaksi). */
+  --kasku-danger: #dc2626;
+  --kasku-danger-outline: #fca5a5;
+  /* Komponen kartu/list riwayat laporan (nt-*) */
+  --nt-line: var(--kasku-outline);
+  --nt-card: #ffffff;
+  --nt-ink: var(--kasku-on-surface);
+  --nt-sub: var(--kasku-on-surface-muted);
+}
+.phone-frame.dark-mode {
+  --kasku-surface-app: #0f172a;
+  --kasku-surface: #1e293b;
+  --kasku-surface-variant: #334155;
+  --kasku-on-surface: #e2e8f0;
+  --kasku-on-surface-muted: #94a3b8;
+  --kasku-outline: #334155;
+  --kasku-primary: #0d9488;
+  --kasku-on-primary: #ffffff;
+  /* Isi chip sedikit lebih terang dari panel (.modal-sheet #1e293b) + outline terlihat. */
+  --kasku-chip-surface: #334155;
+  --kasku-chip-surface-pressed: #475569;
+  --kasku-chip-outline: #475569;
+  --kasku-chip-on-surface: #e2e8f0;
+  --kasku-chip-selected-surface: #134e4a;
+  --kasku-chip-selected-outline: #0d9488;
+  --kasku-chip-selected-on-surface: #5eead4;
+  /* Aksen bahaya tetap terbaca di dark mode: teks terang, outline menyatu dengan panel. */
+  --kasku-danger: #f87171;
+  --kasku-danger-outline: #b91c1c;
+  /* Kartu/list laporan: sedikit lebih terang dari latar kartu/halaman gelap */
+  --nt-line: #475569;
+  --nt-card: #334155;
+  --nt-ink: #e2e8f0;
+  --nt-sub: #94a3b8;
+}
+
+/* ==================== AKSI FORM EDIT TRANSAKSI ==================== */
+/* Form tambah dan edit memakai komponen yang sama; mode edit hanya mengubah
+   tombol aksi menjadi dua: "Hapus" (proporsi 1) dan "Simpan" (proporsi 2).
+   Tinggi dikunci 52px agar sama persis dengan tombol "Simpan" mode tambah
+   (py-3.5 + text-sm) meski "Hapus" memakai border 1px. */
+.tx-action-danger,
+.tx-action-primary {
+  height: 52px; box-sizing: border-box;
+  display: flex; align-items: center; justify-content: center;
+  transition: transform 0.08s ease, opacity 0.15s ease;
+}
+.tx-action-danger {
+  flex: 1; background: transparent; color: var(--kasku-danger);
+  border: 1px solid var(--kasku-danger-outline);
+}
+.tx-action-primary { flex: 2; }
+.tx-action-danger:active,
+.tx-action-primary:active { transform: scale(0.98); opacity: 0.9; }
+.tx-action-busy { opacity: 0.7; }
+.tx-action-spinner { margin-left: 8px; }
+

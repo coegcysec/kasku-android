@@ -1,0 +1,310 @@
+* { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
+/* Latar root mengikuti tema sejak frame pertama (script tema awal di index.html). */
+html { background: #edf1f0; }
+html.theme-dark { background: #0f172a; color-scheme: dark; }
+html.theme-light { background: #edf1f0; color-scheme: light; }
+body { background: #edf1f0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; margin:0; }
+html.theme-dark body { background: #0f172a; }
+.phone-frame {
+  width: 100vw; height: 100dvh; border-radius: 0; overflow: hidden;
+  box-shadow: none; border: 0;
+  position: relative; background: #edf1f0;
+}
+.status-bar {
+  height: 44px; display: flex; justify-content: space-between; align-items: center;
+  padding: 0 24px; font-size: 12px; font-weight: 600; color: #0f172a;
+  position: absolute; top: 0; left: 0; right: 0; z-index: 50; pointer-events: none;
+}
+.notch {
+  width: 126px; height: 30px; background: #1e293b; border-radius: 0 0 20px 20px;
+  position: absolute; top: 0; left: 50%; transform: translateX(-50%); z-index: 60;
+}
+.screen {
+  display: none; height: 100%; overflow-y: auto;
+  /* Inset bawah ditambahkan di sini agar konten tidak tertutup navigation bar sistem. */
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 76px);
+  background: #edf1f0; position: absolute; inset: 0;
+}
+
+/* Layar PIN (buat & konfirmasi): konten satu blok di tengah layar.
+   .screen memakai padding-bottom 76px untuk bottom-nav; layar PIN tidak punya
+   bottom-nav, jadi inset itu dibuang agar konten benar-benar terpusat. */
+.screen.pin-screen { padding-bottom: 0; }
+/* PIN screen wrapper: memusatkan konten vertikal & horizontal */
+.pin-screen-wrapper {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  min-height: 100%; box-sizing: border-box;
+  padding: calc(env(safe-area-inset-top, 0px) + 28px) 24px calc(env(safe-area-inset-bottom, 0px) + 28px);
+  overflow-y: auto; /* fallback jika konten tinggi di layar kecil */
+}
+/* Auto margin: konten tetap terpusat dan tidak terpotong saat layar kecil. */
+.pin-screen-wrapper > *:first-child { margin-top: auto; }
+.pin-screen-wrapper > *:last-child { margin-bottom: auto; }
+.pin-screen-wrapper > .text-center { margin-bottom: 24px; }
+.pin-screen-wrapper #pinDots,
+.pin-screen-wrapper #pinDotsConfirm { margin: 24px 0 32px; }
+.pin-screen-wrapper .grid { width: 100%; max-width: 280px; }
+@keyframes kaskuScreenIn {
+  from { opacity: 0; transform: translateX(12px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+.screen.active { display: block; }
+/* Strip aman area status bar: menutupi konten yang scroll di belakang status
+   bar/notch saat ada elemen sticky (top offset safe-area). Tidak menambah ruang
+   layout awal (margin-bottom mengompensasi tinggi). */
+.screen::before {
+  content: "";
+  display: block;
+  position: sticky;
+  top: 0;
+  height: env(safe-area-inset-top, 0px);
+  margin-bottom: calc(-1 * env(safe-area-inset-top, 0px));
+  background: #edf1f0;
+  z-index: 10;
+  pointer-events: none;
+}
+.screen.active.screen-enter { animation: kaskuScreenIn 0.22s ease-out; }
+.screen.pager-dragging { animation: none; will-change: transform; }
+.screen.pager-settling {
+  animation: none; will-change: transform;
+  transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .screen.active.screen-enter { animation: none; }
+  .screen.pager-settling { transition: none; }
+}
+.screen-header {
+  /* Safe area atas hanya diterapkan sekali di sini, plus jarak kecil konsisten. */
+  padding-top: calc(env(safe-area-inset-top, 0px) + 12px);
+}
+.bottom-nav {
+  /* Inset bawah hanya diterapkan sekali di sini (tanpa tinggi tetap tambahan),
+     lalu ditambah padding kecil 10px agar label rapat ke tepi bar. */
+  position: absolute; bottom: 0; left: 0; right: 0;
+  height: calc(58px + env(safe-area-inset-bottom, 0px));
+  background: #f7f8f7; border-top: 1px solid #dbe3e2;
+  display: flex; justify-content: space-around; align-items: flex-end;
+  padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+  z-index: 40;
+}
+.nav-item {
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+  color: #94a3b8; font-size: 10px; font-weight: 500; cursor: pointer; width: 64px;
+}
+.nav-item.active { color: #0d9488; }
+.nav-item i { font-size: 20px; }
+.fab {
+  /* Titik tengah tombol (+) tetap tepat di tepi atas bar setelah tinggi bar dirapatkan. */
+  position: absolute; bottom: calc(28px + env(safe-area-inset-bottom, 0px));
+  left: 50%; transform: translateX(-50%);
+  width: 60px; height: 60px; background: linear-gradient(135deg, #0d9488, #14b8a6);
+  border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  color: white; font-size: 26px; box-shadow: 0 10px 25px -5px rgba(13,148,136,0.55);
+  z-index: 50; cursor: pointer; border: 5px solid white;
+}
+.card { background: #f7f8f7; border-radius: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); }
+.progress-bar { height: 8px; background: #e2e8f0; border-radius: 99px; overflow: hidden; }
+.progress-fill { width: 0; height: 100%; border-radius: 99px; transition: width 0.35s, background-color 0.35s; }
+.keypad-spacer { visibility: hidden; }
+.date-custom { display: none; }
+.date-custom.date-custom-visible { display: block; }
+.notch[hidden], .status-bar[hidden], .bottom-nav.hidden, .fab.hidden { display: none; }
+.amount-input {
+  font-size: 34px; font-weight: 700; text-align: center; border: none; outline: none;
+  width: 100%; background: transparent; color: #0f172a;
+}
+/* Kolom nominal form transaksi (tambah & edit memakai form yang sama): kartu
+   membulat, lembut, dengan state fokus. */
+#screen-add .amount-input {
+  padding: 16px 18px; border-radius: 20px; border: 2px solid transparent;
+  background: #f7f8f7; color: #0f172a;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+#screen-add .amount-input:focus,
+#screen-add .amount-input:focus-visible {
+  background: #ffffff; border-color: #dbe3e2;
+  outline: none; box-shadow: none;
+}
+.category-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.cat-btn {
+  display: flex; flex-direction: column; align-items: center; gap: 5px;
+  padding: 10px 4px; border-radius: 12px; border: 2px solid transparent; cursor: pointer;
+  font-size: 11px; color: #475569;
+}
+.cat-btn.selected { border-color: #0d9488; background: #f0fdfa; color: #0d9488; }
+.cat-icon {
+  display: grid; flex: 0 0 40px; width: 40px; height: 40px; place-items: center;
+  border-radius: 12px; font-size: 17px; line-height: 1; color: white;
+}
+.cat-icon i { display: block; line-height: 1; }
+.modal-overlay {
+  position: absolute; inset: 0; background: rgba(15,23,42,0.55); z-index: 100;
+  display: none; align-items: flex-end;
+}
+.modal-overlay.show { display: flex; }
+.app-dialog-overlay {
+  position: absolute; inset: 0; z-index: 250; display: none; align-items: center;
+  justify-content: center; padding: 24px; background: rgba(15,23,42,0.62);
+}
+.app-dialog-overlay.show { display: flex; }
+.app-dialog-overlay[hidden] { display: none; }
+.app-dialog-card {
+  width: 100%; max-width: 380px; padding: 24px 20px 20px; border-radius: 24px;
+  background: #f7f8f7; border: 1px solid #dbe3e2; box-shadow: 0 18px 48px rgba(0,0,0,0.24);
+  animation: appDialogIn 0.18s ease-out;
+}
+.app-dialog-icon {
+  width: 48px; height: 48px; margin: 0 auto 14px; border-radius: 16px;
+  display: flex; align-items: center; justify-content: center;
+  background: #ccfbf1; color: #0f766e; font-size: 20px;
+}
+.app-dialog-icon.destructive { background: #fee2e2; color: #dc2626; }
+.app-dialog-confirm.destructive { background: #dc2626; }
+.phone-frame.dark-mode .app-dialog-card {
+  background: #1e293b; border-color: #334155; box-shadow: 0 18px 48px rgba(0,0,0,0.5);
+}
+.phone-frame.dark-mode .app-dialog-icon { background: #134e4a; color: #5eead4; }
+.phone-frame.dark-mode .app-dialog-icon.destructive { background: #7f1d1d; color: #fca5a5; }
+.phone-frame.dark-mode .app-dialog-confirm.destructive { background: #b91c1c; }
+@keyframes appDialogIn {
+  from { opacity: 0; transform: translateY(8px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.app-boot-overlay {
+  position: absolute; inset: 0; z-index: 240; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 10px;
+  background: #edf1f0; color: #0f172a;
+}
+.app-boot-overlay[hidden] { display: none; }
+.app-boot-logo {
+  width: 76px; height: 76px; border-radius: 24px; display: flex; align-items: center;
+  justify-content: center; font-size: 32px; color: #fff;
+  background: linear-gradient(135deg, #0d9488, #14b8a6);
+  box-shadow: 0 12px 30px rgba(13,148,136,0.28);
+}
+.app-boot-title { font-size: 22px; font-weight: 700; letter-spacing: 0.01em; }
+.app-boot-subtitle { font-size: 13px; color: #64748b; }
+.phone-frame.dark-mode .app-boot-overlay { background: #0f172a; color: #f1f5f9; }
+.phone-frame.dark-mode .app-boot-subtitle { color: #94a3b8; }
+
+.app-lock-overlay {
+  position: absolute; inset: 0; z-index: 200; display: flex; align-items: stretch;
+  justify-content: stretch; background: #edf1f0;
+}
+.app-lock-overlay[hidden] { display: none; }
+.phone-frame.app-locked .screen,
+.phone-frame.app-locked .bottom-nav,
+.phone-frame.app-locked .fab,
+.phone-frame.app-locked .notch,
+.phone-frame.app-locked .status-bar { visibility: hidden; }
+.app-lock-screen {
+  width: 100%; min-height: 100%; display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  padding: calc(env(safe-area-inset-top, 0px) + 28px) 24px calc(env(safe-area-inset-bottom, 0px) + 28px);
+  background: inherit; overflow-y: auto;
+}
+/* Auto margin: konten tetap terpusat dan tidak terpotong saat layar kecil. */
+.app-lock-screen > *:first-child { margin-top: auto; }
+.app-lock-screen > *:last-child { margin-bottom: auto; }
+.app-lock-logo {
+  width: 68px; height: 68px; border-radius: 22px; display: flex; align-items: center;
+  justify-content: center; font-size: 28px; color: #fff; margin-bottom: 18px;
+  background: linear-gradient(135deg, #0d9488, #14b8a6);
+  box-shadow: 0 12px 30px rgba(13,148,136,0.28);
+}
+.app-lock-title { font-size: 22px; font-weight: 700; color: #0f172a; text-align: center; }
+.app-lock-subtitle { margin-top: 8px; font-size: 14px; color: #64748b; text-align: center; }
+.app-lock-dots {
+  display: flex; gap: 18px; align-items: center; justify-content: center;
+  position: relative; margin: 30px 0 10px; padding: 8px 12px; cursor: pointer;
+}
+.app-lock-dot {
+  width: 16px; height: 16px; border-radius: 50%; border: 2px solid #94a3b8;
+  background: transparent; transition: background 0.15s, border-color 0.15s;
+}
+.app-lock-dot.filled { background: #0d9488; border-color: #0d9488; }
+.app-lock-input {
+  position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none;
+}
+.app-lock-error {
+  min-height: 20px; margin-bottom: 8px; font-size: 13px; color: #dc2626;
+  text-align: center;
+}
+.app-lock-keypad {
+  display: grid; grid-template-columns: repeat(3, 72px); gap: 14px 22px;
+  justify-content: center; margin-top: 8px;
+}
+.app-lock-key {
+  width: 72px; height: 72px; border-radius: 50%; border: 1px solid #dbe3e2;
+  background: #f7f8f7; color: #0f172a; font-size: 24px; font-weight: 600;
+  display: flex; align-items: center; justify-content: center; cursor: pointer;
+  user-select: none; -webkit-tap-highlight-color: transparent;
+}
+.app-lock-key:active { background: #e2e8f0; }
+.app-lock-key-empty { border-color: transparent; background: transparent; pointer-events: none; }
+.app-lock-key-action { font-size: 20px; }
+.phone-frame.dark-mode .app-lock-overlay { background: #0f172a; }
+.phone-frame.dark-mode .app-lock-title { color: #f1f5f9; }
+.phone-frame.dark-mode .app-lock-subtitle { color: #94a3b8; }
+.phone-frame.dark-mode .app-lock-dot { border-color: #475569; }
+.phone-frame.dark-mode .app-lock-dot.filled { background: #2dd4bf; border-color: #2dd4bf; }
+.phone-frame.dark-mode .app-lock-key {
+  background: #1e293b; border-color: #334155; color: #f1f5f9;
+}
+.phone-frame.dark-mode .app-lock-key:active { background: #334155; }
+.phone-frame.dark-mode .app-lock-key-empty { background: transparent; border-color: transparent; }
+.app-lock-key[hidden] { display: none; }
+.app-lock-key-biometric-off { visibility: hidden; pointer-events: none; }
+.app-lock-key-biometric {
+  border-color: transparent; background: transparent; color: #0d9488; font-size: 30px;
+}
+.app-lock-key-biometric:active { background: #e2e8f0; }
+.phone-frame.dark-mode .app-lock-key-biometric {
+  background: transparent; border-color: transparent; color: #2dd4bf;
+}
+.phone-frame.dark-mode .app-lock-key-biometric:active { background: #334155; }
+.modal-sheet {
+  background: white; width: 100%; border-radius: 24px 24px 0 0;
+  padding: 20px 20px 36px; animation: slideUp 0.28s ease;
+}
+@keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+.pin-dot {
+  width: 16px; height: 16px; border-radius: 50%; border: 2px solid #94a3b8;
+  background: transparent; transition: all 0.15s;
+}
+.pin-dot.filled { background: #0d9488; border-color: #0d9488; }
+.keypad-btn {
+  width: 72px; height: 72px; border-radius: 50%; background: #f1f5f9;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 24px; font-weight: 600; color: #0f172a; cursor: pointer;
+  user-select: none;
+}
+.keypad-btn:active { background: #e2e8f0; }
+input[type="date"] {
+  appearance: none; -webkit-appearance: none;
+  background: white; border: 1px solid #e2e8f0; border-radius: 12px;
+  padding: 12px 14px; font-size: 14px; width: 100%; color: #0f172a;
+}
+.search-box {
+  background: #f1f5f9; border-radius: 12px; padding: 10px 14px;
+  display: flex; align-items: center; gap: 10px;
+}
+.search-box input {
+  background: transparent; border: none; outline: none; width: 100%; font-size: 14px;
+}
+.carousel {
+  display: flex; gap: 12px; overflow-x: auto;
+  scroll-snap-type: x mandatory; scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.carousel::-webkit-scrollbar { display: none; }
+.carousel-slide { flex: 0 0 100%; scroll-snap-align: center; min-height: 140px; }
+.dot { width: 6px; height: 6px; border-radius: 99px; background: #cbd5e1; transition: all 0.2s; }
+.dot.active { width: 18px; background: #0d9488; }
+.filter-row { display: flex; gap: 8px; width: 100%; }
+.filter-btn {
+  flex: 1; text-align: center; padding: 8px 4px; border-radius: 99px;
+  background: #f1f5f9; color: #475569; font-size: 12px; font-weight: 500; white-space: nowrap;
+}
+.filter-btn.active { background: #0d9488; color: white; }
+

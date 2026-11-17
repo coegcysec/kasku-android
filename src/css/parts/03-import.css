@@ -1,0 +1,214 @@
+/* ==================== IMPORT CSV PREVIEW ==================== */
+#screen-import.active {
+  display: flex; flex-direction: column; padding-bottom: 0; overflow: hidden;
+}
+/* Strip safe-area (.screen::before) adalah flex item di layar ini. Tanpa ini,
+   saat konten melebihi tinggi layar strip ikut menyusut (flex-shrink) sehingga
+   margin Bottom negatifnya tidak lagi mengompensasi tinggi dan seluruh header
+   (back/judul/nama file) tertarik naik menimpa status bar. */
+#screen-import::before { flex-shrink: 0; }
+.import-header { flex: 0 0 auto; padding-left: 20px; padding-right: 20px; }
+.import-body {
+  flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain; padding: 16px 20px 20px;
+}
+.import-cards { display: flex; flex-direction: column; }
+
+.import-summary-title { font-size: 15px; font-weight: 700; color: #0f172a; margin-bottom: 10px; }
+.import-summary-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.import-summary-cell {
+  background: #f7f8f7; border: 1px solid #dbe3e2; border-radius: 14px; padding: 10px 12px;
+}
+.import-summary-cell .k { font-size: 11px; color: #64748b; margin-bottom: 2px; }
+.import-summary-cell .v { font-size: 15px; font-weight: 700; color: #0f172a; }
+.import-summary-cell .v.pos { color: #0d9488; }
+.import-summary-cell .v.neg { color: #dc2626; }
+.import-summary-cell .v.warn { color: #d97706; }
+.import-summary-note { font-size: 12px; color: #64748b; margin-top: 10px; }
+
+.import-skipped { margin-top: 12px; overflow: hidden; }
+.import-skipped > summary {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 12px 14px; font-size: 13px; font-weight: 600; color: #b45309;
+  cursor: pointer; list-style: none;
+}
+.import-skipped > summary::-webkit-details-marker { display: none; }
+.import-skipped-caret { transition: transform 0.2s; font-size: 11px; }
+.import-skipped[open] .import-skipped-caret { transform: rotate(180deg); }
+.import-skipped-list { padding: 0 14px 12px; max-height: 200px; overflow-y: auto; }
+.import-skipped-item { font-size: 12px; color: #64748b; padding: 5px 0; border-top: 1px solid #edf1f0; }
+.import-skipped-item span { font-weight: 600; color: #475569; }
+.import-skipped-ok { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 13px; color: #0d9488; }
+
+.import-account-card { padding: 16px; margin-top: 14px; }
+.import-account-card-error { border-color: #fecaca; }
+.import-cards-error { display: block; margin-top: 12px; font-weight: 600; }
+.phone-frame.dark-mode .import-account-card-error { border-color: #7f1d1d; }
+.import-card-top { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.import-card-name { font-size: 15px; font-weight: 700; color: #0f172a; }
+.import-card-sub { font-size: 12px; color: #64748b; margin-top: 2px; }
+.import-csv-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 4px; }
+.import-csv-row {
+  display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px;
+  border-radius: 14px; background: #f1f5f9; border: 1px solid #e2e8f0; text-align: left;
+}
+.import-csv-row:active { background: #e9efee; }
+.import-csv-row-main { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.import-csv-row-name {
+  font-size: 13px; font-weight: 600; color: #334155;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.import-csv-row-sub { font-size: 11px; color: #64748b; margin-top: 1px; }
+.import-csv-row-action { font-size: 11px; font-weight: 600; color: #0d9488; white-space: nowrap; flex: 0 0 auto; }
+.account-logo-sm { width: 32px; height: 32px; border-radius: 9px; font-size: 11px; }
+
+.import-field { margin-top: 14px; }
+.import-field-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.import-field-label { font-size: 12px; font-weight: 600; color: #475569; }
+.import-field-hint { font-size: 11px; color: #64748b; margin-top: 6px; line-height: 1.4; }
+.import-helper-toggle { font-size: 11px; font-weight: 600; color: #0d9488; text-align: right; flex: 0 0 auto; }
+.import-select {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%;
+  padding: 12px 14px; border-radius: 14px; background: #f7f8f7; border: 1px solid #dbe3e2; text-align: left;
+}
+.import-select-value {
+  font-size: 14px; font-weight: 500; color: #0f172a; min-width: 0;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.import-select-icon { font-size: 11px; color: #94a3b8; flex: 0 0 auto; }
+.import-amount {
+  display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-radius: 14px;
+  background: #f7f8f7; border: 2px solid transparent;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+.import-amount:focus-within { background: #ffffff; border-color: #dbe3e2; outline: none; box-shadow: none; }
+.import-amount-prefix { font-size: 14px; font-weight: 600; color: #64748b; flex: 0 0 auto; }
+.import-amount-input {
+  flex: 1 1 auto; min-width: 0; width: 100%; border: none; outline: none; background: transparent;
+  text-align: right; font-size: 17px; font-weight: 700; color: #0f172a;
+  font-variant-numeric: tabular-nums; padding: 0;
+  -webkit-appearance: none; appearance: none; /* prevent inner box styling */
+}
+/* Elemen dalam field nominal: angka langsung di atas latar field, tanpa kotak
+   di dalam kotak.
+   Root cause "kotak dalam kotak": aturan global
+   `.phone-frame.dark-mode input[type="text"]` (specificity 0,3,1) menimpa
+   background input nominal, sehingga elemen dalam ikut memakai background
+   solid. Rule di bawah memakai selector lebih spesifik (0,4,1) + !important
+   agar background tetap transparan di light & dark mode. */
+.phone-frame input.import-amount-input[type="text"],
+.phone-frame input.import-amount-input[type="text"]:hover,
+.phone-frame input.import-amount-input[type="text"]:focus,
+.phone-frame input.import-amount-input[type="text"]:active,
+.phone-frame.dark-mode input.import-amount-input[type="text"],
+.phone-frame.dark-mode input.import-amount-input[type="text"]:hover,
+.phone-frame.dark-mode input.import-amount-input[type="text"]:focus,
+.phone-frame.dark-mode input.import-amount-input[type="text"]:active {
+  background: transparent !important;
+  background-image: none !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  text-decoration: none !important;
+  opacity: 1 !important;
+  -webkit-appearance: none !important;
+  appearance: none !important;
+  -webkit-text-fill-color: currentColor;
+}
+/* Komponen input nominal bersama: highlight seleksi & autofill tidak boleh terlihat
+   sebagai blok di dalam field (Pratinjau Impor, form transaksi, budget). */
+.phone-frame input[data-money-input]::selection { background: transparent; color: inherit; }
+.phone-frame input[data-money-input]:-webkit-autofill,
+.phone-frame input[data-money-input]:-webkit-autofill:hover,
+.phone-frame input[data-money-input]:-webkit-autofill:focus {
+  -webkit-text-fill-color: currentColor;
+  -webkit-box-shadow: 0 0 0 1000px transparent inset !important;
+  box-shadow: 0 0 0 1000px transparent inset !important;
+}
+/* Placeholder "0" redup saat nominal kosong. */
+.import-amount-input::placeholder { color: #94a3b8; opacity: 0.55; }
+.phone-frame.dark-mode .import-amount-input::placeholder { color: #64748b; opacity: 0.75; }
+.import-amount-actual { margin-top: 8px; }
+.import-amount-after { margin-top: 8px; }
+.import-amount-after .import-amount-input { color: #0d9488; } /* teal accent for editable "after" field */
+.import-field-after { border-top: 1px solid #edf1f0; padding-top: 12px; }
+.import-after { font-size: 18px; font-weight: 700; color: #0d9488; }
+.import-after.negative { color: #dc2626; }
+.import-info-line { color: #64748b; }
+.phone-frame.dark-mode .import-info-line { color: #94a3b8; }
+.import-adjust-hint { color: #0d9488; font-weight: 600; }
+.import-adjust-hint.negative { color: #dc2626; }
+.phone-frame.dark-mode .import-adjust-hint { color: #2dd4bf; }
+.phone-frame.dark-mode .import-adjust-hint.negative { color: #f87171; }
+.import-warning { font-size: 11px; color: #d97706; margin-top: 6px; line-height: 1.45; }
+.import-warning[hidden] { display: none; }
+
+.import-final { padding: 16px; margin-top: 14px; }
+.import-final[hidden] { display: none; }
+.import-final-title { font-size: 14px; font-weight: 700; color: #0f172a; margin-bottom: 10px; }
+.import-final-list { display: flex; flex-direction: column; gap: 8px; }
+.import-final-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px; }
+.import-final-name { color: #475569; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.import-final-after { font-weight: 700; color: #0f172a; white-space: nowrap; }
+.import-final-note { font-size: 12px; color: #64748b; margin-top: 10px; }
+
+.import-footer {
+  flex: 0 0 auto; display: flex; flex-direction: column; gap: 10px;
+  padding: 12px 20px calc(env(safe-area-inset-bottom, 0px) + 12px);
+  background: #f7f8f7; border-top: 1px solid #dbe3e2;
+}
+.import-footer-summary { font-size: 12px; color: #64748b; text-align: center; }
+.import-footer-summary.error { color: #dc2626; font-weight: 600; }
+.import-commit {
+  width: 100%; padding: 14px; border-radius: 14px; background: #0d9488; color: #ffffff;
+  font-size: 15px; font-weight: 700;
+}
+.import-commit:disabled { background: #cbd5e1; color: #64748b; }
+
+.import-progress-overlay {
+  position: absolute; inset: 0; z-index: 260; display: flex; align-items: center; justify-content: center;
+  padding: 24px; background: rgba(15,23,42,0.62);
+}
+.import-progress-overlay[hidden] { display: none; }
+.import-progress-card { width: 100%; max-width: 300px; padding: 22px 20px; border-radius: 22px; background: #f7f8f7; text-align: center; }
+.import-progress-title { font-size: 14px; font-weight: 700; color: #0f172a; margin-bottom: 14px; }
+.import-progress-bar { height: 10px; border-radius: 99px; background: #e2e8f0; overflow: hidden; }
+.import-progress-fill { width: 0; height: 100%; border-radius: 99px; background: #0d9488; transition: width 0.2s ease; }
+.import-progress-text { font-size: 12px; font-weight: 600; color: #64748b; margin-top: 10px; }
+
+.phone-frame.dark-mode .import-summary-cell,
+.phone-frame.dark-mode .import-select,
+.phone-frame.dark-mode .import-amount { background: #1e293b; border-color: #334155; }
+.phone-frame.dark-mode .import-amount:focus-within {
+  background: #0f172a; border-color: #334155; outline: none; box-shadow: none;
+}
+.phone-frame.dark-mode .import-summary-title,
+.phone-frame.dark-mode .import-summary-cell .v,
+.phone-frame.dark-mode .import-card-name,
+.phone-frame.dark-mode .import-select-value,
+.phone-frame.dark-mode .import-final-title,
+.phone-frame.dark-mode .import-final-after,
+.phone-frame.dark-mode .import-progress-title { color: #f1f5f9; }
+.phone-frame.dark-mode .import-amount-input { color: #f1f5f9; background: transparent; -webkit-appearance: none; appearance: none; }
+.phone-frame.dark-mode .import-amount-after .import-amount-input { color: #2dd4bf; }
+.phone-frame.dark-mode .import-csv-row { background: #0f172a; border-color: #334155; }
+.phone-frame.dark-mode .import-csv-row-name { color: #e2e8f0; }
+.phone-frame.dark-mode .import-csv-row-sub,
+.phone-frame.dark-mode .import-summary-cell .k,
+.phone-frame.dark-mode .import-summary-note,
+.phone-frame.dark-mode .import-field-hint,
+.phone-frame.dark-mode .import-field-label,
+.phone-frame.dark-mode .import-final-note,
+.phone-frame.dark-mode .import-final-name,
+.phone-frame.dark-mode .import-progress-text,
+.phone-frame.dark-mode .import-skipped-item,
+.phone-frame.dark-mode .import-footer-summary { color: #94a3b8; }
+.phone-frame.dark-mode .import-skipped-item span { color: #cbd5e1; }
+.phone-frame.dark-mode .import-skipped-item { border-top-color: #334155; }
+.phone-frame.dark-mode .import-field-after { border-top-color: #334155; }
+.phone-frame.dark-mode .import-footer { background: #1e293b; border-top-color: #334155; }
+.phone-frame.dark-mode .import-commit:disabled { background: #334155; color: #64748b; }
+.phone-frame.dark-mode .import-progress-card { background: #1e293b; border: 1px solid #334155; }
+.phone-frame.dark-mode .import-progress-bar { background: #334155; }
+.phone-frame.dark-mode .import-skipped > summary { color: #fbbf24; }
+

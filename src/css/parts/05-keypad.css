@@ -1,0 +1,80 @@
+/* ==================== KEYPAD NOMINAL (KOMPONEN BERSAMA) ==================== */
+.money-keypad {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 120;
+  display: flex; flex-direction: column;
+  padding: 10px 16px calc(env(safe-area-inset-bottom, 0px) + 10px);
+  background: var(--kasku-surface-app);
+  border-top: 1px solid var(--kasku-outline);
+}
+.money-keypad[hidden] { display: none; }
+.money-keypad-grid {
+  display: grid; grid-template-columns: repeat(4, 1fr);
+  grid-template-rows: repeat(4, minmax(56px, auto)); gap: 8px;
+}
+.money-key {
+  display: flex; align-items: center; justify-content: center;
+  min-height: 56px; padding: 0; border: none; border-radius: 16px;
+  background: var(--kasku-surface); color: var(--kasku-on-surface);
+  font-size: 20px; font-weight: 700; line-height: 1; cursor: pointer;
+  user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
+  transition: transform 0.08s ease, background-color 0.15s ease, opacity 0.15s ease;
+}
+.money-key:active { transform: scale(0.94); background: var(--kasku-surface-variant); }
+.money-key[data-key="1"] { grid-area: 1 / 1; }
+.money-key[data-key="2"] { grid-area: 1 / 2; }
+.money-key[data-key="3"] { grid-area: 1 / 3; }
+.money-key[data-key="del"] { grid-area: 1 / 4; }
+.money-key[data-key="4"] { grid-area: 2 / 1; }
+.money-key[data-key="5"] { grid-area: 2 / 2; }
+.money-key[data-key="6"] { grid-area: 2 / 3; }
+.money-key[data-key="7"] { grid-area: 3 / 1; }
+.money-key[data-key="8"] { grid-area: 3 / 2; }
+.money-key[data-key="9"] { grid-area: 3 / 3; }
+.money-key[data-key="0"] { grid-area: 4 / 2; }
+.money-key[data-key="000"] { grid-area: 4 / 3; font-size: 17px; }
+.money-key[data-key="done"] {
+  grid-area: 2 / 4 / 5 / 5;
+  background: var(--kasku-primary); color: var(--kasku-on-primary);
+  font-size: 14px; font-weight: 600;
+}
+.money-key[data-key="done"]:active { background: var(--kasku-primary); opacity: 0.86; }
+.money-key[data-key="del"] {
+  background: transparent; color: var(--kasku-on-surface-muted); font-size: 18px;
+}
+.money-key[data-key="del"]:active { background: var(--kasku-surface-variant); }
+.money-key-blank { grid-area: 4 / 1; }
+
+/* Form di atas keypad tetap bisa di-scroll dan tombol Simpan tidak tertutup. */
+.phone-frame.keypad-open .screen {
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 76px + var(--kasku-keypad-offset, 0px));
+}
+.phone-frame.keypad-open .modal-sheet {
+  padding-bottom: calc(36px + var(--kasku-keypad-offset, 0px));
+}
+
+/* Indikator kolom nominal aktif cukup memakai caret buatan. Garis kotak hijau
+   tidak dipakai karena tertinggal pada kolom yang sudah tidak disentuh. */
+input.kasku-nominal-aktif {
+  outline: none;
+  box-shadow: none;
+}
+
+/* Kursor berkedip di ujung angka nominal aktif, seperti saat mengetik. */
+.nominal-caret {
+  position: absolute;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--kasku-primary, #0d9488);
+  animation: nominal-caret-blink 1.05s step-end infinite;
+  pointer-events: none;
+  z-index: 2;
+}
+.phone-frame.dark-mode .nominal-caret { background: var(--kasku-primary, #2dd4bf); }
+@keyframes nominal-caret-blink {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nominal-caret { animation: none; }
+}
+
