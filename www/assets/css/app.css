@@ -901,6 +901,11 @@ input[type="date"] {
 #screen-import.active {
   display: flex; flex-direction: column; padding-bottom: 0; overflow: hidden;
 }
+/* Strip safe-area (.screen::before) adalah flex item di layar ini. Tanpa ini,
+   saat konten melebihi tinggi layar strip ikut menyusut (flex-shrink) sehingga
+   margin Bottom negatifnya tidak lagi mengompensasi tinggi dan seluruh header
+   (back/judul/nama file) tertarik naik menimpa status bar. */
+#screen-import::before { flex-shrink: 0; }
 .import-header { flex: 0 0 auto; padding-left: 20px; padding-right: 20px; }
 .import-body {
   flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch;
@@ -1274,11 +1279,11 @@ textarea:-webkit-autofill {
   padding-bottom: calc(36px + var(--kasku-keypad-offset, 0px));
 }
 
-/* Indikator kolom nominal yang sedang aktif (P2.1): garis kursor terlihat. */
+/* Indikator kolom nominal aktif cukup memakai caret buatan. Garis kotak hijau
+   tidak dipakai karena tertinggal pada kolom yang sudah tidak disentuh. */
 input.kasku-nominal-aktif {
-  outline: 3px solid var(--kasku-primary, #0d9488);
-  outline-offset: 2px;
-  box-shadow: 0 0 0 6px rgba(13, 148, 136, 0.18);
+  outline: none;
+  box-shadow: none;
 }
 
 /* Kursor berkedip di ujung angka nominal aktif, seperti saat mengetik. */

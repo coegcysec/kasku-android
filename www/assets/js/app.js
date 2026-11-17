@@ -3568,8 +3568,10 @@
   function importFormatAmount(value) {
     const amount = Number(value);
     if (!Number.isFinite(amount)) return '';
-    const rounded = Math.round(amount);
-    return rounded ? rounded.toLocaleString('id-ID') : '';
+    // Nol harus tampil sebagai "0", bukan kosong. Field kosong dibaca sebagai
+    // "pakai nilai default" oleh onImportAmountInput, sehingga saldo 0 yang
+    // ditimpa saat fokus berpindah akan kembali ke saldo semula.
+    return Math.round(amount).toLocaleString('id-ID');
   }
 
   function parseImportAmount(value) {
@@ -3689,8 +3691,10 @@
             : ['tf', 'tr', 'transfer', 'transferencia'].includes(flow) ? 'transfer' : null;
         if (!type) throw new Error(`jenis aliran "${value(columns.flow) || 'kosong'}" tidak dikenali`);
         const amountRaw = value(columns.amount);
-        const amount = Number(amountRaw.replace(/[^\d]/g, ''));
-        if (!amountRaw || !Number.isSafeInteger(amount) || amount <= 0) {
+        const amountDigits = amountRaw.replace(/[^\d]/g, '');
+        const amount = Number(amountDigits || 0);
+        // Nominal kosong atau "0" diterima (dibaca 0); teks tanpa angka tetap ditolak.
+        if ((amountRaw && !amountDigits) || !Number.isSafeInteger(amount)) {
           throw new Error(`nominal "${amountRaw || 'kosong'}" tidak valid`);
         }
         const date = importedDate(value(columns.date));
@@ -3767,7 +3771,8 @@
       accountOrder: [],
       mapping: new Map(),
       groups: new Map(),
-      groupOrder: []
+      groupOrder: [],
+      saldoEdited: false
     };
     for (const transaction of parsed.transactions) {
       for (const contribution of importedTransactionContributions(transaction)) {
@@ -4304,8 +4309,11 @@
       return Number.isFinite(opening) && Math.round(opening) !== 0;
     });
     const repairCount = built.repairs.length;
+    // Saldo yang sengaja diedit user (mis. diset 0 semua) tetap merupakan
+    // perubahan yang ingin diimpor, walaupun transaksinya duplikat dan saldo
+    // akhir hitungannya nol — jangan nonaktifkan tombol pada kasus ini.
     button.disabled = issues.length > 0 || cardsState.blocked ||
-      (!built.records.length && !repairCount && !hasOpening);
+      (!built.records.length && !repairCount && !hasOpening && !importSession.saldoEdited);
     summary.classList.toggle('error', issues.length > 0 || cardsState.blocked);
     if (cardsState.blocked) {
       summary.textContent = cardsState.message;
@@ -4405,6 +4413,10 @@
       updateImportDerived();
       return;
     }
+    // User sengaja mengubah kolom "Saldo akun saat ini" (termasuk mengetik 0
+    // atau mengosongkannya). Tandai supaya tombol Impor tetap aktif walaupun
+    // transaksi hasil hitung dan saldo akhirnya nol semua.
+    importSession.saldoEdited = true;
     if (!digits) {
       // Nilai kosong diperlakukan sebagai nilai default (perubahan CSV / saldo aplikasi + perubahan CSV).
       group.opening = 0;
