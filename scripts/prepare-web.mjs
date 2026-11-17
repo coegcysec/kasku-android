@@ -50,6 +50,14 @@ await build({
   target: 'es2020',
   outfile: 'www/assets/js/report-export.js',
 });
+await build({
+  entryPoints: ['src/app/main.js'],
+  bundle: true,
+  format: 'iife',
+  platform: 'browser',
+  target: 'es2020',
+  outfile: 'www/assets/js/app.js',
+});
 const tailwindCli = 'node_modules/@tailwindcss/cli/dist/index.mjs';
 const { stdout, stderr } = await execFileAsync(process.execPath, [
   tailwindCli,
