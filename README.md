@@ -31,7 +31,11 @@ kasku-android/
 │   └── icon/                # Sumber ikon/splash aplikasi
 ├── sample data/             # Contoh CSV impor (dipakai build/skrip)
 ├── scripts/                 # Skrip build web, entry bundling, build Android, cek versi
-├── www/                     # Sumber web yang dibundle ke WebView
+├── src/                     # Sumber kebenaran (generated -> www/)
+│   ├── app/parts/           # Potongan main.js (24 file, dirakit urut)
+│   ├── css/parts/           # Potongan app.css (7 file, dirakit urut)
+│   └── html/parts/          # Potongan index.html (18 file, dirakit urut)
+├── www/                     # Web root untuk WebView (generated; jangan diedit manual)
 │   ├── index.html
 │   └── assets/{css,js,webfonts}/
 ├── capacitor.config.cjs     # Konfigurasi Capacitor
@@ -55,6 +59,9 @@ npm install
 # siapkan/bundle aset web (Tailwind, Font Awesome, JS bundle)
 npm run web:build
 
+# validasi kontrak global (262 fungsi, 85 handler HTML, 8 variabel shared)
+npm run check:globals
+
 # sinkronkan ke proyek Android
 npm run android:sync
 
@@ -67,6 +74,8 @@ Build APK debug (Windows/terminal, akan sync + `assembleDebug` dan menyalin ke `
 ```bash
 npm run android:build:debug
 ```
+
+> `www/index.html`, `www/assets/css/app.css`, dan `www/assets/js/app.js` dihasilkan dari `src/` oleh `npm run web:build` — jangan mengeditnya langsung. Jalankan `npm run check:globals` bila mengubah handler HTML atau ekspor fungsi.
 
 Alternatif manual (setelah sync):
 

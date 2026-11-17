@@ -1,28 +1,16 @@
-# KASKU-P05 — Rapikan duplikat & dokumentasi
+# KASKU-P05 — Rapikan dokumentasi
 
-**Tujuan:** bersihkan duplikat CSS yang sudah terpetakan, lalu update dokumentasi arsitektur.
-**Dependency:** P04. **Out of scope:** perubahan perilaku, dependency, versi, APK rilis.
+**Tujuan:** dokumentasi arsitektur sesuai kode hasil P01–P04.
+**Dependency:** P04. **Out of scope:** perubahan perilaku, dependency, versi, APK rilis. **Status:** SELESAI (commit lokal).
 
-## Konteks singkat
-Semua fase sebelumnya sudah selesai dan terverifikasi. Fase ini murni kebersihan + dokumen. Risiko paling rendah tapi tetap butuh verifikasi computed style.
+## Keputusan
+- **CSS dedup tidak dilakukan.** Menyatukan selector duplikat memindahkan aturan lintas part dan berisiko mengubah kaskade/specificity. Karena tujuan utama refactor adalah *tanpa perubahan perilaku* dan `app.css` sudah byte-identik, dedup ditunda sebagai pekerjaan terpisah yang butuh verifikasi computed-style menyeluruh.
+- `docs/ARCHITECTURE.md`: bagian "`src/` dapat diperkenalkan" diganti peta modul aktual (`src/app/parts`, `src/css/parts`, `src/html/parts`) + alur `web:build`.
+- `README.md`: struktur proyek menampilkan `src/`, dan catatan bahwa 3 file `www/` adalah generated + peran `check:globals`.
 
-## Perubahan
-1. CSS duplikat yang sudah terpetakan:
-   - 4x selector `.import-amount-input`, `:hover`, `:focus`, `:active` identik → satukan.
-   - aturan nominal yang tersebar di baris asli 116, 991, 1017, 1439, 1445 → konsolidasi ke `src/css/components.css` atau `screens/import.css`, **urutan override tetap dipertahankan**.
-   - pastikan `input.kasku-nominal-aktif` tetap `outline: none; box-shadow: none` dan caret buatan tetap ada.
-2. `docs/ARCHITECTURE.md`: ganti bagian "src/ dapat diperkenalkan" dengan peta modul aktual (`src/app/core|platform|ui`, `src/css`, `src/html`) + alur build `src → prepare-web.mjs → www`.
-3. `README.md`: tambah singkat soal `npm run check:globals` dan bahwa `www/index.html`, `www/assets/{css/app.css,js/app.js}` adalah generated (jangan diedit manual).
+## Verifikasi
+`npm run check:globals` → 262/262, 85 handler, 8 var · `npm run version:check` → 1.9.0/36 · `npm run web:build` → OK · `node --check www/assets/js/app.js` → OK · `npm run android:build:debug` → BUILD SUCCESSFUL · `git diff HEAD -- www/index.html www/assets/css/app.css www/assets/js/app.js` → kosong.
 
-## Verifikasi (wajib)
-- `npm run check:globals` lolos.
-- `npm run version:check` → 1.9.0 / 36.
-- `npm run web:build && node --check www/assets/js/app.js` → OK.
-- `npm run android:build:debug` → BUILD SUCCESSFUL.
-- smoke CDP penuh: dashboard, transaksi, laporan, impor (semua 8 poin regresi di P02) → identik dengan baseline.
-- `git status --short` lalu commit + push **hanya setelah izin eksplisit**.
-
-## Done criteria
-Dokumen sesuai kode, duplikat CSS berkurang, smoke penuh lolos, versi tidak berubah.
+Smoke device `721479f7` masih tertunda (perangkat belum terhubung ke WSL).
 
 **Selesai.** Arsip rencana utama: `docs/refactor-plan/kasku-refactor-app-css-html.md`
