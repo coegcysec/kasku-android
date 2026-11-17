@@ -45,6 +45,9 @@ Rencana per fase: `kasku-00-guardrail.md` … `kasku-05-cleanup-docs.md`.
 ## Verifikasi akhir
 `npm run web:build` → build-main 6172 + build-css 1668 + build-html 1317 + check-globals OK · `npm run version:check` → 1.9.0/36 · `node --check www/assets/js/app.js` → OK · `git diff HEAD -- www/{index.html,assets/css/app.css,assets/js/app.js}` → kosong · `npm run android:build:debug` → BUILD SUCCESSFUL.
 
-## Sisa pekerjaan
-- Smoke perangkat `721479f7` belum dijalankan (perangkat belum terhubung ke WSL). A/B headless P01 sudah identik untuk 85 handler, `importFormatAmount(0)`, dan keypad `0`.
+## Smoke perangkat (SELESAI)
+Smoke perangkat `721479f7` **lolos** (Android 13 / WebView 157, CDP); rekaman `/tmp/opencode/smoke-device-final.txt`. Semua 8 guard regresi P02 lolos: 85/85 handler, `importFormatAmount(0)="0"`, CSV 0/kosong → amount [0,0] + `abc` diskip + tombol Impor aktif, strip 34px/-34px/flex-shrink 0, header 0 / back 46 / footer 777.2 / commit 814.5, keypad `0`→"0"→`5`→"5", kotak hijau tidak muncul.
+
+## Catatan build
 - `tailwind.css` berubah tiap build (class `.flex-shrink`); di-restore setelah build.
+- Error console yang muncul adalah `[StorageInit]` dari `native-bridge.js` dan 404 `favicon.ico` — keduanya bawaan, bukan regresi refactor.

@@ -21,9 +21,9 @@ Daftar lengkap 262 nama tidak ditaruh di doc; sumber kebenaran adalah blok `inst
 - `npm run check:globals` → 262/262 fungsi, 85 handler HTML, 8 var shared.
 - `npm run web:build` → sukses; `node --check www/assets/js/app.js` → OK.
 - `npm run android:build:debug` → BUILD SUCCESSFUL, APK `output/KasKu-1.9.0-debug.apk`.
-- Install ke `721479f7`, pasang forward CDP, jalankan smoke P00 → hasil **sama** dengan baseline (tertunda: perangkat belum terhubung; A/B headless sudah identik).
+- Install ke `721479f7`, pasang forward CDP, jalankan smoke P00 → hasil **sama** dengan baseline (lolos di `721479f7`; rekaman `/tmp/opencode/smoke-device-final.txt`).
 
 ## Done criteria
-`app.js` sudah di-generate, 262 kontrak lolos, commit lokal `86e886b` dibuat; smoke device masih tertunda.
+`app.js` sudah di-generate, 262 kontrak lolos, commit lokal `86e886b` dibuat; smoke device lolos di `721479f7`.
 
 **Lanjut:** `kasku-02-js-split.md`

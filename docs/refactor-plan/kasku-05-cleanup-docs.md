@@ -11,6 +11,6 @@
 ## Verifikasi
 `npm run check:globals` → 262/262, 85 handler, 8 var · `npm run version:check` → 1.9.0/36 · `npm run web:build` → OK · `node --check www/assets/js/app.js` → OK · `npm run android:build:debug` → BUILD SUCCESSFUL · `git diff HEAD -- www/index.html www/assets/css/app.css www/assets/js/app.js` → kosong.
 
-Smoke device `721479f7` masih tertunda (perangkat belum terhubung ke WSL).
+Smoke device `721479f7` lolos — rekaman `/tmp/opencode/smoke-device-final.txt`.
 
 **Selesai.** Arsip rencana utama: `docs/refactor-plan/kasku-refactor-app-css-html.md`

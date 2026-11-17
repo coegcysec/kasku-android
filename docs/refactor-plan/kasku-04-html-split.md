@@ -24,6 +24,6 @@ Urutan 8 script di `17-scripts.html`: capacitor-sqlite → kasku-security → sa
 Catatan: `tailwind.css` berubah tiap build; restore via `git checkout -- www/assets/css/tailwind.css`.
 
 ## Done criteria
-18 parts, `index.html` byte-identik, 85 handler utuh, tidak ada error console baru. Smoke device `721479f7` masih tertunda (perangkat belum terhubung ke WSL).
+18 parts, `index.html` byte-identik, 85 handler utuh, tidak ada error console baru. Smoke device `721479f7` lolos: 85/85 handler resolve, 0 error console baru (hanya `[StorageInit]` dari native-bridge & 404 favicon).
 
 **Lanjut:** `kasku-05-cleanup-docs.md`
