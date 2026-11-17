@@ -1,0 +1,30 @@
+  <!-- ==================== IMPORT CSV ==================== -->
+  <div id="screen-import" class="screen">
+    <div class="screen-header import-header flex items-center gap-3">
+      <button onclick="cancelImportPreview()" class="w-9 h-9 rounded-full bg-slate-100 flex items-center justify-center flex-shrink-0">
+        <i class="fas fa-arrow-left text-slate-600"></i>
+      </button>
+      <div class="min-w-0 flex-1">
+        <h1 class="text-xl font-bold text-slate-800">Pratinjau Impor</h1>
+        <p class="text-xs text-slate-500 truncate" id="importFileName">CSV</p>
+      </div>
+    </div>
+    <div id="importBody" class="import-body">
+      <div id="importFileSummary"></div>
+      <div id="importSkipped"></div>
+      <div id="importAccountCards" class="import-cards"></div>
+      <div id="importFinalSummary" class="card import-final" hidden></div>
+    </div>
+    <div class="import-footer">
+      <p id="importFooterSummary" class="import-footer-summary"></p>
+      <button type="button" id="importCommitButton" onclick="commitImport()" class="import-commit">Impor</button>
+    </div>
+    <div id="importProgress" class="import-progress-overlay" hidden>
+      <div class="import-progress-card">
+        <p class="import-progress-title">Mengimpor data\u2026</p>
+        <div class="import-progress-bar"><div id="importProgressFill" class="import-progress-fill"></div></div>
+        <p id="importProgressText" class="import-progress-text">0%</p>
+      </div>
+    </div>
+  </div>
+

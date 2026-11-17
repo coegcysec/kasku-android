@@ -1,29 +1,29 @@
 # KASKU-P04 — Pecah index.html
 
-**Tujuan:** `www/index.html` jadi hasil assemble dari `src/html/`.
-**Dependency:** P03. **Out of scope:** ubah markup perilaku, handler, urutan script.
+**Tujuan:** `www/index.html` jadi hasil assemble dari `src/html/parts/`.
+**Dependency:** P03. **Out of scope:** ubah markup perilaku, handler, urutan script. **Status:** SELESAI (commit lokal).
 
-## Konteks singkat
-1.316 baris, 14 screen, 200 inline `onclick`, 86 fungsi global (kontrak di P01). `prepare-web.mjs` sekarang masih `await access('www/index.html')` — harus diubah jadi **generate** index.html, bukan baca hasil lama.
+## Keputusan desain
+Sama seperti P02/P03: potongan HTML disatikan persis urutan asli (concat teks). Tidak boleh ada reorder — 2 script tema di `<head>` harus sebelum CSS, 14 screen urut, dan 8 tag script di belakang dengan urutan tetap. Byte-identik adalah syarat.
 
-## Anchor screen (baris asli)
-onboarding-name 62 · onboarding-pin 84 · onboarding-confirm 116 · dashboard 148 · transactions 266 · add 330 · scan 520 · import 554 · budget 584 · reports 625 · report-detail 725 · settings 750 · security 852 · accounts 900.
-Inline script tema di baris **7** dan **39**. Tag script di **1308-1315**.
+## Sumber kebenaran & build
+- `src/html/parts/NN-*.html` = sumber kebenaran (potongan persis; semua part diakhiri newline **kecuali** part terakhir, sesuai file asli).
+- `scripts/build-html.mjs` = merakit parts terurut -> `www/index.html` (menolak urutan putus/duplikat & newline pada part terakhir).
+- `npm run web:build` = `build:main` -> `build:css` -> `build:html` -> `check:globals` -> `prepare-web.mjs`.
+- `scripts/prepare-web.mjs`: `await access('www/index.html')` dihapus karena index.html sekarang di-generate.
+- Baseline P04: 1.317 baris, sha256 `e4b4f5c4…`.
 
-## Perubahan
-1. `src/html/head.html`: meta + **2 inline script tema tetap di `<head>` sebelum CSS**. Kalau dipindah → FOUC/splash berubah.
-2. `src/html/screens/*.html`: 14 file sesuai anchor di atas. Potong persis, jangan ubah atribut/indeks/urutan elemen.
-3. `src/html/modals.html`: semua modal/sheet di luar screen (option picker, dialog, storage recovery, date picker, keypad, progress overlay dll).
-4. `src/html/scripts.html`: 8 tag script **urutan sama persis**: capacitor-sqlite, kasku-security, sample-data, biometric, receipt-scanner, report-export, app, native-bridge.
-5. `scripts/prepare-web.mjs`: ganti `access('www/index.html')` dengan fungsi assemble `head + screens + modals + scripts` → tulis `www/index.html`. Pindahkan pembuatan `sample-data.js` sebelum assemble (urutan sudah benar sekarang).
+## Daftar parts
+00-head (1-35, 2 script tema) · 01-body-prelude 36-60 (script tema #2) · 02-onboard-name · 03-onboard-pin · 04-onboard-confirm · 05-dashboard · 06-transactions · 07-add · 08-scan · 09-import · 10-budget · 11-reports · 12-report-detail · 13-settings · 14-security · 15-accounts (termasuk nav & appToast) · 16-modals 935-1307 · 17-scripts 1308-1317.
 
-## Verifikasi (wajib)
-- Normalisasi whitespace, `diff` index.html sebelum/sesudah → urutan elemen & atribut identik.
-- `npm run check:globals` → 86/86 (ini yang paling penting: kalau partial menghilangkan satu handler, langsung gagal).
-- CDP: semua `onclick` masih resolve; klik alur dashboard → impor → laporan tidak error. Cek `browser_console_messages` level `error` → 0 error baru.
-- `npm run android:build:debug`, install `721479f7`, smoke identik dengan baseline.
+Urutan 8 script di `17-scripts.html`: capacitor-sqlite → kasku-security → sample-data → biometric → receipt-scanner → report-export → app → native-bridge.
+
+## Verifikasi
+`npm run web:build` → OK · `cmp www/index.html /tmp/opencode/index-baseline.html` → identik · `git diff HEAD -- www/index.html www/assets/css/app.css www/assets/js/app.js` → kosong · `npm run check:globals` → 262/262 fungsi, 85 handler HTML, 8 var shared · `node --check www/assets/js/app.js` → OK · `npm run version:check` → 1.9.0/36 · `npm run android:build:debug` → BUILD SUCCESSFUL.
+
+Catatan: `tailwind.css` berubah tiap build; restore via `git checkout -- www/assets/css/tailwind.css`.
 
 ## Done criteria
-`www/index.html` generated, 200 handler utuh, 86 kontrak lolos, tidak ada error console baru.
+18 parts, `index.html` byte-identik, 85 handler utuh, tidak ada error console baru. Smoke device `721479f7` masih tertunda (perangkat belum terhubung ke WSL).
 
 **Lanjut:** `kasku-05-cleanup-docs.md`

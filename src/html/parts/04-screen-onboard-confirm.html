@@ -1,0 +1,32 @@
+  <!-- ==================== ONBOARDING: CONFIRM PIN ==================== -->
+  <div id="screen-onboard-confirm" class="screen pin-screen">
+    <div class="pin-screen-wrapper">
+      <div class="text-center">
+        <h1 class="text-xl font-bold text-slate-800 mb-1">Konfirmasi PIN</h1>
+        <p class="text-slate-500 text-sm">Masukkan ulang PIN yang sama</p>
+      </div>
+
+      <div class="flex justify-center gap-4" id="pinDotsConfirm" role="status" aria-live="polite">
+        <div class="pin-dot" data-idx="0"></div>
+        <div class="pin-dot" data-idx="1"></div>
+        <div class="pin-dot" data-idx="2"></div>
+        <div class="pin-dot" data-idx="3"></div>
+      </div>
+
+      <div class="grid grid-cols-3 gap-4 justify-items-center max-w-xs mx-auto">
+        <button type="button" class="keypad-btn" onclick="pressConfirm(1)" aria-label="1">1</button>
+        <button type="button" class="keypad-btn" onclick="pressConfirm(2)" aria-label="2">2</button>
+        <button type="button" class="keypad-btn" onclick="pressConfirm(3)" aria-label="3">3</button>
+        <button type="button" class="keypad-btn" onclick="pressConfirm(4)" aria-label="4">4</button>
+        <button type="button" class="keypad-btn" onclick="pressConfirm(5)" aria-label="5">5</button>
+        <button type="button" class="keypad-btn" onclick="pressConfirm(6)" aria-label="6">6</button>
+        <button type="button" class="keypad-btn" onclick="pressConfirm(7)" aria-label="7">7</button>
+        <button type="button" class="keypad-btn" onclick="pressConfirm(8)" aria-label="8">8</button>
+        <button type="button" class="keypad-btn" onclick="pressConfirm(9)" aria-label="9">9</button>
+        <div class="keypad-btn keypad-spacer" aria-hidden="true"></div>
+        <button type="button" class="keypad-btn" onclick="pressConfirm(0)" aria-label="0">0</button>
+        <button type="button" class="keypad-btn" onclick="deleteConfirm()" aria-label="Hapus satu digit"><i class="fas fa-backspace text-xl" aria-hidden="true"></i></button>
+      </div>
+    </div>
+  </div>
+

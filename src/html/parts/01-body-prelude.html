@@ -1,0 +1,25 @@
+<body class="min-h-screen">
+
+<div class="phone-frame relative" id="app">
+  <script>
+    // Pasang tema awal ke container aplikasi sebelum frame pertama digambar.
+    (function () {
+      var app = document.getElementById('app');
+      if (app && window.__kaskuThemeDark) app.classList.add('dark-mode');
+    })();
+  </script>
+  <div id="appBootOverlay" class="app-boot-overlay" role="status" aria-live="polite">
+    <div class="app-boot-logo"><i class="fas fa-wallet" aria-hidden="true"></i></div>
+    <p class="app-boot-title">KasKu</p>
+    <p class="app-boot-subtitle" id="appBootMessage">Menyiapkan data...</p>
+  </div>
+  <div class="notch" hidden></div>
+  <div class="status-bar" hidden>
+    <span>9:41</span>
+    <div class="flex gap-1.5 items-center">
+      <i class="fas fa-signal text-xs"></i>
+      <i class="fas fa-wifi text-xs"></i>
+      <i class="fas fa-battery-full text-xs"></i>
+    </div>
+  </div>
+

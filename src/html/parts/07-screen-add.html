@@ -1,0 +1,190 @@
+  <!-- ==================== ADD TRANSACTION ==================== -->
+  <div id="screen-add" class="screen px-5">
+    <div class="screen-header flex items-center gap-3 mb-5">
+      <button onclick="goBack()" class="w-9 h-9 rounded-full bg-slate-100 flex items-center justify-center">
+        <i class="fas fa-arrow-left text-slate-600"></i>
+      </button>
+      <h1 class="text-xl font-bold text-slate-800" id="addTitle">Catat Transaksi</h1>
+    </div>
+
+    <div id="txTypeTabs" class="flex bg-slate-100 rounded-xl p-1 mb-5">
+      <button id="type-expense" onclick="setType('expense')" class="flex-1 py-2.5 rounded-lg text-sm font-semibold bg-white shadow text-red-500">Pengeluaran</button>
+      <button id="type-income" onclick="setType('income')" class="flex-1 py-2.5 rounded-lg text-sm font-medium text-slate-500">Pemasukan</button>
+      <button id="type-transfer" onclick="setType('transfer')" class="flex-1 py-2.5 rounded-lg text-sm font-medium text-slate-500">Transfer</button>
+    </div>
+
+    <!-- Mode edit: tipe terkunci. Satu segmen (bukan tombol) di posisi tab tipe. -->
+    <div id="txTypeLocked" class="flex bg-slate-100 rounded-xl p-1 mb-5" hidden>
+      <div id="txTypeLockedLabel" class="flex-1 py-2.5 rounded-lg text-sm font-semibold bg-white shadow text-red-500 text-center">Pengeluaran</div>
+    </div>
+
+    <div id="txEntryFields">
+
+    <div class="mb-5">
+      <input type="text" class="amount-input" value="Rp 0" id="amountInput" inputmode="numeric" autocomplete="off" data-money-input data-money-required readonly />
+    </div>
+
+    <!-- Date: Hari ini / Kemarin / Atur tanggal -->
+    <div class="mb-4">
+      <label class="text-xs font-medium text-slate-500 mb-2 block">Tanggal</label>
+      <div class="flex gap-2 mb-2" id="dateChips">
+        <button class="date-chip active" data-d="today" onclick="setDateChip('today')">Hari ini</button>
+        <button class="date-chip" data-d="yesterday" onclick="setDateChip('yesterday')">Kemarin</button>
+        <button class="date-chip" data-d="custom" onclick="setDateChip('custom')">Atur tanggal</button>
+      </div>
+      <input type="date" id="txDate" class="w-full date-custom app-date-input" readonly onclick="openDatePicker('txDate')" onchange="onCustomDate()" />
+    </div>
+
+    <p class="text-sm font-medium text-slate-600 mb-2">Kategori</p>
+    <div class="category-grid mb-3" id="categoryGrid">
+      <div class="cat-btn selected" data-cat="Makan" onclick="selectCat(this)">
+        <div class="cat-icon bg-orange-500"><i class="fas fa-utensils"></i></div><span>Makan</span>
+      </div>
+      <div class="cat-btn" data-cat="Transport" onclick="selectCat(this)">
+        <div class="cat-icon bg-blue-500"><i class="fas fa-bus"></i></div><span>Transport</span>
+      </div>
+      <div class="cat-btn" data-cat="Belanja" onclick="selectCat(this)">
+        <div class="cat-icon bg-purple-500"><i class="fas fa-shopping-bag"></i></div><span>Belanja</span>
+      </div>
+      <div class="cat-btn" data-cat="Tagihan" onclick="selectCat(this)">
+        <div class="cat-icon bg-slate-500"><i class="fas fa-bolt"></i></div><span>Tagihan</span>
+      </div>
+      <div class="cat-btn" data-cat="Kesehatan" onclick="selectCat(this)">
+        <div class="cat-icon bg-pink-500"><i class="fas fa-heart"></i></div><span>Kesehatan</span>
+      </div>
+      <div class="cat-btn" data-cat="Hiburan" onclick="selectCat(this)">
+        <div class="cat-icon bg-indigo-500"><i class="fas fa-gamepad"></i></div><span>Hiburan</span>
+      </div>
+      <div class="cat-btn" data-cat="Rumah" onclick="selectCat(this)">
+        <div class="cat-icon bg-emerald-500"><i class="fas fa-home"></i></div><span>Rumah</span>
+      </div>
+      <div class="cat-btn" data-cat="Lainnya" onclick="selectCat(this)">
+        <div class="cat-icon bg-teal-500"><i class="fas fa-ellipsis-h"></i></div><span>Lainnya</span>
+      </div>
+    </div>
+
+    <!-- Sub Kategori -->
+    <div class="mb-4">
+      <label class="text-xs font-medium text-slate-500 mb-1 block">Sub Kategori (opsional)</label>
+      <input type="hidden" id="txSubCat" value="" />
+      <div id="txSubCatChips" class="flex flex-wrap gap-2" role="group" aria-label="Pilihan sub kategori"></div>
+    </div>
+
+    <!-- Merchant -->
+    <div class="mb-4">
+      <label class="text-xs font-medium text-slate-500 mb-1 block">Merchant / Toko</label>
+      <input type="text" id="txMerchant" placeholder="Contoh: Indomaret, Gojek, Gaji" 
+        class="w-full card p-3 text-sm outline-none border border-slate-100" />
+    </div>
+
+    <!-- Catatan -->
+    <div class="mb-4">
+      <label class="text-xs font-medium text-slate-500 mb-1 block">Catatan (opsional)</label>
+      <textarea id="txNote" rows="1" style="field-sizing: content" enterkeyhint="done" onkeydown="if (event.key === 'Enter') { event.preventDefault(); this.blur(); }" placeholder="Contoh: Makan siang bareng teman, promo cashback..." 
+        class="w-full card p-3 text-sm outline-none border border-slate-100 resize-none"></textarea>
+    </div>
+
+    <div class="mb-6">
+      <label class="text-xs font-medium text-slate-500 mb-1 block">Akun</label>
+      <div class="card p-3 flex items-center justify-between cursor-pointer" onclick="openAccountPicker()">
+        <div class="flex items-center gap-3">
+          <div class="account-logo bg-emerald-500" id="selectedAccLogo">C</div>
+          <span class="text-sm font-medium text-slate-800" id="selectedAccName">Cash</span>
+        </div>
+        <i class="fas fa-chevron-down text-slate-400 text-xs"></i>
+      </div>
+    </div>
+
+    </div>
+
+    <!-- Transfer antar akun (dicatat manual dari form ini) -->
+    <div id="transferFields" class="space-y-4 hidden" hidden>
+      <div>
+        <label class="text-xs font-medium text-slate-500 mb-1 block">Nominal</label>
+        <input type="text" id="transferAmount" value="Rp 0" inputmode="numeric" autocomplete="off" class="amount-input" data-money-input data-money-required readonly />
+      </div>
+      <div>
+        <label class="text-xs font-medium text-slate-500 mb-2 block">Tanggal</label>
+        <div class="flex gap-2 mb-2" id="transferDateChips">
+          <button type="button" class="date-chip active" data-d="today" onclick="setTransferDateChip('today')">Hari ini</button>
+          <button type="button" class="date-chip" data-d="yesterday" onclick="setTransferDateChip('yesterday')">Kemarin</button>
+          <button type="button" class="date-chip" data-d="custom" onclick="setTransferDateChip('custom')">Atur tanggal</button>
+        </div>
+        <input type="date" id="transferDate" class="w-full date-custom app-date-input" readonly onclick="openDatePicker('transferDate')" />
+      </div>
+      <div>
+        <label class="text-xs font-medium text-slate-500 mb-1 block">Dari</label>
+        <div class="transfer-account-picker">
+          <button type="button" id="transferFromButton" class="transfer-account-trigger" onclick="window.openTransferAccountPicker('from')" aria-haspopup="dialog">
+            <span id="transferFromIcon" class="account-logo transfer-account-icon" aria-hidden="true"></span>
+            <span id="transferFromLabel" class="transfer-account-name">Pilih akun sumber</span>
+            <i class="fas fa-chevron-down text-slate-500" aria-hidden="true"></i>
+          </button>
+          <input type="hidden" id="transferFrom" value="" />
+        </div>
+      </div>
+      <div class="flex justify-center">
+        <div class="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center text-slate-500">
+          <i class="fas fa-arrow-down"></i>
+        </div>
+      </div>
+      <div>
+        <label class="text-xs font-medium text-slate-500 mb-1 block">Ke</label>
+        <div class="transfer-account-picker">
+          <button type="button" id="transferToButton" class="transfer-account-trigger" onclick="window.openTransferAccountPicker('to')" aria-haspopup="dialog">
+            <span id="transferToIcon" class="account-logo transfer-account-icon" aria-hidden="true"></span>
+            <span id="transferToLabel" class="transfer-account-name">Pilih akun tujuan</span>
+            <i class="fas fa-chevron-down text-slate-500" aria-hidden="true"></i>
+          </button>
+          <input type="hidden" id="transferTo" value="" />
+        </div>
+      </div>
+      <div>
+        <label class="text-xs font-medium text-slate-500 mb-2 block">Biaya admin</label>
+        <div class="flex flex-wrap gap-2" id="adminFeeChips">
+          <button type="button" class="date-chip active" data-fee="0" onclick="setAdminFee(this)">Gratis</button>
+          <button type="button" class="date-chip" data-fee="2500" onclick="setAdminFee(this)">Rp 2.500</button>
+          <button type="button" class="date-chip" data-fee="6500" onclick="setAdminFee(this)">Rp 6.500</button>
+          <button type="button" class="date-chip" data-fee="custom" onclick="setAdminFee(this)">Atur sendiri</button>
+        </div>
+        <input type="text" id="customAdminFee" inputmode="numeric" autocomplete="off" placeholder="Masukkan biaya admin" class="w-full card p-3 text-sm outline-none mt-2 hidden" data-money-input readonly hidden />
+      </div>
+      <div>
+        <label class="text-xs font-medium text-slate-500 mb-1 block">Catatan (opsional)</label>
+        <textarea id="transferNote" rows="1" style="field-sizing: content" enterkeyhint="done" onkeydown="if (event.key === 'Enter') { event.preventDefault(); this.blur(); }" placeholder="Contoh: Top up OVO" class="w-full card p-3 text-sm outline-none resize-none"></textarea>
+      </div>
+    </div>
+
+    <!-- Tombol: Simpan & Tambah Lagi + Simpan -->
+    <div class="flex gap-3" id="txSaveButtons">
+      <button onclick="saveTransaction(true)" class="flex-1 py-3.5 rounded-xl border-2 border-primary-600 text-primary-600 font-semibold text-sm">
+        Simpan & Tambah Lagi
+      </button>
+      <button onclick="saveTransaction(false)" class="flex-1 py-3.5 rounded-xl bg-primary-600 text-white font-semibold text-sm shadow-lg shadow-primary-200">
+        Simpan
+      </button>
+    </div>
+    <div id="transferSaveButton" class="flex gap-3 hidden" hidden>
+      <button onclick="saveTransfer(true)" class="flex-1 py-3.5 rounded-xl border-2 border-primary-600 text-primary-600 font-semibold text-sm">
+        Simpan &amp; Tambah Lagi
+      </button>
+      <button onclick="saveTransfer(false)" class="flex-1 py-3.5 rounded-xl bg-primary-600 text-white font-semibold text-sm shadow-lg shadow-primary-200">
+        Transfer
+      </button>
+    </div>
+
+    <!-- Mode edit: tepat dua aksi, "Hapus" (kiri) dan "Simpan" (kanan). -->
+    <div id="txEditButtons" class="flex gap-3 items-center mt-5" hidden>
+      <button type="button" onclick="deleteTransaction()" id="txEditDeleteButton"
+        class="tx-action-danger py-3.5 rounded-xl border font-semibold text-sm">
+        <span>Hapus</span>
+        <i class="fas fa-spinner fa-spin tx-action-spinner" hidden aria-hidden="true"></i>
+      </button>
+      <button type="button" onclick="saveEdit()" id="txEditSaveButton"
+        class="tx-action-primary py-3.5 rounded-xl bg-primary-600 text-white font-semibold text-sm shadow-lg shadow-primary-200">
+        <span>Simpan</span>
+        <i class="fas fa-spinner fa-spin tx-action-spinner" hidden aria-hidden="true"></i>
+      </button>
+    </div>
+  </div>
+

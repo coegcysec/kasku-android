@@ -1,0 +1,373 @@
+  <div id="accountModal" class="modal-overlay" onclick="closeAccountModal(event)">
+    <div class="modal-sheet" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between mb-5">
+        <h2 class="text-lg font-bold text-slate-800">Tambah Akun</h2>
+        <button type="button" class="text-slate-400" onclick="closeAccountModal()"><i class="fas fa-times"></i></button>
+      </div>
+      <div class="flex items-center gap-3 mb-4">
+        <div class="account-logo" id="accountLogoPreview"><i class="fas fa-building-columns"></i></div>
+        <div>
+          <p class="font-semibold text-slate-800" id="accountPreviewName">Akun baru</p>
+          <p class="text-xs text-slate-500" id="accountPreviewType">Bank</p>
+        </div>
+      </div>
+      <label class="block text-sm font-medium text-slate-700 mb-2" for="accountNameInput">Nama akun</label>
+      <input id="accountNameInput" type="text" maxlength="60" autocomplete="off" placeholder="Contoh: BCA, DANA, Bibit"
+        oninput="previewAccount(true)" class="w-full rounded-xl border border-slate-200 px-4 py-3 mb-4">
+      <p class="block text-sm font-medium text-slate-700 mb-2" id="accountTypeLabel">Jenis akun</p>
+      <input type="hidden" id="accountTypeInput" value="Bank" />
+      <button type="button" onclick="openAccountTypePicker('accountTypeInput')" aria-labelledby="accountTypeLabel"
+        class="w-full rounded-xl border border-slate-200 px-4 py-3 mb-4 flex items-center justify-between gap-2 text-left">
+        <span id="accountTypeValue" class="text-sm font-medium text-slate-800">Bank</span>
+        <i class="fas fa-chevron-down text-slate-400 text-xs"></i>
+      </button>
+      <label class="block text-sm font-medium text-slate-700 mb-2" for="accountBalanceInput">Saldo awal (Rp)</label>
+      <input id="accountBalanceInput" type="text" value="Rp 0" inputmode="numeric" autocomplete="off"
+        class="w-full rounded-xl border border-slate-200 px-4 py-3 mb-4" data-money-input readonly>
+      <label class="block text-sm font-medium text-slate-700 mb-2" for="accountInitialNote">Catatan saldo awal (opsional)</label>
+      <textarea id="accountInitialNote" rows="2" class="w-full rounded-xl border border-slate-200 px-4 py-3 mb-5 resize-none"></textarea>
+      <div class="flex gap-3">
+        <button type="button" onclick="closeAccountModal()" class="flex-1 py-3 rounded-xl bg-slate-100 text-slate-700 font-semibold">Batal</button>
+        <button type="button" onclick="saveNewAccount()" class="flex-1 py-3 rounded-xl bg-primary-600 text-white font-semibold">Simpan Akun</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="accountEditModal" class="modal-overlay" onclick="closeEditAccountModal(event)">
+    <div class="modal-sheet max-h-[90%] overflow-y-auto" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between mb-5">
+        <h2 class="text-lg font-bold text-slate-800">Edit Akun</h2>
+        <button type="button" class="text-slate-400" onclick="closeEditAccountModal()" aria-label="Tutup"><i class="fas fa-times"></i></button>
+      </div>
+      <label class="block text-sm font-medium text-slate-700 mb-2" for="editAccountNameInput">Nama akun</label>
+      <input id="editAccountNameInput" type="text" maxlength="60" autocomplete="off"
+        class="w-full rounded-xl border border-slate-200 px-4 py-3 mb-4">
+      <p class="block text-sm font-medium text-slate-700 mb-2" id="editAccountTypeLabel">Jenis akun</p>
+      <input type="hidden" id="editAccountTypeInput" value="Bank" />
+      <button type="button" onclick="openAccountTypePicker('editAccountTypeInput')" aria-labelledby="editAccountTypeLabel"
+        class="w-full rounded-xl border border-slate-200 px-4 py-3 mb-5 flex items-center justify-between gap-2 text-left">
+        <span id="editAccountTypeValue" class="text-sm font-medium text-slate-800">Bank</span>
+        <i class="fas fa-chevron-down text-slate-400 text-xs"></i>
+      </button>
+      <div class="flex items-center justify-between mb-2">
+        <label class="block text-sm font-medium text-slate-700" for="editAccountCurrentBalance">Saldo saat ini</label>
+        <button type="button" onclick="toggleEditAccountBalanceSign()" id="editAccountBalanceSignButton"
+          class="px-3 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-semibold">+/-</button>
+      </div>
+      <input id="editAccountCurrentBalance" type="text" inputmode="numeric" autocomplete="off"
+        class="w-full rounded-xl border border-slate-200 px-4 py-3 mb-2" data-money-input readonly>
+      <p class="text-xs text-slate-500 mb-4">Perubahan saldo akan dicatat otomatis sebagai transaksi.</p>
+      <div class="mb-5">
+        <label class="block text-sm font-medium text-slate-700 mb-2" for="editAccountNote">Catatan perubahan (opsional)</label>
+        <textarea id="editAccountNote" rows="2" class="w-full rounded-xl border border-slate-200 px-4 py-3 resize-none"></textarea>
+      </div>
+      <button type="button" onclick="deleteAccount()"
+        class="w-full py-3 rounded-xl text-red-600 bg-red-50 font-semibold mb-3">
+        <i class="fas fa-trash-alt mr-2"></i>Hapus Akun
+      </button>
+      <div class="flex gap-3">
+        <button type="button" onclick="closeEditAccountModal()" class="flex-1 py-3 rounded-xl bg-slate-100 text-slate-700 font-semibold">Batal</button>
+        <button type="button" onclick="saveEditedAccount()" class="flex-1 py-3 rounded-xl bg-primary-600 text-white font-semibold">Simpan Perubahan</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="accountPickerModal" class="modal-overlay" onclick="closeAccountPicker()">
+    <div class="modal-sheet" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-lg font-bold text-slate-800">Pilih Akun</h2>
+        <button type="button" class="text-slate-400" onclick="closeAccountPicker()"><i class="fas fa-times"></i></button>
+      </div>
+      <div id="accountPickerList" class="space-y-4 max-h-80 overflow-y-auto"></div>
+    </div>
+  </div>
+
+  <!-- Keypad nominal bersama: dipakai semua input nominal di semua layar. -->
+  <div id="moneyKeypad" class="money-keypad" hidden role="dialog" aria-label="Keypad nominal">
+    <div class="money-keypad-grid">
+      <button type="button" class="money-key" data-key="1" aria-label="1">1</button>
+      <button type="button" class="money-key" data-key="2" aria-label="2">2</button>
+      <button type="button" class="money-key" data-key="3" aria-label="3">3</button>
+      <button type="button" class="money-key" data-key="del" aria-label="Hapus digit terakhir"><i class="fas fa-backspace" aria-hidden="true"></i></button>
+      <button type="button" class="money-key" data-key="4" aria-label="4">4</button>
+      <button type="button" class="money-key" data-key="5" aria-label="5">5</button>
+      <button type="button" class="money-key" data-key="6" aria-label="6">6</button>
+      <button type="button" class="money-key" data-key="7" aria-label="7">7</button>
+      <button type="button" class="money-key" data-key="8" aria-label="8">8</button>
+      <button type="button" class="money-key" data-key="9" aria-label="9">9</button>
+      <span class="money-key-blank" aria-hidden="true"></span>
+      <button type="button" class="money-key" data-key="0" aria-label="0">0</button>
+      <button type="button" class="money-key" data-key="000" aria-label="Tambah tiga nol">000</button>
+      <button type="button" class="money-key" data-key="done">Selesai</button>
+    </div>
+  </div>
+
+  <div id="optionPickerModal" class="modal-overlay" onclick="closeOptionPicker(event)">
+    <div class="modal-sheet max-h-[85%] overflow-y-auto" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-lg font-bold text-slate-800" id="optionPickerTitle">Pilih</h2>
+        <button type="button" class="text-slate-400" onclick="closeOptionPicker()" aria-label="Tutup"><i class="fas fa-times"></i></button>
+      </div>
+      <div id="optionPickerList" class="space-y-2 max-h-80 overflow-y-auto"></div>
+    </div>
+  </div>
+
+  <div id="profileEditorModal" class="modal-overlay" onclick="closeSettingsModal(event, 'profileEditorModal')">
+    <div class="modal-sheet" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between mb-5">
+        <h2 class="text-lg font-bold text-slate-800">Ubah Profil</h2>
+        <button type="button" class="text-slate-400" onclick="closeSettingsModal(null, 'profileEditorModal')" aria-label="Tutup"><i class="fas fa-times"></i></button>
+      </div>
+      <label class="block text-sm font-medium text-slate-700 mb-2" for="profileNameInput">Nama</label>
+      <input id="profileNameInput" type="text" maxlength="60" autocomplete="name" class="w-full rounded-xl border border-slate-200 px-4 py-3 mb-5">
+      <div class="flex gap-3">
+        <button type="button" onclick="closeSettingsModal(null, 'profileEditorModal')" class="flex-1 py-3 rounded-xl bg-slate-100 text-slate-700 font-semibold">Batal</button>
+        <button type="button" onclick="saveProfileChanges()" class="flex-1 py-3 rounded-xl bg-primary-600 text-white font-semibold">Simpan</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="paydayEditorModal" class="modal-overlay" onclick="closeSettingsModal(event, 'paydayEditorModal')">
+    <div class="modal-sheet" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between mb-5">
+        <h2 class="text-lg font-bold text-slate-800">Tanggal Gajian</h2>
+        <button type="button" class="text-slate-400" onclick="closeSettingsModal(null, 'paydayEditorModal')" aria-label="Tutup"><i class="fas fa-times"></i></button>
+      </div>
+      <label class="block text-sm font-medium text-slate-700 mb-2" for="paydayInput">Tanggal setiap bulan</label>
+      <input id="paydayInput" type="text" inputmode="numeric" autocomplete="off" class="w-full rounded-xl border border-slate-200 px-4 py-3 mb-5">
+      <p class="text-xs text-slate-500 mb-4">Jika bulan lebih pendek, tanggal otomatis menyesuaikan ke hari terakhir.</p>
+      <button type="button" onclick="savePayday()" class="w-full py-3 rounded-xl bg-primary-600 text-white font-semibold">Simpan</button>
+    </div>
+  </div>
+
+  <div id="categoryManagerModal" class="modal-overlay" onclick="closeSettingsModal(event, 'categoryManagerModal')">
+    <div class="modal-sheet max-h-[90%] overflow-y-auto" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between mb-5">
+        <h2 class="text-lg font-bold text-slate-800">Kategori & Sub Kategori</h2>
+        <button type="button" class="text-slate-400" onclick="closeSettingsModal(null, 'categoryManagerModal')" aria-label="Tutup"><i class="fas fa-times"></i></button>
+      </div>
+      <p class="block text-sm font-medium text-slate-700 mb-2" id="customCategoryTypeLabel">Jenis transaksi</p>
+      <input type="hidden" id="customCategoryType" value="expense" />
+      <div class="flex bg-slate-100 rounded-xl p-1 mb-4" role="group" aria-labelledby="customCategoryTypeLabel">
+        <button type="button" data-type="expense" onclick="setCategoryManagerType('expense')" class="category-type-btn flex-1 py-2.5 rounded-lg text-sm font-semibold bg-white shadow text-red-500">Pengeluaran</button>
+        <button type="button" data-type="income" onclick="setCategoryManagerType('income')" class="category-type-btn flex-1 py-2.5 rounded-lg text-sm font-medium text-slate-500">Pemasukan</button>
+      </div>
+      <p class="block text-sm font-medium text-slate-700 mb-2" id="existingCategoryLabel">Kategori yang sudah ada</p>
+      <input type="hidden" id="existingCategoryInput" value="" />
+      <div id="existingCategoryChips" class="flex flex-wrap gap-2 mb-2" role="group" aria-labelledby="existingCategoryLabel"></div>
+      <p id="existingCategorySubcategories" class="text-xs text-slate-500 mb-4"></p>
+      <label class="block text-sm font-medium text-slate-700 mb-2" for="customCategoryName">Atau buat nama kategori baru</label>
+      <input id="customCategoryName" type="text" maxlength="40" placeholder="Contoh: Hewan peliharaan (opsional)" class="w-full rounded-xl border border-slate-200 px-4 py-3 mb-4">
+      <label class="block text-sm font-medium text-slate-700 mb-2" for="customSubcategories">Tambahkan sub kategori (pisahkan dengan koma)</label>
+      <input id="customSubcategories" type="text" maxlength="160" placeholder="Contoh: Makanan, Perawatan" class="w-full rounded-xl border border-slate-200 px-4 py-3 mb-4">
+      <button type="button" onclick="saveCustomCategory()" class="w-full py-3 rounded-xl bg-primary-600 text-white font-semibold">Simpan Kategori</button>
+      <div class="mt-5">
+        <h3 class="font-semibold text-slate-800 mb-2">Kategori buatan saya</h3>
+        <div id="customCategoryList" class="space-y-2"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="changePinModal" class="modal-overlay" onclick="closeSettingsModal(event, 'changePinModal')">
+    <div class="modal-sheet" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between mb-5">
+        <h2 class="text-lg font-bold text-slate-800">Ubah PIN</h2>
+        <button type="button" class="text-slate-400" onclick="closeSettingsModal(null, 'changePinModal')" aria-label="Tutup"><i class="fas fa-times"></i></button>
+      </div>
+      <label class="block text-sm font-medium text-slate-700 mb-2" for="currentPinInput">PIN saat ini</label>
+      <input id="currentPinInput" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="current-password" class="w-full rounded-xl border border-slate-200 px-4 py-3 mb-4">
+      <label class="block text-sm font-medium text-slate-700 mb-2" for="newPinInput">PIN baru (4 digit)</label>
+      <input id="newPinInput" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="new-password" class="w-full rounded-xl border border-slate-200 px-4 py-3 mb-4">
+      <label class="block text-sm font-medium text-slate-700 mb-2" for="confirmNewPinInput">Ulangi PIN baru</label>
+      <input id="confirmNewPinInput" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="new-password" class="w-full rounded-xl border border-slate-200 px-4 py-3 mb-5">
+      <button type="button" onclick="saveChangedPin()" class="w-full py-3 rounded-xl bg-primary-600 text-white font-semibold">Simpan PIN Baru</button>
+    </div>
+  </div>
+
+  <div id="totalBudgetModal" class="modal-overlay" onclick="closeTotalBudgetModal(event)">
+    <div class="modal-sheet" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between mb-5">
+        <h2 id="totalBudgetEditorTitle" class="text-lg font-bold text-slate-800">Atur Total Budget</h2>
+        <button type="button" class="text-slate-400" onclick="closeTotalBudgetModal()"><i class="fas fa-times"></i></button>
+      </div>
+      <label class="block text-sm font-medium text-slate-700 mb-2" for="totalBudgetInput">Budget total periode (Rp)</label>
+      <input id="totalBudgetInput" type="text" inputmode="numeric" autocomplete="off"
+        class="w-full rounded-xl border border-slate-200 px-4 py-3 mb-5" data-money-input data-money-required readonly>
+      <button type="button" onclick="saveTotalBudget()" class="w-full py-3 rounded-xl bg-primary-600 text-white font-semibold">Simpan</button>
+    </div>
+  </div>
+
+  <div id="budgetEditorModal" class="modal-overlay" onclick="closeBudgetEditor(event)">
+    <div class="modal-sheet" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between mb-5">
+        <h2 id="budgetEditorTitle" class="text-lg font-bold text-slate-800">Tambah Budget</h2>
+        <button type="button" class="text-slate-400" onclick="closeBudgetEditor()"><i class="fas fa-times"></i></button>
+      </div>
+      <label class="block text-sm font-medium text-slate-700 mb-2">Kategori</label>
+      <div id="budgetCategoryPicker" class="relative mb-4">
+        <button id="budgetCategoryPickerButton" type="button" aria-haspopup="listbox" aria-expanded="false"
+          onclick="toggleBudgetCategoryOptions()" class="budget-category-trigger">
+          <span data-budget-category-label>Pilih kategori</span>
+          <i class="fas fa-chevron-down text-xs"></i>
+        </button>
+        <div id="budgetCategoryOptions" class="budget-category-menu hidden" role="listbox" aria-label="Pilih kategori budget"></div>
+        <input id="budgetCategoryInput" type="hidden">
+      </div>
+      <div id="budgetSubcategorySection" class="hidden mb-4">
+        <label class="block text-sm font-medium text-slate-700 mb-2">Sub kategori</label>
+        <div id="budgetSubcategoryChips" class="flex flex-wrap gap-2" role="group" aria-label="Pilihan sub kategori budget"></div>
+        <input id="budgetSubcategoryInput" type="hidden" value="">
+      </div>
+      <label class="block text-sm font-medium text-slate-700 mb-2" for="budgetAmountInput">Batas budget (Rp)</label>
+      <input id="budgetAmountInput" type="text" inputmode="numeric" autocomplete="off"
+        class="w-full rounded-xl border border-slate-200 px-4 py-3 mb-5" data-money-input data-money-required readonly>
+      <button type="button" onclick="saveBudget()" class="w-full py-3 rounded-xl bg-primary-600 text-white font-semibold">Simpan Budget</button>
+    </div>
+  </div>
+
+  <div id="clearDataModal" class="modal-overlay" onclick="closeClearDataModal(event)">
+    <div class="modal-sheet" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-lg font-bold text-red-600">Konfirmasi Hapus Data</h2>
+        <button type="button" class="text-slate-400" onclick="closeClearDataModal()"><i class="fas fa-times"></i></button>
+      </div>
+      <p class="text-sm text-slate-600 mb-4">Semua transaksi, akun, budget, profil, dan PIN akan dihapus permanen. Ketik <strong>HAPUS</strong> untuk melanjutkan.</p>
+      <input id="clearConfirmInput" type="text" autocomplete="off" placeholder="Ketik HAPUS"
+        oninput="validateClearConfirmation()" class="w-full rounded-xl border border-slate-200 px-4 py-3 mb-4">
+      <div class="flex gap-3">
+        <button type="button" onclick="closeClearDataModal()" class="flex-1 py-3 rounded-xl bg-slate-100 text-slate-700 font-semibold">Batal</button>
+        <button id="confirmClearButton" type="button" onclick="confirmClearAppData()" disabled
+          class="flex-1 py-3 rounded-xl bg-red-600 text-white font-semibold disabled:opacity-50">Hapus Data</button>
+      </div>
+      <p class="text-xs text-slate-500 mt-3 text-center">Hapus hanya saldo dan transaksi, akun tetap tersimpan:</p>
+      <button type="button" onclick="openResetBalanceConfirm()"
+        class="w-full py-3 rounded-xl bg-amber-600 text-white font-semibold">Hapus saldo akun</button>
+    </div>
+  </div>
+
+  <div id="appDialogOverlay" class="app-dialog-overlay" hidden onclick="handleAppDialogBackdrop(event)">
+    <section class="app-dialog-card" role="dialog" aria-modal="true" aria-labelledby="appDialogTitle" aria-describedby="appDialogMessage">
+      <div id="appDialogIcon" class="app-dialog-icon"><i class="fas fa-circle-info"></i></div>
+      <h2 id="appDialogTitle" class="text-lg font-bold text-slate-800 text-center mb-2">KasKu</h2>
+      <p id="appDialogMessage" class="text-sm text-slate-600 text-center whitespace-pre-wrap"></p>
+      <div class="flex gap-3 mt-6">
+        <button id="appDialogCancel" type="button" class="flex-1 py-3 rounded-xl bg-slate-100 text-slate-700 font-semibold hidden" hidden onclick="closeAppDialog(false)">Batal</button>
+        <button id="appDialogConfirm" type="button" class="app-dialog-confirm flex-1 py-3 rounded-xl bg-primary-600 text-white font-semibold" onclick="closeAppDialog(true)">OK</button>
+      </div>
+    </section>
+  </div>
+
+  <div id="storageRecoveryOverlay" class="app-dialog-overlay" hidden>
+    <section class="app-dialog-card" role="dialog" aria-modal="true" aria-labelledby="storageRecoveryTitle" aria-describedby="storageRecoveryMessage">
+      <div class="app-dialog-icon"><i class="fas fa-database" aria-hidden="true"></i></div>
+      <h2 id="storageRecoveryTitle" class="text-lg font-bold text-slate-800 text-center mb-2">Penyimpanan aman tidak dapat dibuka</h2>
+      <p id="storageRecoveryMessage" class="text-sm text-slate-600 text-center whitespace-pre-wrap"></p>
+      <p id="storageRecoveryCode" class="text-xs text-center text-slate-400 mt-2"></p>
+      <p id="storageRecoveryDetail" class="text-xs text-center text-slate-300 mt-1 break-all"></p>
+      <div class="flex gap-3 mt-6">
+        <button id="storageRecoveryCancel" type="button" class="flex-1 py-3 rounded-xl bg-slate-100 text-slate-700 font-semibold" onclick="closeStorageRecovery()">Tutup</button>
+        <button id="storageRecoveryRetry" type="button" class="flex-1 py-3 rounded-xl bg-slate-100 text-slate-700 font-semibold" onclick="retryStorageInit()">Coba lagi</button>
+      </div>
+      <button id="storageRecoveryReset" type="button" class="w-full mt-3 py-3 rounded-xl bg-amber-600 text-white font-semibold" onclick="startStorageReset()">Mulai dari awal</button>
+      <p class="text-xs text-slate-500 mt-3 text-center">Punya cadangan CSV? Simpan dulu, lalu gunakan menu Impor CSV setelah penyimpanan baru siap.</p>
+    </section>
+  </div>
+
+  <div id="datePickerModal" class="modal-overlay date-picker-overlay" onclick="closeDatePicker(event)">
+    <section class="date-picker-card" role="dialog" aria-modal="true" aria-labelledby="datePickerMonth">
+      <div class="flex items-center justify-between mb-4">
+        <button type="button" class="date-picker-nav" onclick="moveDatePickerMonth(-1)" aria-label="Bulan sebelumnya">
+          <i class="fas fa-chevron-left"></i>
+        </button>
+        <h2 id="datePickerMonth" class="text-base font-semibold text-slate-800"></h2>
+        <button type="button" class="date-picker-nav" onclick="moveDatePickerMonth(1)" aria-label="Bulan berikutnya">
+          <i class="fas fa-chevron-right"></i>
+        </button>
+      </div>
+      <div class="date-picker-grid date-picker-weekdays" aria-hidden="true">
+        <span>Min</span><span>Sen</span><span>Sel</span><span>Rab</span><span>Kam</span><span>Jum</span><span>Sab</span>
+      </div>
+      <div id="datePickerDays" class="date-picker-grid"></div>
+      <div class="flex items-center justify-between gap-2 mt-4 pt-3 border-t border-slate-200">
+        <button id="datePickerClear" type="button" class="text-sm font-medium text-slate-500" onclick="clearDatePickerValue()">Kosongkan</button>
+        <div class="flex gap-2">
+          <button type="button" class="date-picker-action" onclick="closeDatePicker()">Tutup</button>
+          <button id="datePickerToday" type="button" class="date-picker-action primary" onclick="selectTodayInDatePicker()">Hari ini</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div id="appLockOverlay" class="app-lock-overlay" hidden>
+    <div class="app-lock-screen" role="dialog" aria-modal="true" aria-labelledby="appLockTitle">
+      <div class="app-lock-logo"><i class="fas fa-wallet" aria-hidden="true"></i></div>
+      <h2 id="appLockTitle" class="app-lock-title">KasKu terkunci</h2>
+      <p class="app-lock-subtitle">Masukkan PIN 4 digit untuk membuka</p>
+      <div class="app-lock-dots" id="appLockDots" onclick="focusAppLockInput()" aria-hidden="true">
+        <span class="app-lock-dot"></span>
+        <span class="app-lock-dot"></span>
+        <span class="app-lock-dot"></span>
+        <span class="app-lock-dot"></span>
+        <input id="appLockPinInput" class="app-lock-input" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="current-password" aria-label="PIN KasKu" />
+      </div>
+      <p id="appLockError" class="app-lock-error" role="status" aria-live="polite"></p>
+      <div class="app-lock-keypad" role="group" aria-label="Keypad PIN">
+        <button type="button" class="app-lock-key" onclick="pressLockKey('1')">1</button>
+        <button type="button" class="app-lock-key" onclick="pressLockKey('2')">2</button>
+        <button type="button" class="app-lock-key" onclick="pressLockKey('3')">3</button>
+        <button type="button" class="app-lock-key" onclick="pressLockKey('4')">4</button>
+        <button type="button" class="app-lock-key" onclick="pressLockKey('5')">5</button>
+        <button type="button" class="app-lock-key" onclick="pressLockKey('6')">6</button>
+        <button type="button" class="app-lock-key" onclick="pressLockKey('7')">7</button>
+        <button type="button" class="app-lock-key" onclick="pressLockKey('8')">8</button>
+        <button type="button" class="app-lock-key" onclick="pressLockKey('9')">9</button>
+        <button type="button" id="appLockBiometric" class="app-lock-key app-lock-key-biometric app-lock-key-biometric-off" onclick="promptBiometricUnlock()" aria-label="Buka dengan sidik jari" disabled aria-hidden="true">
+          <i class="fas fa-fingerprint" aria-hidden="true"></i>
+        </button>
+        <button type="button" class="app-lock-key" onclick="pressLockKey('0')">0</button>
+        <button type="button" class="app-lock-key app-lock-key-action" onclick="pressLockKey('back')" aria-label="Hapus satu digit">
+          <i class="fas fa-delete-left" aria-hidden="true"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Options Modal -->
+  <div id="addModal" class="modal-overlay" onclick="closeAddSheet(event)">
+    <div class="modal-sheet" onclick="event.stopPropagation()">
+      <div class="w-12 h-1.5 bg-slate-200 rounded-full mx-auto mb-5"></div>
+      <h3 class="text-lg font-bold text-slate-800 mb-4 text-center">Tambah Transaksi</h3>
+      <div class="space-y-3">
+        <button onclick="navigate('add'); closeAddSheet()" class="w-full card p-4 flex items-center gap-4">
+          <div class="w-12 h-12 rounded-xl bg-primary-100 flex items-center justify-center text-primary-600 text-xl"><i class="fas fa-pen"></i></div>
+          <div class="text-left">
+            <p class="font-semibold text-slate-800">Catat Manual</p>
+            <p class="text-xs text-slate-500">Input nominal, merchant, kategori</p>
+          </div>
+        </button>
+        <button onclick="navigate('scan'); closeAddSheet()" class="w-full card p-4 flex items-center gap-4">
+          <div class="w-12 h-12 rounded-xl bg-teal-100 flex items-center justify-center text-teal-600 text-xl"><i class="fas fa-camera"></i></div>
+          <div class="text-left">
+            <p class="font-semibold text-slate-800">Scan Struk</p>
+            <p class="text-xs text-slate-500">Pindai struk dan periksa hasilnya</p>
+          </div>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div id="transferAccountPickerModal" class="modal-overlay transfer-account-list-overlay" onclick="window.closeTransferAccountPicker()">
+    <div class="transfer-account-list-sheet" role="dialog" aria-modal="true" aria-labelledby="transferAccountPickerTitle" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between gap-3 mb-1">
+        <h3 id="transferAccountPickerTitle" class="text-lg font-bold text-slate-800">Pilih akun</h3>
+        <button type="button" class="w-9 h-9 rounded-full bg-slate-100 text-slate-600" onclick="window.closeTransferAccountPicker()" aria-label="Tutup pilihan akun">
+          <i class="fas fa-times" aria-hidden="true"></i>
+        </button>
+      </div>
+      <p id="transferAccountPickerCount" class="text-xs text-slate-500 mb-3"></p>
+      <div id="transferAccountOptions" class="transfer-account-options" role="listbox" aria-label="Daftar akun"></div>
+    </div>
+  </div>
+</div>
+
+

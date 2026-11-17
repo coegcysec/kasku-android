@@ -1,0 +1,64 @@
+  <!-- ==================== TRANSACTIONS ==================== -->
+  <div id="screen-transactions" class="screen px-5">
+    <div class="screen-header flex items-center gap-3 mb-4">
+      <button onclick="goBack()" class="w-9 h-9 rounded-full bg-slate-100 flex items-center justify-center">
+        <i class="fas fa-arrow-left text-slate-600"></i>
+      </button>
+      <h1 class="text-xl font-bold text-slate-800 flex-1">Transaksi</h1>
+    </div>
+
+    <div class="search-box mb-3">
+      <i class="fas fa-search text-slate-400"></i>
+      <input type="text" id="searchTx" placeholder="Cari transaksi, merchant, kategori..." oninput="filterTransactions()" />
+    </div>
+
+    <div class="card p-4 mb-4 tx-date-range">
+      <div class="flex items-center justify-between gap-3 mb-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-primary-100 text-primary-700 flex items-center justify-center">
+            <i class="fas fa-calendar-days"></i>
+          </div>
+          <div class="min-w-0">
+            <p class="text-sm font-semibold text-slate-800">Rentang tanggal</p>
+            <p id="txDateRangeSummary" class="text-xs text-slate-500 truncate">Semua tanggal</p>
+          </div>
+        </div>
+        <button type="button" onclick="clearTransactionDateFilter()" class="text-primary-600 text-xs font-semibold whitespace-nowrap">
+          Reset
+        </button>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <label class="min-w-0">
+          <span class="block text-xs text-slate-500 mb-1">Dari</span>
+          <span class="tx-range-field" data-date-field="filterTxStartDate">
+            <input type="hidden" id="filterTxStartDate" value="" />
+            <button type="button" class="tx-range-display" data-date-input="filterTxStartDate" onclick="openDatePicker('filterTxStartDate')" aria-label="Pilih tanggal mulai">
+              <span class="tx-range-display-text">Pilih tanggal</span>
+              <i class="fas fa-calendar-alt tx-range-display-icon" aria-hidden="true"></i>
+            </button>
+          </span>
+        </label>
+        <label class="min-w-0">
+          <span class="block text-xs text-slate-500 mb-1">Sampai</span>
+          <span class="tx-range-field" data-date-field="filterTxEndDate">
+            <input type="hidden" id="filterTxEndDate" value="" />
+            <button type="button" class="tx-range-display" data-date-input="filterTxEndDate" onclick="openDatePicker('filterTxEndDate')" aria-label="Pilih tanggal akhir">
+              <span class="tx-range-display-text">Pilih tanggal</span>
+              <i class="fas fa-calendar-alt tx-range-display-icon" aria-hidden="true"></i>
+            </button>
+          </span>
+        </label>
+      </div>
+      <p id="txDateRangeError" class="text-xs text-red-500 mt-2 hidden" role="status"></p>
+    </div>
+
+    <!-- Tab transaksi: Pengeluaran / Pemasukan / Transfer -->
+    <div class="filter-row tx-tabs mb-4 rep-filter-sticky rep-tabs-underline" id="txTabs" role="tablist" aria-label="Jenis transaksi">
+      <button role="tab" class="filter-btn tx-tab active" data-f="expense" onclick="setTxFilter('expense')" aria-selected="true">Pengeluaran</button>
+      <button role="tab" class="filter-btn tx-tab" data-f="income" onclick="setTxFilter('income')" aria-selected="false">Pemasukan</button>
+      <button role="tab" class="filter-btn tx-tab" data-f="transfer" onclick="setTxFilter('transfer')" aria-selected="false">Transfer</button>
+    </div>
+
+    <div class="space-y-2" id="txList"></div>
+  </div>
+

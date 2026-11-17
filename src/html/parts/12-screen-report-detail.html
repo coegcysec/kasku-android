@@ -1,0 +1,25 @@
+  <!-- ==================== REPORT DETAIL ==================== -->
+  <div id="screen-report-detail" class="screen px-5">
+    <div class="screen-header flex items-center gap-3 mb-5">
+      <button onclick="goBack()" class="w-9 h-9 rounded-full bg-slate-100 flex items-center justify-center" aria-label="Kembali">
+        <i class="fas fa-arrow-left text-slate-600"></i>
+      </button>
+      <div class="min-w-0 flex-1">
+        <h1 class="text-lg font-bold text-slate-800 truncate" id="repDetailTitle">Kategori</h1>
+        <p class="text-xs text-slate-500" id="repDetailPeriod">1 Nov 2026 – 16 Nov 2026</p>
+      </div>
+    </div>
+    <div id="repDetailDonutWrap" class="rep-detail-donut-wrap hidden">
+      <div class="rep-detail-donut-head">
+        <div class="rep-detail-donut-label" id="repDetailDonutLabel">Breakdown</div>
+        <div class="rep-detail-donut-total" id="repDetailDonutTotal">Rp0</div>
+      </div>
+      <div class="rep-detail-donut-chart">
+        <div class="rep-detail-donut" id="repDetailDonut"></div>
+        <div class="rep-detail-donut-center donut-center" id="repDetailDonutCenter"></div>
+      </div>
+      <div id="repDetailDonutLegend" class="rep-detail-donut-legend"></div>
+    </div>
+    <div id="repDetailList"></div>
+  </div>
+

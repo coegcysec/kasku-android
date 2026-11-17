@@ -5,9 +5,10 @@
   "private": true,
   "description": "KasKu personal finance tracker - Android app scaffold based on supplied prototype",
   "scripts": {
-    "web:build": "npm run build:main && npm run build:css && npm run check:globals && node scripts/prepare-web.mjs",
+    "web:build": "npm run build:main && npm run build:css && npm run build:html && npm run check:globals && node scripts/prepare-web.mjs",
     "build:main": "node scripts/build-main.mjs",
     "build:css": "node scripts/build-css.mjs",
+    "build:html": "node scripts/build-html.mjs",
     "check:globals": "node scripts/check-globals.mjs",
     "version:check": "node scripts/check-version.mjs",
     "android:init": "npx cap add android",

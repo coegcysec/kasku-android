@@ -1,4 +1,4 @@
-import { access, copyFile, cp, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { copyFile, cp, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { build } from 'esbuild';
@@ -7,7 +7,6 @@ const execFileAsync = promisify(execFile);
 
 await mkdir('www/assets/css', { recursive: true });
 await mkdir('www/assets/js', { recursive: true });
-await access('www/index.html');
 let sampleCsv = '';
 try {
   sampleCsv = await readFile('sample data/Laporan-Keuangan-2026-10 (1).csv', 'utf8');

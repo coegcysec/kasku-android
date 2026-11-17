@@ -1,0 +1,36 @@
+  <!-- ==================== ACCOUNTS ==================== -->
+  <div id="screen-accounts" class="screen px-5">
+    <div class="screen-header flex items-center gap-3 mb-5">
+      <button onclick="goBack()" class="w-9 h-9 rounded-full bg-slate-100 flex items-center justify-center">
+        <i class="fas fa-arrow-left text-slate-600"></i>
+      </button>
+      <h1 class="text-xl font-bold text-slate-800 flex-1">Kelola Akun</h1>
+      <button onclick="openAddAccount()" class="text-primary-600 text-sm font-medium">+ Tambah</button>
+    </div>
+    <div class="space-y-4" id="accountGroups"></div>
+  </div>
+
+  <!-- FAB -->
+  <div class="fab hidden" id="mainFab" onclick="openAddSheet()">
+    <i class="fas fa-plus"></i>
+  </div>
+
+  <!-- Bottom Nav -->
+  <div class="bottom-nav hidden" id="bottomNav">
+    <div class="nav-item active" data-screen="dashboard" onclick="navigate('dashboard')">
+      <i class="fas fa-home"></i><span>Beranda</span>
+    </div>
+    <div class="nav-item" data-screen="transactions" onclick="navigate('transactions')">
+      <i class="fas fa-list"></i><span>Transaksi</span>
+    </div>
+    <div class="w-14"></div>
+    <div class="nav-item" data-screen="budget" onclick="navigate('budget')">
+      <i class="fas fa-chart-pie"></i><span>Budget</span>
+    </div>
+    <div class="nav-item" data-screen="reports" onclick="navigate('reports')">
+      <i class="fas fa-chart-bar"></i><span>Laporan</span>
+    </div>
+  </div>
+
+  <div id="appToast" class="app-toast" role="status" aria-live="polite" hidden></div>
+

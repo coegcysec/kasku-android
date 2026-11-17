@@ -1,0 +1,48 @@
+  <!-- ==================== SECURITY ==================== -->
+  <div id="screen-security" class="screen px-5">
+    <div class="screen-header flex items-center gap-3 mb-6">
+      <button onclick="goBack()" class="w-9 h-9 rounded-full bg-slate-100 flex items-center justify-center">
+        <i class="fas fa-arrow-left text-slate-600"></i>
+      </button>
+      <h1 class="text-xl font-bold text-slate-800">Keamanan</h1>
+    </div>
+
+    <div class="space-y-3">
+      <div class="card p-4 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-primary-100 flex items-center justify-center text-primary-600"><i class="fas fa-key"></i></div>
+          <div>
+            <p class="font-medium text-slate-800">Ubah PIN</p>
+            <p class="text-xs text-slate-500" id="pinAvailability">PIN 4 digit aktif</p>
+          </div>
+        </div>
+        <button type="button" onclick="openChangePinModal()" class="px-3 py-2 rounded-lg bg-primary-50 text-primary-700 text-sm font-semibold">Ubah</button>
+      </div>
+
+      <div class="card p-4 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center text-slate-600"><i class="fas fa-fingerprint"></i></div>
+          <div class="min-w-0">
+            <p class="font-medium text-slate-800">Fingerprint / Face ID</p>
+            <p class="text-xs text-slate-500" id="biometricAvailability">Hanya bisa digunakan di Android</p>
+          </div>
+        </div>
+        <button id="biometricToggle" type="button" role="switch" aria-checked="false" aria-label="Aktifkan buka dengan biometrik"
+          onclick="toggleBiometricUnlock()" class="w-12 h-7 shrink-0 rounded-full bg-slate-300 p-1 transition-colors">
+          <span id="biometricThumb" class="block w-5 h-5 rounded-full bg-white shadow transition-transform"></span>
+        </button>
+      </div>
+
+      <div class="card p-4">
+        <p class="font-medium text-slate-800 mb-3" id="autoLockLabel">Auto-lock setelah</p>
+        <div class="space-y-2" id="autoLockOptions" role="radiogroup" aria-labelledby="autoLockLabel">
+          <button type="button" role="radio" aria-checked="false" data-autolock="0" onclick="saveAutoLock(this)" class="autolock-option"><span class="text-sm">Segera (setiap kali keluar)</span><i class="fas fa-check" aria-hidden="true"></i></button>
+          <button type="button" role="radio" aria-checked="false" data-autolock="1" onclick="saveAutoLock(this)" class="autolock-option"><span class="text-sm">1 menit</span><i class="fas fa-check" aria-hidden="true"></i></button>
+          <button type="button" role="radio" aria-checked="false" data-autolock="5" onclick="saveAutoLock(this)" class="autolock-option"><span class="text-sm">5 menit</span><i class="fas fa-check" aria-hidden="true"></i></button>
+          <button type="button" role="radio" aria-checked="false" data-autolock="15" onclick="saveAutoLock(this)" class="autolock-option"><span class="text-sm">15 menit</span><i class="fas fa-check" aria-hidden="true"></i></button>
+          <button type="button" role="radio" aria-checked="false" data-autolock="-1" onclick="saveAutoLock(this)" class="autolock-option"><span class="text-sm">Tidak pernah</span><i class="fas fa-check" aria-hidden="true"></i></button>
+        </div>
+      </div>
+    </div>
+  </div>
+
