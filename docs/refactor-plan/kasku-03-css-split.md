@@ -7,15 +7,15 @@
 Sama seperti P02: potongan disatikan persis urutan asli (concat teks), bukan `@import` yang bisa mengubah urutan/specificity. Override dark-mode & seleksi bergantung pada posisi, jadi **byte-identik** adalah syarat.
 
 ## Sumber kebenaran & build
-- `src/css/parts/NN-*.css` = sumber kebenaran (potongan persis, newline di akhir wajib).
-- `scripts/build-css.mjs` = merakit parts terurut -> `www/assets/css/app.css` (menolak urutan putus/duplikat).
+- `src/css/parts/*.css` = sumber kebenaran (potongan persis, newline di akhir wajib; urutan persis ada di `scripts/build-css.mjs`).
+- `scripts/build-css.mjs` = merakit parts terurut -> `www/assets/css/app.css` (menolak part hilang/tidak dikenal/duplikat).
 - `npm run web:build` = `build:main` -> `build:css` -> `check:globals` -> `prepare-web.mjs`.
 - Baseline P03: `app.css` 1.668 baris, sha256 `03a9da9f…`.
 
 ## Daftar parts (rentang baris baseline)
-00-base 1-310 · 01-transactions-filters 311-588 · 02-shared-overrides 589-899 · 03-import 900-1113 · 04-focus-tokens-actions 1114-1227 · 05-keypad 1228-1307 · 06-reports 1308-1668.
+base 1-310 · transactions-filters 311-588 · shared-overrides 589-899 · import 900-1113 · focus-tokens-actions 1114-1227 · keypad 1228-1307 · reports 1308-1668.
 
-Aturan penting yang ikut terjaga: `#screen-import::before { flex-shrink: 0 }` + strip 34px di `03-import.css`; `input.kasku-nominal-aktif` → `outline: none; box-shadow: none` di `05-keypad.css`; override dark-mode tetap di blok asalnya; `DESIGN TOKEN KAS KU` tetap di posisi aslinya (sebelum aksi form).
+Aturan penting yang ikut terjaga: `#screen-import::before { flex-shrink: 0 }` + strip 34px di `import.css`; `input.kasku-nominal-aktif` → `outline: none; box-shadow: none` di `keypad.css`; override dark-mode tetap di blok asalnya; `DESIGN TOKEN KAS KU` tetap di posisi aslinya (sebelum aksi form).
 
 ## Verifikasi
 `npm run web:build` → OK · `cmp www/assets/css/app.css /tmp/opencode/app-css-baseline.css` → identik · `git diff HEAD -- www/assets/css/app.css www/assets/js/app.js` → kosong · `node --check www/assets/js/app.js` → OK · `npm run version:check` → 1.9.0/36 · `npm run android:build:debug` → BUILD SUCCESSFUL.

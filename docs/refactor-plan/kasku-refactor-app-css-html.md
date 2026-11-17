@@ -14,7 +14,7 @@ Baseline: `194d284`, versi `1.9.0` / versionCode `36`. Dibuat: 2026-11-17.
 
 ## Arsitektur hasil
 ```
-src/app/main.js        <- rakitan src/app/parts/00-…23-… (24 file, 6172 baris)
+src/app/main.js        <- rakitan src/app/parts/*.js (24 file, 6172 baris; urutan di build-main.mjs)
 src/app/globals.js     <- installGlobals (262 fungsi) + bridgeGlobals (8 var)
 src/css/parts/*.css    <- 7 file, 1668 baris
 src/html/parts/*.html  <- 18 file, 1317 baris

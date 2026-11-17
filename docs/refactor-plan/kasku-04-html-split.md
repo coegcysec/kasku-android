@@ -7,16 +7,16 @@
 Sama seperti P02/P03: potongan HTML disatikan persis urutan asli (concat teks). Tidak boleh ada reorder — 2 script tema di `<head>` harus sebelum CSS, 14 screen urut, dan 8 tag script di belakang dengan urutan tetap. Byte-identik adalah syarat.
 
 ## Sumber kebenaran & build
-- `src/html/parts/NN-*.html` = sumber kebenaran (potongan persis; semua part diakhiri newline **kecuali** part terakhir, sesuai file asli).
-- `scripts/build-html.mjs` = merakit parts terurut -> `www/index.html` (menolak urutan putus/duplikat & newline pada part terakhir).
+- `src/html/parts/*.html` = sumber kebenaran (potongan persis; urutan persis ada di `scripts/build-html.mjs`; semua part diakhiri newline **kecuali** part terakhir, sesuai file asli).
+- `scripts/build-html.mjs` = merakit parts terurut -> `www/index.html` (menolak part hilang/tidak dikenal/duplikat & newline pada part terakhir).
 - `npm run web:build` = `build:main` -> `build:css` -> `build:html` -> `check:globals` -> `prepare-web.mjs`.
 - `scripts/prepare-web.mjs`: `await access('www/index.html')` dihapus karena index.html sekarang di-generate.
 - Baseline P04: 1.317 baris, sha256 `e4b4f5c4…`.
 
 ## Daftar parts
-00-head (1-35, 2 script tema) · 01-body-prelude 36-60 (script tema #2) · 02-onboard-name · 03-onboard-pin · 04-onboard-confirm · 05-dashboard · 06-transactions · 07-add · 08-scan · 09-import · 10-budget · 11-reports · 12-report-detail · 13-settings · 14-security · 15-accounts (termasuk nav & appToast) · 16-modals 935-1307 · 17-scripts 1308-1317.
+head (1-35, 2 script tema) · body-prelude 36-60 (script tema #2) · onboard-name · onboard-pin · onboard-confirm · dashboard · transactions · add · scan · import · budget · reports · report-detail · settings · security · accounts (termasuk nav & appToast) · modals 935-1307 · scripts 1308-1317.
 
-Urutan 8 script di `17-scripts.html`: capacitor-sqlite → kasku-security → sample-data → biometric → receipt-scanner → report-export → app → native-bridge.
+Urutan 8 script di `scripts.html`: capacitor-sqlite → kasku-security → sample-data → biometric → receipt-scanner → report-export → app → native-bridge.
 
 ## Verifikasi
 `npm run web:build` → OK · `cmp www/index.html /tmp/opencode/index-baseline.html` → identik · `git diff HEAD -- www/index.html www/assets/css/app.css www/assets/js/app.js` → kosong · `npm run check:globals` → 262/262 fungsi, 85 handler HTML, 8 var shared · `node --check www/assets/js/app.js` → OK · `npm run version:check` → 1.9.0/36 · `npm run android:build:debug` → BUILD SUCCESSFUL.
