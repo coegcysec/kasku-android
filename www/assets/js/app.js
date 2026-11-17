@@ -3226,11 +3226,11 @@
     if (!input) return;
     let digits = moneyKeypadDigits(input);
     if (!digits || digits === '0') digits = '';
-    // "0" atau "000" pada nominal kosong/0 tidak menambah apa pun (007 -> 7).
-    if (!digits && (addition === '0' || addition === '000')) {
-      moneyKeypadHaptic();
-      return;
-    }
+    // Angka 0 harus bisa diketik langsung. Sebelumnya menekan "0" pada kolom
+    // kosong/0 diabaikan, sehingga saldo negatif yang dikosongkan saat keypad
+    // dibuka tidak bisa dijadikan 0 dan nilainya "lompat" kembali ke default.
+    // "000" pada kolom kosong cukup ditulis sebagai satu "0".
+    if (!digits && addition === '000') addition = '0';
     const candidate = digits + addition;
     if (candidate.length > moneyKeypadMaxDigits(input)) {
       moneyKeypadHaptic(25);
@@ -3351,7 +3351,14 @@
     moneyKeypadSyncOffset();
     requestAnimationFrame(() => {
       moneyKeypadSyncOffset();
-      // Pastikan field nominal aktif tetap terlihat di atas keypad.
+      // Geser daftar HANYA bila field tertutup keypad / di luar layar.
+      // Selalu memanggil scrollIntoView({block:'center'}) membuat daftar panjang
+      // "loncat" setiap kali field disentuh walaupun field sudah terlihat.
+      const root = moneyKeypadRoot();
+      const keypadTop = root && !root.hidden
+        ? root.getBoundingClientRect().top : window.innerHeight;
+      const rect = input.getBoundingClientRect();
+      if (rect.top >= 0 && rect.bottom <= keypadTop - 8) return;
       try {
         input.scrollIntoView({ block: 'center', inline: 'nearest' });
       } catch (error) {
