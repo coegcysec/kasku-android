@@ -303,9 +303,9 @@ window.KasKuReportExport = {
   },
 
   async exportCsv(transactions, filename) {
-    const header = ['Tanggal', 'Jenis', 'Nominal', 'Kategori', 'Merchant', 'Akun', 'Catatan'];
+    const header = ['Tanggal', 'Jenis', 'Nominal', 'Kategori', 'Sub Kategori', 'Merchant', 'Akun', 'Catatan'];
     const rows = (transactions || []).map(tx => [
-      tx.date, tx.type, tx.amount, tx.category, tx.merchant, tx.account, tx.note || ''
+      tx.date, tx.type, tx.amount, tx.category, tx.sub || '', tx.merchant, tx.account, tx.note || ''
     ]);
     const csv = [header, ...rows].map(row =>
       row.map(value => `"${String(value ?? '').replace(/"/g, '""')}"`).join(',')

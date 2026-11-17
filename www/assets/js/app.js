@@ -47,7 +47,7 @@
   let confirmPin = '';
   let historyStack = [];
   let currentScreen = 'onboard-name';
-  let payday = 5;
+  let payday = 25;
   // Budget total periode (diinput user). 0 berarti belum diatur; saat itu nilai
   // total diturunkan dari jumlah budget kategori agar perilaku lama tetap jalan.
   let totalBudget = 0;
@@ -392,7 +392,7 @@
       const savedTheme = await window.KasKuStore.getSetting(THEME_KEY);
       applyTheme(['light', 'dark', 'system'].includes(savedTheme) ? savedTheme : 'system');
       const savedPayday = Number(await window.KasKuStore.getSetting(PAYDAY_KEY));
-      payday = Number.isInteger(savedPayday) && savedPayday >= 1 && savedPayday <= 31 ? savedPayday : 5;
+      payday = Number.isInteger(savedPayday) && savedPayday >= 1 && savedPayday <= 31 ? savedPayday : 25;
       updatePaydayStatus();
       const savedTotalBudget = Number(await window.KasKuStore.getSetting(TOTAL_BUDGET_KEY));
       totalBudget = Number.isFinite(savedTotalBudget) && savedTotalBudget > 0 ? Math.floor(savedTotalBudget) : 0;
@@ -1255,6 +1255,12 @@
     return categories.find(item => item.name.toLowerCase() === String(category || '').toLowerCase());
   }
 
+  // Ikon kategori yang sama dengan yang dipakai form transaksi dan Budget.
+  // Kategori tanpa definisi memakai ikon default, bukan ikon berdasarkan urutan.
+  function categoryIconName(category, type = 'expense') {
+    return categoryDefinition(type, category)?.icon || 'fa-tag';
+  }
+
   function updateSubcategoryOptions(category, selected = '', inputId = 'txSubCat') {
     const categoryDefinition = Object.values(transactionCategories)
       .flat()
@@ -1318,7 +1324,12 @@
     else if (screen === 'import') renderImportPreview();
     else if (screen === 'add') {
       if (transactionFormMode === 'edit') renderEditForm();
-      else resetAddForm();
+      else {
+        // Form Catat selalu dibuka dari posisi atas.
+        const form = document.getElementById('screen-add');
+        if (form) form.scrollTop = 0;
+        resetAddForm();
+      }
     }
   }
 
@@ -1994,6 +2005,33 @@
     return budgetCategoryKey(budgetCategory) === budgetCategoryKey(transactionCategory);
   }
 
+  // Sub kategori budget: '' berarti budget untuk kategori utama (perilaku lama).
+  function budgetSub(budget) {
+    return String(budget?.sub || '').trim();
+  }
+
+  // Kunci unik budget = kategori + sub kategori. Budget berlaku berulang pada
+  // setiap periode gajian (periode tidak disimpan per baris), jadi periode tidak
+  // ikut menjadi bagian kunci.
+  function budgetKey(category, sub) {
+    return `${budgetCategoryKey(category)}\u0000${String(sub || '').trim().toLowerCase()}`;
+  }
+
+  function budgetLabel(budget) {
+    const sub = budgetSub(budget);
+    return sub ? `${budget.category} › ${sub}` : String(budget.category || '');
+  }
+
+  // Budget kategori utama menghitung semua transaksi kategorinya (termasuk semua
+  // sub kategori dan transaksi tanpa sub); budget sub kategori hanya transaksi
+  // dengan sub kategori tersebut.
+  function budgetMatchesTransaction(budget, transaction) {
+    if (!budgetMatchesCategory(budget.category, transaction.category)) return false;
+    const sub = budgetSub(budget);
+    if (!sub) return true;
+    return String(transaction.sub || '').trim().toLowerCase() === sub.toLowerCase();
+  }
+
   // Ringkasan budget untuk satu periode gajian (P5.1 & P5.3).
   // - Budget total = nilai yang diinput user. Bila belum diatur, total diturunkan
   //   dari jumlah budget kategori (perilaku lama) supaya tidak kosong.
@@ -2004,9 +2042,21 @@
       tx.type === 'expense' && !isOpeningBalanceTx(tx) &&
       tx.date >= startKey && tx.date <= endKey
     );
-    const categoryTotal = budgets.reduce((sum, budget) => sum + Number(budget.amount || 0), 0);
+    // Asumsi total budget: budget sub kategori adalah pembagian dari budget
+    // kategori utamanya. Bila kategori punya budget utama, total hanya
+    // menjumlahkan budget utama (sub kategori tidak dihitung dua kali); bila
+    // kategori hanya punya budget sub kategori, jumlah sub itulah yang dipakai.
+    const mainCategoryKeys = new Set(
+      budgets.filter(budget => !budgetSub(budget)).map(budget => budgetCategoryKey(budget.category))
+    );
+    const categoryTotal = budgets.reduce((sum, budget) => {
+      if (budgetSub(budget) && mainCategoryKeys.has(budgetCategoryKey(budget.category))) return sum;
+      return sum + Number(budget.amount || 0);
+    }, 0);
+    // Pemakaian dihitung dari transaksi unik: satu transaksi tidak dihitung dua
+    // kali walau cocok dengan budget kategori utama dan budget sub kategori.
     const categorySpent = periodExpenses
-      .filter(tx => budgets.some(budget => budgetMatchesCategory(budget.category, tx.category)))
+      .filter(tx => budgets.some(budget => budgetMatchesTransaction(budget, tx)))
       .reduce((sum, tx) => sum + tx.amount, 0);
     const hasTotal = totalBudget > 0;
     const total = hasTotal ? totalBudget : categoryTotal;
@@ -2029,6 +2079,7 @@
     const input = document.getElementById('budgetCategoryInput');
     const button = document.getElementById('budgetCategoryPickerButton');
     const menu = document.getElementById('budgetCategoryOptions');
+    const previousCategory = input.value;
     input.value = value;
     button.querySelector('[data-budget-category-label]').textContent = value || 'Pilih kategori';
     button.setAttribute('aria-expanded', 'false');
@@ -2036,6 +2087,70 @@
     menu.querySelectorAll('[role="option"]').forEach(option => {
       option.setAttribute('aria-selected', String(option.dataset.category === value));
     });
+    // Hanya reset pilihan sub kategori bila kategori benar-benar berubah.
+    if (previousCategory !== value) {
+      renderBudgetSubcategoryOptions(value);
+    }
+  }
+
+  function budgetSubcategoryOptions(category) {
+    const definition = categoryDefinition('expense', category);
+    return definition && Array.isArray(definition.sub)
+      ? definition.sub.filter(sub => String(sub || '').trim())
+      : [];
+  }
+
+  function setBudgetSubcategory(value) {
+    const input = document.getElementById('budgetSubcategoryInput');
+    const container = document.getElementById('budgetSubcategoryChips');
+    if (!input || !container) return;
+    const options = [...container.querySelectorAll('[data-sub]')].map(chip => chip.dataset.sub || '');
+    const chosen = options.includes(value) ? value : '';
+    input.value = chosen;
+    container.querySelectorAll('[data-sub]').forEach(chip => {
+      const active = (chip.dataset.sub || '') === chosen;
+      chip.classList.toggle('active', active);
+      chip.setAttribute('aria-pressed', String(active));
+    });
+  }
+
+  function selectBudgetSubcategory(chip) {
+    const container = document.getElementById('budgetSubcategoryChips');
+    if (!container || !chip) return;
+    container.querySelectorAll('.date-chip').forEach(item => {
+      item.classList.remove('active');
+      item.setAttribute('aria-pressed', 'false');
+    });
+    chip.classList.add('active');
+    chip.setAttribute('aria-pressed', 'true');
+    document.getElementById('budgetSubcategoryInput').value = chip.dataset.sub || '';
+  }
+
+  function renderBudgetSubcategoryOptions(category, selected = '') {
+    const section = document.getElementById('budgetSubcategorySection');
+    const container = document.getElementById('budgetSubcategoryChips');
+    const input = document.getElementById('budgetSubcategoryInput');
+    if (!section || !container || !input) return;
+    const options = budgetSubcategoryOptions(category);
+    container.replaceChildren();
+    if (!options.length) {
+      section.classList.add('hidden');
+      input.value = '';
+      return;
+    }
+    section.classList.remove('hidden');
+    const chosen = options.includes(selected) ? selected : '';
+    ['', ...options].forEach(value => {
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = `date-chip${value === chosen ? ' active' : ''}`;
+      chip.dataset.sub = value;
+      chip.setAttribute('aria-pressed', String(value === chosen));
+      chip.textContent = value || 'Semua sub kategori';
+      chip.addEventListener('click', () => selectBudgetSubcategory(chip));
+      container.append(chip);
+    });
+    input.value = chosen;
   }
 
   function renderBudgetCategoryOptions(selected = '') {
@@ -2078,6 +2193,8 @@
 
   window.renderBudgetCategoryOptions = renderBudgetCategoryOptions;
   window.toggleBudgetCategoryOptions = toggleBudgetCategoryOptions;
+  window.renderBudgetSubcategoryOptions = renderBudgetSubcategoryOptions;
+  window.setBudgetSubcategory = setBudgetSubcategory;
   document.addEventListener('click', event => {
     const target = event.target instanceof Element ? event.target : null;
     if (target && !target.closest('#budgetCategoryPicker')) {
@@ -2587,30 +2704,64 @@
       { icon: 'bg-teal-100 text-teal-500' },
       { icon: 'bg-amber-100 text-amber-500' }
     ];
-    const html = budgets.map((budget, index) => {
+    // Urutkan: budget kategori utama dulu, lalu budget sub kategorinya.
+    const groupOrder = [];
+    const grouped = new Map();
+    budgets.forEach(budget => {
+      const key = budgetCategoryKey(budget.category);
+      if (!grouped.has(key)) {
+        grouped.set(key, []);
+        groupOrder.push(key);
+      }
+      grouped.get(key).push(budget);
+    });
+    const orderedBudgets = [];
+    groupOrder.forEach(key => {
+      const group = grouped.get(key);
+      const main = group.find(budget => !budgetSub(budget));
+      if (main) orderedBudgets.push(main);
+      group.filter(budget => budgetSub(budget)).forEach(budget => orderedBudgets.push(budget));
+    });
+
+    const html = orderedBudgets.map(budget => {
       const amount = Number(budget.amount || 0);
-      const used = periodExpenses.filter(tx => budgetMatchesCategory(budget.category, tx.category))
+      const used = periodExpenses.filter(tx => budgetMatchesTransaction(budget, tx))
         .reduce((sum, tx) => sum + tx.amount, 0);
       const ratio = amount ? Math.round(used / amount * 100) : 0;
       const over = amount > 0 && used > amount;
       const remaining = Math.max(0, amount - used);
-      const color = colors[index % colors.length];
+      const sub = budgetSub(budget);
+      // Budget kategori dan sub kategori memakai ikon/warna kategorinya.
+      const definition = categoryDefinition('expense', budget.category);
+      const color = colors[budgets.indexOf(budget) % colors.length];
+      const iconClass = definition ? `${definition.color} text-white` : color.icon;
+      const icon = definition ? definition.icon : 'fa-tag';
       const categoryArg = escapeHTML(JSON.stringify(budget.category));
+      const subArg = escapeHTML(JSON.stringify(sub));
       const statusText = over
         ? `<span class="font-medium text-red-500">Lebih ${formatRp(used - amount)}</span>`
         : `Sisa: <span class="font-medium">${formatRp(remaining)}</span>`;
+      // Peringatan lunak (bukan blokir): total budget sub kategori melebihi
+      // budget kategori utamanya.
+      const subTotal = sub ? 0 : budgets
+        .filter(item => budgetSub(item) && budgetMatchesCategory(item.category, budget.category))
+        .reduce((sum, item) => sum + Number(item.amount || 0), 0);
+      const subWarning = !sub && amount > 0 && subTotal > amount
+        ? `<p class="text-xs text-amber-600 mt-1.5">Total budget sub kategori (${formatRp(subTotal)}) melebihi budget kategori (${formatRp(amount)}).</p>`
+        : '';
       return `<div class="card p-4">
         <div class="flex items-center gap-3 mb-2">
-          <div class="w-10 h-10 rounded-xl ${color.icon} flex items-center justify-center"><i class="fas fa-chart-pie"></i></div>
+          <div class="w-10 h-10 rounded-xl ${iconClass} flex items-center justify-center"><i class="fas ${icon}"></i></div>
           <div class="flex-1 min-w-0">
-            <p class="font-medium text-slate-800 truncate">${escapeHTML(budget.category)}</p>
+            <p class="font-medium text-slate-800 truncate">${escapeHTML(budgetLabel(budget))}</p>
             <p class="text-xs text-slate-500">${formatRp(used)} / ${formatRp(amount)}</p>
           </div>
-          <button onclick="editBudget(${categoryArg})" class="text-primary-600 text-xs">Edit</button>
-          <button onclick="deleteBudget(${categoryArg})" class="text-red-500 text-xs" aria-label="Hapus budget ${escapeHTML(budget.category)}"><i class="fas fa-trash"></i></button>
+          <button onclick="editBudget(${categoryArg}, ${subArg})" class="text-primary-600 text-xs">Edit</button>
+          <button onclick="deleteBudget(${categoryArg}, ${subArg})" class="text-red-500 text-xs" aria-label="Hapus budget ${escapeHTML(budgetLabel(budget))}"><i class="fas fa-trash"></i></button>
         </div>
         <div class="progress-bar"><div class="progress-fill" style="width:${Math.min(100, ratio)}%; background-color:${budgetProgressColor(ratio)}"></div></div>
         <p class="text-xs text-slate-500 mt-1.5">${statusText}</p>
+        ${subWarning}
       </div>`;
     }).join('');
     document.getElementById('budgetList').innerHTML = html ||
@@ -2774,7 +2925,9 @@
     if (breakdown.length) {
       document.getElementById('repBreakdown').innerHTML = breakdown.map(([key, amount], index) => {
         const color = cardPalette[index % cardPalette.length];
-        const icon = cardIcons[index % cardIcons.length];
+        const icon = dimension === 'category'
+          ? categoryIconName(key)
+          : cardIcons[index % cardIcons.length];
         const pct = expense ? Math.round(amount / expense * 100) : 0;
         const safeName = escapeHTML(key);
         const argName = escapeHTML(key);
@@ -2976,7 +3129,13 @@
     input: null,
     holdTimer: null,
     longFired: false,
-    ready: false
+    ready: false,
+    // Model nilai per input: digit terbaru langsung ditulis di sini pada setiap
+    // ketukan keypad, tidak menunggu blur atau tombol "Selesai".
+    values: new WeakMap(),
+    // Waktu tap yang membuka keypad. Dipakai untuk mengenali click "bayangan"
+    // dari tap yang sama setelah bottom sheet bergeser karena keypad muncul.
+    tapOpenedAt: 0
   };
 
   const MONEY_MAX_DIGITS = 13;
@@ -3013,9 +3172,55 @@
     let next = String(digits || '').replace(/\D/g, '');
     if (next.length > max) next = next.slice(0, max);
     const negative = String(input.value || '').trimStart().startsWith('-');
+    moneyKeypadState.values.set(input, next);
     input.value = (negative ? '-' : '') + next;
     input.dispatchEvent(new Event('input', { bubbles: true }));
   }
+
+  // Digit terbaru dari model/DOM (model diutamakan selama masih sinkron).
+  function moneyInputDigits(input) {
+    if (!(input instanceof HTMLInputElement)) return '';
+    const domDigits = moneyKeypadDigits(input);
+    const staged = moneyKeypadState.values.get(input);
+    // Nilai DOM bisa diubah di luar keypad (mis. form direset): DOM menang.
+    const digits = staged !== undefined && staged === domDigits ? staged : domDigits;
+    const normalized = digits.slice(0, moneyKeypadMaxDigits(input));
+    moneyKeypadState.values.set(input, normalized);
+    return normalized;
+  }
+
+  // Commit sinkron: pastikan model & tampilan memakai digit terbaru sebelum
+  // handler Simpan membaca nominal. Aman dipanggil kapan pun (termasuk saat
+  // keypad masih terbuka).
+  function moneyInputCommit(input) {
+    const digits = moneyInputDigits(input);
+    if (!(input instanceof HTMLInputElement)) return digits;
+    if (moneyKeypadDigits(input) !== digits) {
+      const negative = String(input.value || '').trimStart().startsWith('-');
+      input.value = (negative ? '-' : '') + digits;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    return digits;
+  }
+
+  function moneyInputSetDigits(input, digits) {
+    if (!(input instanceof HTMLInputElement)) return;
+    const normalized = String(digits ?? '').replace(/\D/g, '').slice(0, moneyKeypadMaxDigits(input));
+    moneyKeypadState.values.set(input, normalized);
+    input.value = normalized;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+
+  // API bersama untuk handler Simpan (budget total, kategori, sub kategori).
+  window.KasKuMoneyInput = {
+    commit: input => moneyInputCommit(input),
+    amount: input => Number(moneyInputCommit(input)) || 0,
+    setAmount: (input, amount) => moneyInputSetDigits(
+      input,
+      String(Math.round(Number(amount) || 0) || '')
+    ),
+    clear: input => moneyInputSetDigits(input, '')
+  };
 
   function moneyKeypadAppend(input, addition) {
     if (!input) return;
@@ -3137,6 +3342,7 @@
       input.value = '';
       input.dispatchEvent(new Event('input', { bubbles: true }));
     }
+    moneyKeypadState.values.set(input, moneyKeypadDigits(input));
     moneyKeypadState.input = input;
     input.classList.add('kasku-nominal-aktif');
     showNominalCaret(input);
@@ -3182,16 +3388,10 @@
 
   function moneyKeypadDone() {
     const input = moneyKeypadState.input;
-    const required = Boolean(input && input.hasAttribute('data-money-required'));
-    const digits = moneyKeypadDigits(input);
+    const digits = moneyInputCommit(input);
     closeMoneyKeypad();
     if (!input) return;
     input.blur();
-    if (required && (!digits || digits === '0')) {
-      // Validasi halus: getar ringan + pesan singkat, bukan crash.
-      moneyKeypadHaptic(30);
-      showAppToast('Nominal belum diisi');
-    }
   }
 
   function moneyKeypadHandleKey(key) {
@@ -3268,9 +3468,57 @@
       openMoneyKeypad(target);
       return;
     }
-    // Fokus pindah ke kolom teks lain: keypad ikut tersembunyi.
-    if (isMoneyKeypadOpen()) closeMoneyKeypad();
+    // Jangan tutup keypad saat fokus pindah ke tombol/chip (bukan kolom teks).
+    // Di Android, focusin terjadi sebelum click: menutup keypad di sini menghapus
+    // padding keypad, tombol Simpan bergeser, lalu click mendarat di backdrop
+    // sehingga nilai tidak tersimpan. Keypad ditutup setelah click (lihat listener
+    // 'click' di bawah) agar aksi tombol/chip tetap tereksekusi.
+    const isTextField = target instanceof HTMLInputElement ||
+      target instanceof HTMLTextAreaElement ||
+      target instanceof HTMLSelectElement ||
+      target.isContentEditable === true;
+    if (isTextField && isMoneyKeypadOpen()) closeMoneyKeypad();
   }
+
+  // Tap pada kolom nominal: catat waktunya. Saat keypad muncul, bottom sheet
+  // ikut bergeser sehingga click dari tap yang sama bisa mendarat di backdrop.
+  // Click itu bukan tap luar dan tidak boleh menutup keypad/modal.
+  document.addEventListener('pointerdown', event => {
+    const target = event.target instanceof Element ? event.target : null;
+    if (target && target.closest('[data-money-input]') && !isMoneyKeypadOpen()) {
+      moneyKeypadState.tapOpenedAt = Date.now();
+    }
+  }, true);
+
+  // Tutup keypad setelah click selesai, bukan saat focusin. Capture dipakai agar
+  // keypad tetap tertutup walau handler tombol memanggil stopPropagation, tanpa
+  // membatalkan click yang sudah ditujukan ke tombol tersebut.
+  document.addEventListener('click', event => {
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+    // Click bayangan dari tap pembuka keypad (lihat listener pointerdown).
+    // Hanya dalam jeda singkat setelah keypad dibuka, dan hanya bila click tidak
+    // mendarat di kolom nominal itu sendiri.
+    if (moneyKeypadState.tapOpenedAt && Date.now() - moneyKeypadState.tapOpenedAt < 1000) {
+      moneyKeypadState.tapOpenedAt = 0;
+      if (!target.closest('[data-money-input]')) {
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+      }
+    }
+    if (!isMoneyKeypadOpen()) return;
+    if (target.closest('#moneyKeypad')) return;
+    if (target.closest('[data-money-input]')) return;
+    // Tap pada label input nominal akan memfokuskan input (keypad dibuka);
+    // jangan langsung ditutup lagi.
+    const label = target.closest('label[for]');
+    if (label) {
+      const control = document.getElementById(label.getAttribute('for'));
+      if (control && control.hasAttribute('data-money-input')) return;
+    }
+    closeMoneyKeypad();
+  }, true);
 
   function importedDate(value) {
     const input = value.trim();
@@ -3420,7 +3668,7 @@
       account: findColumn('financial account', 'account', 'akun'),
       amount: findColumn('amount', 'nominal'),
       category: findColumn('category', 'kategori'),
-      sub: findColumn('sub-category', 'subcategory', 'sub kategori'),
+      sub: findColumn('sub-category', 'subcategory', 'sub kategori', 'sub category', 'sub_category'),
       fromAccount: findColumn('from account', 'from_account', 'source account', 'akun asal'),
       toAccount: findColumn('to account', 'to_account', 'destination account', 'akun tujuan'),
       fee: findColumn('fee', 'biaya', 'biaya transfer')
@@ -3611,12 +3859,38 @@
     return record.type === 'transfer' ? [record.fromAccount, record.toAccount] : [record.account];
   }
 
+  // Kunci transaksi tanpa sub kategori. Dipakai untuk mengenali baris lama yang
+  // belum punya sub kategori (mis. hasil ekspor versi lama) saat CSV yang sama
+  // diimpor ulang.
+  function importedTransactionBaseKey(transaction) {
+    if (transaction.type === 'transfer') return importedTransactionKey(transaction);
+    return [
+      transaction.date, transaction.type, transaction.amount,
+      transaction.category.toLowerCase(), transaction.account.toLowerCase(),
+      // Vendor kosong dan vendor yang diisi nama kategori dianggap sama, karena
+      // ekspor CSV KasKu menulis merchant = kategori saat vendor aslinya kosong.
+      ((transaction.merchant || transaction.category || '')).toLowerCase(),
+      (transaction.note || '').toLowerCase()
+    ].join('|');
+  }
+
   function importBuildRecords() {
     const records = [];
     const duplicates = [];
+    const repairs = [];
     const session = getImportSession();
-    if (!session) return { records, duplicates };
+    if (!session) return { records, duplicates, repairs };
     const seen = new Set(sampleTx.map(importedTransactionKey));
+    // Transaksi lama yang cocok (tanpa melihat sub kategori). Jika CSV membawa
+    // sub kategori sedangkan baris lama kosong, isi sub kategori baris lama
+    // (repair) alih-alih menambah transaksi duplikat.
+    const existingByBase = new Map();
+    for (const tx of sampleTx) {
+      if (tx.type === 'transfer') continue;
+      const baseKey = importedTransactionBaseKey(tx);
+      if (!existingByBase.has(baseKey)) existingByBase.set(baseKey, []);
+      existingByBase.get(baseKey).push({ tx, used: false });
+    }
     for (const transaction of session.transactions) {
       let mapped;
       if (transaction.type === 'transfer') {
@@ -3632,10 +3906,24 @@
         duplicates.push(mapped);
         continue;
       }
+      const candidates = mapped.type === 'transfer'
+        ? null
+        : existingByBase.get(importedTransactionBaseKey(mapped));
+      const match = candidates && candidates.find(item => !item.used);
+      if (match) {
+        match.used = true;
+        const incomingSub = String(mapped.sub || '').trim();
+        const storedSub = String(match.tx.sub || '').trim();
+        if (incomingSub && !storedSub) {
+          repairs.push({ id: match.tx.id, sub: incomingSub, previousSub: storedSub });
+        }
+        duplicates.push(mapped);
+        continue;
+      }
       seen.add(key);
       records.push(mapped);
     }
-    return { records, duplicates };
+    return { records, duplicates, repairs };
   }
 
   function importEffectiveAggregates() {
@@ -3662,7 +3950,7 @@
 
   function computeImportAggregates() {
     if (!importSession) {
-      importAggCache = { built: { records: [], duplicates: [] }, byGroup: new Map() };
+      importAggCache = { built: { records: [], duplicates: [], repairs: [] }, byGroup: new Map() };
       return importAggCache;
     }
     importAggCache = importEffectiveAggregates();
@@ -4015,7 +4303,9 @@
       const opening = Number(importSession.groups.get(destKey) && importSession.groups.get(destKey).opening);
       return Number.isFinite(opening) && Math.round(opening) !== 0;
     });
-    button.disabled = issues.length > 0 || cardsState.blocked || (!built.records.length && !hasOpening);
+    const repairCount = built.repairs.length;
+    button.disabled = issues.length > 0 || cardsState.blocked ||
+      (!built.records.length && !repairCount && !hasOpening);
     summary.classList.toggle('error', issues.length > 0 || cardsState.blocked);
     if (cardsState.blocked) {
       summary.textContent = cardsState.message;
@@ -4026,7 +4316,7 @@
       return;
     }
     const newCount = importSession.groupOrder.filter(destKey => destKey.startsWith('new:')).length;
-    summary.textContent = `${built.records.length} transaksi${newCount ? ` · ${newCount} akun baru` : ''}${built.duplicates.length ? ` · ${built.duplicates.length} duplikat dilewati` : ''}`;
+    summary.textContent = `${built.records.length} transaksi${newCount ? ` · ${newCount} akun baru` : ''}${built.repairs.length ? ` · ${built.repairs.length} sub kategori dilengkapi` : ''}${built.duplicates.length ? ` · ${built.duplicates.length} duplikat dilewati` : ''}`;
   }
 
   function renderImportFinalSummary() {
@@ -4048,7 +4338,7 @@
     container.innerHTML = `
       <p class="import-final-title">Ringkasan sebelum impor</p>
       <div class="import-final-list">${rows}</div>
-      <p class="import-final-note">${built.records.length} transaksi akan diimpor${newNames.length ? `, ${newNames.length} akun baru (${escapeHTML(newNames.join(', '))})` : ''}${built.duplicates.length ? `, ${built.duplicates.length} duplikat dilewati` : ''}.</p>
+      <p class="import-final-note">${built.records.length} transaksi akan diimpor${built.repairs.length ? `, ${built.repairs.length} sub kategori dilengkapi` : ''}${newNames.length ? `, ${newNames.length} akun baru (${escapeHTML(newNames.join(', '))})` : ''}${built.duplicates.length ? `, ${built.duplicates.length} duplikat dilewati` : ''}.</p>
       ${issues.length ? `<p class="import-warning">${escapeHTML(issues.join(' '))}</p>` : ''}`;
   }
 
@@ -4197,7 +4487,7 @@
         kind: isExisting ? 'adjustment' : 'opening'
       });
     }
-    if (!built.records.length && !openingEntries.length) {
+    if (!built.records.length && !built.repairs.length && !openingEntries.length) {
       await showAppAlert('Tidak ada transaksi baru untuk diimpor; semua data sudah ada.', 'Impor CSV');
       return;
     }
@@ -4210,6 +4500,7 @@
     if (openingCount) parts.push(`${openingCount} saldo awal`);
     if (adjustmentCount) parts.push(`${adjustmentCount} penyesuaian saldo`);
     if (newAccountNames.length) parts.push(`${newAccountNames.length} akun baru`);
+    if (built.repairs.length) parts.push(`${built.repairs.length} sub kategori dilengkapi`);
     if (built.duplicates.length) parts.push(`${built.duplicates.length} duplikat dilewati`);
     const confirmed = await showAppConfirm(
       `Impor ${parts.join(' · ')} dari ${importSession.fileName}?\n\nData lama tetap disimpan.`,
@@ -4220,6 +4511,8 @@
     const accountSnapshot = accounts.map(account => ({ ...account }));
     const records = [];
     const createdAccounts = [];
+    // Simpan sub kategori lama agar bisa dikembalikan bila penyimpanan gagal.
+    const repairSnapshot = built.repairs.map(repair => ({ ...repair }));
     let nextId = Date.now() * 1000;
     let sampleTxPushed = false;
     try {
@@ -4286,12 +4579,20 @@
       for (const record of records) window.adjustAccountBalance(record, 1);
       sampleTx.unshift(...records);
       sampleTxPushed = true;
+      // Lengkapi sub kategori transaksi lama yang cocok dengan CSV.
+      for (const repair of repairSnapshot) {
+        const target = sampleTx.find(transaction => transaction.id === repair.id);
+        if (target) target.sub = repair.sub;
+      }
       setImportProgress(1);
       const saved = await window.persistAndRender();
       if (!saved) throw new Error('Data gagal disimpan di perangkat');
       lastImportSnapshot = {
         ids: records.map(record => record.id),
-        accountNames: createdAccounts.map(account => account.name)
+        accountNames: createdAccounts.map(account => account.name),
+        repairs: repairSnapshot.map(repair => ({
+          id: repair.id, sub: repair.sub, previousSub: repair.previousSub
+        }))
       };
       await window.KasKuStore.setSetting(LAST_IMPORT_KEY, lastImportSnapshot);
       hideImportProgress();
@@ -4299,7 +4600,7 @@
       importAggCache = null;
       refreshImportUndoButton();
       await showAppAlert(
-        `Impor selesai: ${built.records.length} transaksi${openingEntries.length ? ` + ${openingEntries.length} saldo awal` : ''}${built.duplicates.length ? `, ${built.duplicates.length} duplikat dilewati` : ''}.`,
+        `Impor selesai: ${built.records.length} transaksi${openingEntries.length ? ` + ${openingEntries.length} saldo awal` : ''}${built.repairs.length ? `, ${built.repairs.length} sub kategori dilengkapi` : ''}${built.duplicates.length ? `, ${built.duplicates.length} duplikat dilewati` : ''}.`,
         'Impor CSV'
       );
       navigate('transactions', false);
@@ -4307,6 +4608,10 @@
     } catch (error) {
       accounts.splice(0, accounts.length, ...accountSnapshot);
       if (sampleTxPushed) sampleTx.splice(0, records.length);
+      for (const repair of repairSnapshot) {
+        const target = sampleTx.find(transaction => transaction.id === repair.id);
+        if (target) target.sub = repair.previousSub || '';
+      }
       hideImportProgress();
       logAppError('KasKu CSV import failed', error);
       await showAppAlert(`Impor gagal: ${error.message}. Tidak ada data yang diubah.`, 'Impor CSV');
@@ -4314,7 +4619,9 @@
   }
 
   async function undoLastImport() {
-    if (!lastImportSnapshot || !Array.isArray(lastImportSnapshot.ids) || !lastImportSnapshot.ids.length) {
+    const hasIds = Array.isArray(lastImportSnapshot?.ids) && lastImportSnapshot.ids.length > 0;
+    const hasRepairs = Array.isArray(lastImportSnapshot?.repairs) && lastImportSnapshot.repairs.length > 0;
+    if (!lastImportSnapshot || (!hasIds && !hasRepairs)) {
       await showAppAlert('Tidak ada impor terakhir yang bisa dibatalkan.', 'Batalkan impor');
       return;
     }
@@ -4323,7 +4630,7 @@
       { title: 'Batalkan impor', confirmText: 'Batalkan', destructive: true }
     );
     if (!confirmed) return;
-    const ids = new Set(lastImportSnapshot.ids);
+    const ids = new Set(lastImportSnapshot.ids || []);
     const removed = sampleTx.filter(transaction => ids.has(transaction.id));
     removed.forEach(transaction => window.adjustAccountBalance(transaction, -1));
     for (let index = sampleTx.length - 1; index >= 0; index -= 1) {
@@ -4336,6 +4643,12 @@
       const accountIndex = accounts.findIndex(account => account.name === name);
       if (accountIndex >= 0) accounts.splice(accountIndex, 1);
     }
+    // Kembalikan sub kategori yang dilengkapi saat impor.
+    for (const repair of lastImportSnapshot.repairs || []) {
+      const target = sampleTx.find(transaction => transaction.id === repair.id);
+      if (target) target.sub = repair.previousSub || '';
+    }
+    const repairedCount = (lastImportSnapshot.repairs || []).length;
     lastImportSnapshot = null;
     try {
       await window.KasKuStore.removeSetting(LAST_IMPORT_KEY);
@@ -4344,13 +4657,15 @@
     }
     if (!await window.persistAndRender()) return;
     refreshImportUndoButton();
-    await showAppAlert(`Impor terakhir dibatalkan. ${removed.length} transaksi dihapus.`, 'Batalkan impor');
+    await showAppAlert(`Impor terakhir dibatalkan. ${removed.length} transaksi dihapus${repairedCount ? `, ${repairedCount} sub kategori dikembalikan` : ''}.`, 'Batalkan impor');
   }
 
   function refreshImportUndoButton() {
     const button = document.getElementById('undoImportButton');
     if (!button) return;
-    const has = Boolean(lastImportSnapshot && Array.isArray(lastImportSnapshot.ids) && lastImportSnapshot.ids.length);
+    const has = Boolean(lastImportSnapshot &&
+      ((Array.isArray(lastImportSnapshot.ids) && lastImportSnapshot.ids.length) ||
+        (Array.isArray(lastImportSnapshot.repairs) && lastImportSnapshot.repairs.length)));
     button.hidden = !has;
     button.classList.toggle('hidden', !has);
   }
@@ -4869,6 +5184,16 @@
     updateSubcategoryOptions(selectedCategory, '');
   }
 
+  // Dipanggil HANYA setelah transaksi BERHASIL disimpan di form Catat (semua tipe).
+  // Menutup keypad nominal dan mengembalikan form ke posisi paling atas.
+  function finalizeAddSave() {
+    closeMoneyKeypad();
+    const form = document.getElementById('screen-add');
+    if (form) form.scrollTop = 0;
+    // Tutup keypad mengubah tinggi konten; kunci posisi atas setelah layout selesai.
+    requestAnimationFrame(() => { if (form) form.scrollTop = 0; });
+  }
+
   function getLastUsedTransactionAccount() {
     return accounts.find(account => account.name === lastUsedAccounts.transaction) ||
       accounts[0] ||
@@ -4920,9 +5245,14 @@ function renderReportDonut(config) {
     onSelect
   } = config || {};
 
-  const W = 360, H = 290, cx = 180, cy = 145;
-  const R_OUT = 76, RING = 28, R = R_OUT - RING / 2; // 62
+  const W = 360, H = 300, cx = 180, cy = 150;
+  const R_OUT = 72, RING = 24, R = R_OUT - RING / 2; // 60 (lubang tengah tetap 48)
   const C = 2 * Math.PI * R;
+  // Konfigurasi label luar donut — ubah di sini bila perlu.
+  const LABEL_MIN_PCT = 0;   // 0 = semua segmen diberi label luar (ubah bila perlu)
+  const LABEL_MIN_GAP = 30;  // jarak vertikal minimal antar label di sisi yang sama
+  const LABEL_MAX_W = 86;    // lebar maksimal teks nama (unit viewBox)
+  const LABEL_FONT = '10px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
   const MIN_ANGLE = 2 * Math.PI / 180;   // ~2deg
   const GAP_ANGLE = 1.5 * Math.PI / 180; // ~1.5deg antar irisan
   const OTHER_COLOR = '#94a3b8';
@@ -4965,6 +5295,36 @@ function renderReportDonut(config) {
     const shortName = it.name.length > 18 ? it.name.slice(0, 17) + '…' : it.name;
     centerContainer.classList.add('is-selected');
     centerContainer.innerHTML = `<span class="donut-center-name">${escapeHTML(shortName)}</span><strong class="donut-center-value">${escapeHTML(formatRp(it.amount))}</strong><span class="donut-center-pct" style="color:${it.color}">${pct1.toFixed(1).replace('.', ',')}%</span>`;
+  }
+
+  // Bungkus nama label jadi beberapa baris agar muat penuh (tidak pernah dipotong).
+  const labelMeasureCtx = (typeof document !== 'undefined')
+    ? document.createElement('canvas').getContext('2d')
+    : null;
+  function wrapDonutLabel(text, maxWidth) {
+    if (labelMeasureCtx) labelMeasureCtx.font = LABEL_FONT;
+    const textWidth = s => labelMeasureCtx ? labelMeasureCtx.measureText(s).width : s.length * 5.4;
+    const words = String(text || '').split(/\s+/).filter(Boolean);
+    const lines = [];
+    let cur = '';
+    words.forEach(word => {
+      const test = cur ? `${cur} ${word}` : word;
+      if (textWidth(test) <= maxWidth || !cur) cur = test;
+      else { lines.push(cur); cur = word; }
+    });
+    if (cur) lines.push(cur);
+    const out = [];
+    lines.forEach(line => {
+      if (textWidth(line) <= maxWidth || line.length <= 1) { out.push(line); return; }
+      // Kata tunggal yang lebih lebar dari kolom: pecah per karakter.
+      let part = '';
+      for (const ch of line) {
+        if (part && textWidth(part + ch) > maxWidth) { out.push(part); part = ch; }
+        else part += ch;
+      }
+      if (part) out.push(part);
+    });
+    return out.length ? out : [''];
   }
 
   function render() {
@@ -5017,65 +5377,82 @@ function renderReportDonut(config) {
       svg += `</g>`;
     });
 
-    const labelData = segs.map(s => {
-      const rStart = R_OUT;          // tepi luar irisan
-      const rRadial = R_OUT + 8;     // keluar radial ~8px
-      const x0 = cx + Math.cos(s.mid) * rStart;
-      const y0 = cy + Math.sin(s.mid) * rStart;
-      const x1 = cx + Math.cos(s.mid) * rRadial;
-      const y1 = cy + Math.sin(s.mid) * rRadial;
-      // titik siku/elbow awal mengikuti jangkar radial (y1), lalu y digeser oleh relaksasi (ly)
-      const side = Math.cos(s.mid) >= 0 ? 'right' : 'left';
-      const short = s.name.length > 13 ? s.name.slice(0, 12) + '…' : s.name;
-      return { ...s, x0, y0, x1, y1, anchorY: y1, ly: y1, side, short };
-    });
+    // Label luar hanya untuk segmen yang cukup besar (selain itu tanpa label).
+    const labelData = segs
+      .filter(s => s.pct >= LABEL_MIN_PCT)
+      .map(s => {
+        const x0 = cx + Math.cos(s.mid) * R_OUT;          // tepi luar irisan
+        const y0 = cy + Math.sin(s.mid) * R_OUT;
+        const x1 = cx + Math.cos(s.mid) * (R_OUT + 8);    // keluar radial ~8px
+        const y1 = cy + Math.sin(s.mid) * (R_OUT + 8);
+        const side = Math.cos(s.mid) >= 0 ? 'right' : 'left';
+        const lines = wrapDonutLabel(s.name, LABEL_MAX_W); // nama LENGKAP, boleh >1 baris
+        const h = lines.length * 12 + 14;                  // tinggi blok: baris nama + persen
+        const lineX = side === 'right' ? (cx + R_OUT + 12) : (cx - R_OUT - 12);
+        return { ...s, x0, y0, x1, y1, anchorY: y1, ly: y1, side, lines, h, lineX };
+      });
 
+    // Atur posisi vertikal label per sisi: tetap urut atas-bawah, jaga jarak minimal.
     function relax(side) {
-      const list = labelData.filter(l => l.side === side).sort((a,b)=>a.anchorY-b.anchorY);
-      const minGap = 30, top = 18, bot = H - 18;
+      const list = labelData.filter(l => l.side === side).sort((a, b) => a.anchorY - b.anchorY);
+      const top = 16, bot = H - 16;
       if (!list.length) return;
-      // Sebar merata dalam rentang sisi agar tidak menumpuk di satu titik, tetap urut atas-bawah.
-      const span = bot - top;
-      const gap = list.length > 1 ? Math.max(minGap, span / (list.length - 1)) : 0;
-      const total = gap * (list.length - 1);
-      let startY = list.length > 1 ? (top + bot) / 2 - total / 2 : (top + bot) / 2;
-      // jaga tetap di dalam batas
-      if (startY < top) startY = top;
-      if (startY + total > bot) startY = bot - total;
-      for (let i = 0; i < list.length; i++) list[i].ly = startY + gap * i;
-      // relaksasi halus agar tetap rapi & tidak tabrakan
-      for (let it=0; it<40; it++) {
-        for (let i=1;i<list.length;i++) {
-          const d = list[i].ly - list[i-1].ly;
-          if (d < minGap) { const push=(minGap-d)/2; list[i-1].ly -= push; list[i].ly += push; }
+      // Mulai sedekat mungkin dengan jangkar segmen (garis tetap pendek).
+      list.forEach(l => { l.ly = Math.min(bot, Math.max(top, l.anchorY)); });
+      for (let pass = 0; pass < 8; pass++) {
+        for (let i = 1; i < list.length; i++) {
+          const need = Math.max(LABEL_MIN_GAP, (list[i - 1].h + list[i].h) / 2 + 4);
+          if (list[i].ly - list[i - 1].ly < need) list[i].ly = list[i - 1].ly + need;
         }
-        for (let i=0;i<list.length;i++) {
-          if (list[i].ly < top) list[i].ly = top;
-          if (list[i].ly > bot) list[i].ly = bot;
+        if (list[list.length - 1].ly > bot) list[list.length - 1].ly = bot;
+        for (let i = list.length - 2; i >= 0; i--) {
+          const need = Math.max(LABEL_MIN_GAP, (list[i].h + list[i + 1].h) / 2 + 4);
+          if (list[i + 1].ly - list[i].ly < need) list[i].ly = list[i + 1].ly - need;
         }
+        if (list[0].ly < top) list[0].ly = top;
       }
-      for (let i=1;i<list.length;i++) if (list[i].ly - list[i-1].ly < minGap) list[i].ly = list[i-1].ly + minGap;
-      if (list.length && list[list.length-1].ly > bot) list[list.length-1].ly = bot;
-      for (let i=list.length-2;i>=0;i--) if (list[i+1].ly - list[i].ly < minGap) list[i].ly = list[i+1].ly - minGap;
-      if (list.length && list[0].ly < top) list[0].ly = top;
     }
     relax('left'); relax('right');
 
-    const ordered = [...labelData.filter(l=>l.side==='left').sort((a,b)=>a.ly-b.ly),
-                     ...labelData.filter(l=>l.side==='right').sort((a,b)=>a.ly-b.ly)];
+    // Rute garis label tanpa persilangan: batang vertikal bertingkat.
+    // Sisi kiri: makin ke bawah batang makin dekat donat (kanan: kebalikannya),
+    // jadi garis tidak saling memotong walau baris label bergeser dari jangkarnya.
+    ['left', 'right'].forEach(side => {
+      const list = labelData.filter(l => l.side === side).sort((a, b) => a.ly - b.ly);
+      const n = list.length;
+      if (!n) return;
+      const edge = side === 'left' ? (cx - R_OUT - 12) : (cx + R_OUT + 12);
+      // Batang tidak boleh masuk cincin donat (x <= cx-R_OUT / x >= cx+R_OUT)
+      // maupun melewati titik radial label lain.
+      const limit = side === 'left'
+        ? Math.min(Math.min(...list.map(l => l.x1)) - 2, cx - R_OUT - 2)
+        : Math.max(Math.max(...list.map(l => l.x1)) + 2, cx + R_OUT + 2);
+      const room = Math.max(0, Math.abs(limit - edge));
+      const step = n > 1 ? room / (n - 1) : 0;
+      list.forEach((l, i) => {
+        l.trunkX = edge + (side === 'left' ? 1 : -1) * step * i;
+      });
+    });
+
+    const ordered = [
+      ...labelData.filter(l => l.side === 'left').sort((a, b) => a.ly - b.ly),
+      ...labelData.filter(l => l.side === 'right').sort((a, b) => a.ly - b.ly)
+    ];
     ordered.forEach(l => {
       const isRight = l.side === 'right';
-      const colX = isRight ? (cx + R_OUT + 14) : (cx - R_OUT - 14);
-      const hx = colX + (isRight ? 3 : -3);
-      const tx = hx + (isRight ? 2 : -2);
+      const textX = l.lineX + (isRight ? 5 : -5);
       const op = (st.selected !== -1 && st.selected !== l.i) ? 0.3 : 1;
       const aria = `${l.name}, ${l.pct.toFixed(1)}%, ${formatRp(l.amount)}`;
       svg += `<g class="donut-label" data-i="${l.i}" role="button" tabindex="0" aria-label="${escapeHTML(aria)}" style="cursor:pointer" opacity="${op}">`;
-      const ex = l.x1 + (isRight ? 8 : -8); // siku: miring ke kolom label
-      svg += `<polyline points="${l.x0.toFixed(1)},${l.y0.toFixed(1)} ${l.x1.toFixed(1)},${l.y1.toFixed(1)} ${ex.toFixed(1)},${l.ly.toFixed(1)} ${hx.toFixed(1)},${l.ly.toFixed(1)}" fill="none" stroke="${l.color}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>`;
-      svg += `<text x="${tx.toFixed(1)}" y="${(l.ly - 6).toFixed(1)}" text-anchor="${isRight?'start':'end'}" dominant-baseline="auto" font-size="11" font-weight="400" fill="var(--nt-sub, #64748b)">${escapeHTML(l.short)}</text>`;
-      svg += `<text x="${tx.toFixed(1)}" y="${(l.ly + 8).toFixed(1)}" text-anchor="${isRight?'start':'end'}" dominant-baseline="hanging" font-size="11" font-weight="700" fill="${l.color}">${Math.round(l.pct)}%</text>`;
-      svg += `<rect x="${(isRight? (cx+R_OUT+2) : 0)}" y="${(l.ly-16).toFixed(1)}" width="${(isRight? (W - (cx+R_OUT+2)) : (cx-R_OUT-2))}" height="32" rx="4" fill="transparent"/>`;
+      // tepi irisan -> radial keluar -> siku ke batang -> turun/naik ke baris label -> teks
+      svg += `<polyline points="${l.x0.toFixed(1)},${l.y0.toFixed(1)} ${l.x1.toFixed(1)},${l.y1.toFixed(1)} ${l.trunkX.toFixed(1)},${l.y1.toFixed(1)} ${l.trunkX.toFixed(1)},${l.ly.toFixed(1)} ${textX.toFixed(1)},${l.ly.toFixed(1)}" fill="none" stroke="${l.color}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>`;
+      const blockTop = l.ly - l.h / 2;
+      l.lines.forEach((line, k) => {
+        svg += `<text x="${textX.toFixed(1)}" y="${(blockTop + 10 + k * 12).toFixed(1)}" text-anchor="${isRight ? 'start' : 'end'}" font-size="10" font-weight="400" fill="var(--nt-sub, #64748b)">${escapeHTML(line)}</text>`;
+      });
+      const pctY = blockTop + 10 + l.lines.length * 12 + 2;
+      svg += `<text x="${textX.toFixed(1)}" y="${pctY.toFixed(1)}" text-anchor="${isRight ? 'start' : 'end'}" font-size="10" font-weight="700" fill="${l.color}">${Math.round(l.pct)}%</text>`;
+      svg += `<rect x="${(isRight ? l.lineX : 0).toFixed(1)}" y="${(blockTop - 2).toFixed(1)}" width="${(isRight ? (W - l.lineX) : l.lineX).toFixed(1)}" height="${(l.h + 4).toFixed(1)}" rx="4" fill="transparent"/>`;
       svg += `</g>`;
     });
 
@@ -5179,7 +5556,8 @@ function renderReportDonut(config) {
       });
       const ranked = [...subMap.entries()].sort((a, b) => b[1] - a[1]);
       const cardPalette = ['#0d9488', '#f97316', '#3b82f6', '#a855f7', '#e11d48', '#f59e0b', '#6366f1', '#14b8a6'];
-      const cardIcons = ['fa-tag', 'fa-wallet', 'fa-store', 'fa-user', 'fa-building', 'fa-car', 'fa-plane', 'fa-gift'];
+      // Sub kategori memakai ikon kategori induknya (sama seperti Budget).
+      const categoryIcon = categoryIconName(key);
       if (!ranked.length) {
         listEl.innerHTML = '<p class="text-slate-500 text-center py-10">Tidak ada sub kategori pada periode ini.</p>';
         return;
@@ -5200,7 +5578,7 @@ function renderReportDonut(config) {
         renderReportDonut({
           svgContainer: donutEl,
           centerContainer: donutCenter || donutTotal,
-          items: ranked.map(([sub, amount]) => ({ name: sub === '(tanpa sub kategori)' ? key : sub, amount })),
+          items: ranked.map(([sub, amount]) => ({ name: sub === '(tanpa sub kategori)' ? 'Tanpa sub kategori' : sub, amount })),
           total: rTotal,
           colors: palette,
           ariaLabel: 'Diagram per sub kategori',
@@ -5230,9 +5608,9 @@ function renderReportDonut(config) {
       }
       const html = ranked.map(([sub, amount], i) => {
         const color = cardPalette[i % cardPalette.length];
-        const icon = cardIcons[i % cardIcons.length];
+        const icon = categoryIcon;
         const isNoSub = sub === '(tanpa sub kategori)';
-        const displayName = isNoSub ? key : sub;
+        const displayName = isNoSub ? 'Tanpa sub kategori' : sub;
         const safe = escapeHTML(displayName);
         const arg = escapeHTML(sub);
         return `<div class="nt-row" style="--c:${color}" onclick="openReportSub('${arg}', ${amount})" role="button" aria-label="Lihat ${safe}">

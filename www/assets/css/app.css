@@ -1490,6 +1490,34 @@ input.kasku-nominal-aktif {
   background: #1e293b;
 }
 
+/* Sudut atas kartu laporan ("Pengeluaran per ..."): sentinel sticky yang
+   melukis dua potong latar layar di sudut (radius 16px). Saat kartu belum
+   menempel, potongan ini persis menutupi sudut asli kartu (tidak berubah);
+   saat tab sticky menempel, potongan membentuk sudut atas yang tetap
+   melengkung 16px untuk tab Kategori/Akun/Merchant. */
+#screen-reports #repCategoryCard::before {
+  content: "";
+  position: sticky;
+  top: env(safe-area-inset-top, 0px);
+  display: block;
+  height: 16px;
+  margin: -1.25rem -1.25rem 4px;
+  z-index: 6;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 100% 100%, transparent 15px, var(--kasku-surface-app) 16px) left top / 16px 16px no-repeat,
+    radial-gradient(circle at 0% 100%, transparent 15px, var(--kasku-surface-app) 16px) right top / 16px 16px no-repeat;
+}
+/* Tema gelap: kartu punya border 1px, sehingga sentinel digeser 1px agar
+   ikut menutup garis border di tepi sudut (tidak tampak saat tab menempel). */
+.phone-frame.dark-mode #screen-reports #repCategoryCard::before {
+  margin: calc(-1.25rem - 1px);
+  margin-bottom: 5px;
+}
+@media print {
+  #screen-reports #repCategoryCard::before { display: none !important; }
+}
+
 /* Tab underline (varian bersama): Laporan #repFilter & Transaksi #txTabs */
 #screen-reports #repFilter.rep-tabs-underline,
 #screen-transactions #txTabs.rep-tabs-underline {
