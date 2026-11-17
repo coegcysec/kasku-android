@@ -1994,33 +1994,6 @@
     return budgetCategoryKey(budgetCategory) === budgetCategoryKey(transactionCategory);
   }
 
-  // Sub kategori budget: '' berarti budget untuk kategori utama (perilaku lama).
-  function budgetSub(budget) {
-    return String(budget?.sub || '').trim();
-  }
-
-  // Kunci unik budget = kategori + sub kategori. Budget berlaku berulang pada
-  // setiap periode gajian (periode tidak disimpan per baris), jadi periode tidak
-  // ikut menjadi bagian kunci.
-  function budgetKey(category, sub) {
-    return `${budgetCategoryKey(category)}\u0000${String(sub || '').trim().toLowerCase()}`;
-  }
-
-  function budgetLabel(budget) {
-    const sub = budgetSub(budget);
-    return sub ? `${budget.category} › ${sub}` : String(budget.category || '');
-  }
-
-  // Budget kategori utama menghitung semua transaksi kategorinya (termasuk semua
-  // sub kategori dan transaksi tanpa sub); budget sub kategori hanya transaksi
-  // dengan sub kategori tersebut.
-  function budgetMatchesTransaction(budget, transaction) {
-    if (!budgetMatchesCategory(budget.category, transaction.category)) return false;
-    const sub = budgetSub(budget);
-    if (!sub) return true;
-    return String(transaction.sub || '').trim().toLowerCase() === sub.toLowerCase();
-  }
-
   // Ringkasan budget untuk satu periode gajian (P5.1 & P5.3).
   // - Budget total = nilai yang diinput user. Bila belum diatur, total diturunkan
   //   dari jumlah budget kategori (perilaku lama) supaya tidak kosong.
@@ -2031,21 +2004,9 @@
       tx.type === 'expense' && !isOpeningBalanceTx(tx) &&
       tx.date >= startKey && tx.date <= endKey
     );
-    // Asumsi total budget: budget sub kategori adalah pembagian dari budget
-    // kategori utamanya. Bila kategori punya budget utama, total hanya
-    // menjumlahkan budget utama (sub kategori tidak dihitung dua kali); bila
-    // kategori hanya punya budget sub kategori, jumlah sub itulah yang dipakai.
-    const mainCategoryKeys = new Set(
-      budgets.filter(budget => !budgetSub(budget)).map(budget => budgetCategoryKey(budget.category))
-    );
-    const categoryTotal = budgets.reduce((sum, budget) => {
-      if (budgetSub(budget) && mainCategoryKeys.has(budgetCategoryKey(budget.category))) return sum;
-      return sum + Number(budget.amount || 0);
-    }, 0);
-    // Pemakaian dihitung dari transaksi unik: satu transaksi tidak dihitung dua
-    // kali walau cocok dengan budget kategori utama dan budget sub kategori.
+    const categoryTotal = budgets.reduce((sum, budget) => sum + Number(budget.amount || 0), 0);
     const categorySpent = periodExpenses
-      .filter(tx => budgets.some(budget => budgetMatchesTransaction(budget, tx)))
+      .filter(tx => budgets.some(budget => budgetMatchesCategory(budget.category, tx.category)))
       .reduce((sum, tx) => sum + tx.amount, 0);
     const hasTotal = totalBudget > 0;
     const total = hasTotal ? totalBudget : categoryTotal;
@@ -2075,68 +2036,6 @@
     menu.querySelectorAll('[role="option"]').forEach(option => {
       option.setAttribute('aria-selected', String(option.dataset.category === value));
     });
-    // Setiap kategori diganti, pilihan sub kategori kembali ke "Semua sub kategori".
-    renderBudgetSubcategoryOptions(value);
-  }
-
-  function budgetSubcategoryOptions(category) {
-    const definition = categoryDefinition('expense', category);
-    return definition && Array.isArray(definition.sub)
-      ? definition.sub.filter(sub => String(sub || '').trim())
-      : [];
-  }
-
-  function setBudgetSubcategory(value) {
-    const input = document.getElementById('budgetSubcategoryInput');
-    const container = document.getElementById('budgetSubcategoryChips');
-    if (!input || !container) return;
-    const options = [...container.querySelectorAll('[data-sub]')].map(chip => chip.dataset.sub || '');
-    const chosen = options.includes(value) ? value : '';
-    input.value = chosen;
-    container.querySelectorAll('[data-sub]').forEach(chip => {
-      const active = (chip.dataset.sub || '') === chosen;
-      chip.classList.toggle('active', active);
-      chip.setAttribute('aria-pressed', String(active));
-    });
-  }
-
-  function selectBudgetSubcategory(chip) {
-    const container = document.getElementById('budgetSubcategoryChips');
-    if (!container || !chip) return;
-    container.querySelectorAll('.date-chip').forEach(item => {
-      item.classList.remove('active');
-      item.setAttribute('aria-pressed', 'false');
-    });
-    chip.classList.add('active');
-    chip.setAttribute('aria-pressed', 'true');
-    document.getElementById('budgetSubcategoryInput').value = chip.dataset.sub || '';
-  }
-
-  function renderBudgetSubcategoryOptions(category, selected = '') {
-    const section = document.getElementById('budgetSubcategorySection');
-    const container = document.getElementById('budgetSubcategoryChips');
-    const input = document.getElementById('budgetSubcategoryInput');
-    if (!section || !container || !input) return;
-    const options = budgetSubcategoryOptions(category);
-    container.replaceChildren();
-    if (!options.length) {
-      section.classList.add('hidden');
-      input.value = '';
-      return;
-    }
-    section.classList.remove('hidden');
-    const chosen = options.includes(selected) ? selected : '';
-    ['', ...options].forEach(value => {
-      const chip = document.createElement('button');
-      chip.type = 'button';
-      chip.className = `date-chip${value === chosen ? ' active' : ''}`;
-      chip.dataset.sub = value;
-      chip.setAttribute('aria-pressed', String(value === chosen));
-      chip.textContent = value || 'Semua sub kategori';
-      chip.addEventListener('click', () => selectBudgetSubcategory(chip));
-      container.append(chip);
-    });
-    input.value = chosen;
   }
 
   function renderBudgetCategoryOptions(selected = '') {
@@ -2179,8 +2078,6 @@
 
   window.renderBudgetCategoryOptions = renderBudgetCategoryOptions;
   window.toggleBudgetCategoryOptions = toggleBudgetCategoryOptions;
-  window.renderBudgetSubcategoryOptions = renderBudgetSubcategoryOptions;
-  window.setBudgetSubcategory = setBudgetSubcategory;
   document.addEventListener('click', event => {
     const target = event.target instanceof Element ? event.target : null;
     if (target && !target.closest('#budgetCategoryPicker')) {
@@ -2690,64 +2587,30 @@
       { icon: 'bg-teal-100 text-teal-500' },
       { icon: 'bg-amber-100 text-amber-500' }
     ];
-    // Urutkan: budget kategori utama dulu, lalu budget sub kategorinya.
-    const groupOrder = [];
-    const grouped = new Map();
-    budgets.forEach(budget => {
-      const key = budgetCategoryKey(budget.category);
-      if (!grouped.has(key)) {
-        grouped.set(key, []);
-        groupOrder.push(key);
-      }
-      grouped.get(key).push(budget);
-    });
-    const orderedBudgets = [];
-    groupOrder.forEach(key => {
-      const group = grouped.get(key);
-      const main = group.find(budget => !budgetSub(budget));
-      if (main) orderedBudgets.push(main);
-      group.filter(budget => budgetSub(budget)).forEach(budget => orderedBudgets.push(budget));
-    });
-
-    const html = orderedBudgets.map(budget => {
+    const html = budgets.map((budget, index) => {
       const amount = Number(budget.amount || 0);
-      const used = periodExpenses.filter(tx => budgetMatchesTransaction(budget, tx))
+      const used = periodExpenses.filter(tx => budgetMatchesCategory(budget.category, tx.category))
         .reduce((sum, tx) => sum + tx.amount, 0);
       const ratio = amount ? Math.round(used / amount * 100) : 0;
       const over = amount > 0 && used > amount;
       const remaining = Math.max(0, amount - used);
-      const sub = budgetSub(budget);
-      // Budget sub kategori memakai ikon/warna kategori induknya.
-      const definition = sub ? categoryDefinition('expense', budget.category) : null;
-      const color = colors[budgets.indexOf(budget) % colors.length];
-      const iconClass = definition ? `${definition.color} text-white` : color.icon;
-      const icon = definition ? definition.icon : 'fa-chart-pie';
+      const color = colors[index % colors.length];
       const categoryArg = escapeHTML(JSON.stringify(budget.category));
-      const subArg = escapeHTML(JSON.stringify(sub));
       const statusText = over
         ? `<span class="font-medium text-red-500">Lebih ${formatRp(used - amount)}</span>`
         : `Sisa: <span class="font-medium">${formatRp(remaining)}</span>`;
-      // Peringatan lunak (bukan blokir): total budget sub kategori melebihi
-      // budget kategori utamanya.
-      const subTotal = sub ? 0 : budgets
-        .filter(item => budgetSub(item) && budgetMatchesCategory(item.category, budget.category))
-        .reduce((sum, item) => sum + Number(item.amount || 0), 0);
-      const subWarning = !sub && amount > 0 && subTotal > amount
-        ? `<p class="text-xs text-amber-600 mt-1.5">Total budget sub kategori (${formatRp(subTotal)}) melebihi budget kategori (${formatRp(amount)}).</p>`
-        : '';
       return `<div class="card p-4">
         <div class="flex items-center gap-3 mb-2">
-          <div class="w-10 h-10 rounded-xl ${iconClass} flex items-center justify-center"><i class="fas ${icon}"></i></div>
+          <div class="w-10 h-10 rounded-xl ${color.icon} flex items-center justify-center"><i class="fas fa-chart-pie"></i></div>
           <div class="flex-1 min-w-0">
-            <p class="font-medium text-slate-800 truncate">${escapeHTML(budgetLabel(budget))}</p>
+            <p class="font-medium text-slate-800 truncate">${escapeHTML(budget.category)}</p>
             <p class="text-xs text-slate-500">${formatRp(used)} / ${formatRp(amount)}</p>
           </div>
-          <button onclick="editBudget(${categoryArg}, ${subArg})" class="text-primary-600 text-xs">Edit</button>
-          <button onclick="deleteBudget(${categoryArg}, ${subArg})" class="text-red-500 text-xs" aria-label="Hapus budget ${escapeHTML(budgetLabel(budget))}"><i class="fas fa-trash"></i></button>
+          <button onclick="editBudget(${categoryArg})" class="text-primary-600 text-xs">Edit</button>
+          <button onclick="deleteBudget(${categoryArg})" class="text-red-500 text-xs" aria-label="Hapus budget ${escapeHTML(budget.category)}"><i class="fas fa-trash"></i></button>
         </div>
         <div class="progress-bar"><div class="progress-fill" style="width:${Math.min(100, ratio)}%; background-color:${budgetProgressColor(ratio)}"></div></div>
         <p class="text-xs text-slate-500 mt-1.5">${statusText}</p>
-        ${subWarning}
       </div>`;
     }).join('');
     document.getElementById('budgetList').innerHTML = html ||
@@ -3113,10 +2976,7 @@
     input: null,
     holdTimer: null,
     longFired: false,
-    ready: false,
-    // Model nilai per input: digit terbaru langsung ditulis di sini pada setiap
-    // ketukan keypad, tidak menunggu blur atau tombol "Selesai".
-    values: new WeakMap()
+    ready: false
   };
 
   const MONEY_MAX_DIGITS = 13;
@@ -3153,55 +3013,9 @@
     let next = String(digits || '').replace(/\D/g, '');
     if (next.length > max) next = next.slice(0, max);
     const negative = String(input.value || '').trimStart().startsWith('-');
-    moneyKeypadState.values.set(input, next);
     input.value = (negative ? '-' : '') + next;
     input.dispatchEvent(new Event('input', { bubbles: true }));
   }
-
-  // Digit terbaru dari model/DOM (model diutamakan selama masih sinkron).
-  function moneyInputDigits(input) {
-    if (!(input instanceof HTMLInputElement)) return '';
-    const domDigits = moneyKeypadDigits(input);
-    const staged = moneyKeypadState.values.get(input);
-    // Nilai DOM bisa diubah di luar keypad (mis. form direset): DOM menang.
-    const digits = staged !== undefined && staged === domDigits ? staged : domDigits;
-    const normalized = digits.slice(0, moneyKeypadMaxDigits(input));
-    moneyKeypadState.values.set(input, normalized);
-    return normalized;
-  }
-
-  // Commit sinkron: pastikan model & tampilan memakai digit terbaru sebelum
-  // handler Simpan membaca nominal. Aman dipanggil kapan pun (termasuk saat
-  // keypad masih terbuka).
-  function moneyInputCommit(input) {
-    const digits = moneyInputDigits(input);
-    if (!(input instanceof HTMLInputElement)) return digits;
-    if (moneyKeypadDigits(input) !== digits) {
-      const negative = String(input.value || '').trimStart().startsWith('-');
-      input.value = (negative ? '-' : '') + digits;
-      input.dispatchEvent(new Event('input', { bubbles: true }));
-    }
-    return digits;
-  }
-
-  function moneyInputSetDigits(input, digits) {
-    if (!(input instanceof HTMLInputElement)) return;
-    const normalized = String(digits ?? '').replace(/\D/g, '').slice(0, moneyKeypadMaxDigits(input));
-    moneyKeypadState.values.set(input, normalized);
-    input.value = normalized;
-    input.dispatchEvent(new Event('input', { bubbles: true }));
-  }
-
-  // API bersama untuk handler Simpan (budget total, kategori, sub kategori).
-  window.KasKuMoneyInput = {
-    commit: input => moneyInputCommit(input),
-    amount: input => Number(moneyInputCommit(input)) || 0,
-    setAmount: (input, amount) => moneyInputSetDigits(
-      input,
-      String(Math.round(Number(amount) || 0) || '')
-    ),
-    clear: input => moneyInputSetDigits(input, '')
-  };
 
   function moneyKeypadAppend(input, addition) {
     if (!input) return;
@@ -3323,7 +3137,6 @@
       input.value = '';
       input.dispatchEvent(new Event('input', { bubbles: true }));
     }
-    moneyKeypadState.values.set(input, moneyKeypadDigits(input));
     moneyKeypadState.input = input;
     input.classList.add('kasku-nominal-aktif');
     showNominalCaret(input);
@@ -3370,7 +3183,7 @@
   function moneyKeypadDone() {
     const input = moneyKeypadState.input;
     const required = Boolean(input && input.hasAttribute('data-money-required'));
-    const digits = moneyInputCommit(input);
+    const digits = moneyKeypadDigits(input);
     closeMoneyKeypad();
     if (!input) return;
     input.blur();
