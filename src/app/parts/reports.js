@@ -151,13 +151,15 @@
     }
     if (donut) donut.setAttribute('aria-label', expense ? `Komposisi pengeluaran ${formatRp(expense)}` : 'Belum ada pengeluaran');
     const cardPalette = ['#0d9488', '#f97316', '#3b82f6', '#a855f7', '#e11d48', '#f59e0b', '#6366f1', '#14b8a6'];
-    const cardIcons = ['fa-tag', 'fa-wallet', 'fa-store', 'fa-user', 'fa-building', 'fa-car', 'fa-plane', 'fa-gift'];
     if (breakdown.length) {
       document.getElementById('repBreakdown').innerHTML = breakdown.map(([key, amount], index) => {
         const color = cardPalette[index % cardPalette.length];
+        // Kategori pakai ikon kategori; akun pakai ikon jenis akun; merchant pakai ikon toko.
         const icon = dimension === 'category'
           ? categoryIconName(key)
-          : cardIcons[index % cardIcons.length];
+          : dimension === 'account'
+            ? (accountTypeIcons[inferAccountType(key)] || 'fa-wallet')
+            : 'fa-store';
         const pct = expense ? Math.round(amount / expense * 100) : 0;
         const safeName = escapeHTML(key);
         const argName = escapeHTML(key);
