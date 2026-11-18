@@ -13,7 +13,7 @@
   // Level 1: tampil daftar sub kategori. Level 2: tampil transaksi sub kategori.
   // Kirim dimensi, key (nama kategori, sinkron dengan data transaksi), dan nominal total kartu.
   function openReportDetail(dimension, key, amount) {
-    const isOther = dimension === 'category' && key === 'Kategori lain' && Array.isArray(reportOtherCategoryKeys) && reportOtherCategoryKeys.length;
+    const isOther = key === 'Kategori lain' && Array.isArray(reportOtherCategoryKeys) && reportOtherCategoryKeys.length;
     reportDetail = {
       dimension: dimension,
       key: key,
@@ -133,6 +133,33 @@
         </div>`;
       }).join('');
       listEl.innerHTML = html;
+      return;
+    }
+
+    // Level 1 untuk kartu agregat Akun/Merchant: tampil daftar akun/merchant dulu.
+    if (level === 1 && Array.isArray(otherKeys) && otherKeys.length && dimension !== 'category') {
+      const cardPalette = ['#0d9488', '#f97316', '#3b82f6', '#a855f7', '#e11d48', '#f59e0b', '#6366f1', '#14b8a6'];
+      const grouped = new Map(otherKeys.map(name => [name, 0]));
+      base.forEach(tx => {
+        const value = String(tx[dimension] || 'Lainnya');
+        if (grouped.has(value)) grouped.set(value, grouped.get(value) + tx.amount);
+      });
+      document.getElementById('repDetailDonutWrap')?.classList.add('hidden');
+      listEl.innerHTML = [...grouped.entries()]
+        .sort((left, right) => right[1] - left[1])
+        .map(([name, amount], i) => {
+          const color = cardPalette[i % cardPalette.length];
+          const icon = dimension === 'account'
+            ? (accountTypeIcons[inferAccountType(name)] || 'fa-wallet')
+            : 'fa-store';
+          const safe = escapeHTML(name);
+          const arg = escapeHTML(name);
+          return `<div class="nt-row" style="--c:${color}" onclick="openReportDetail('${dimension}', '${arg}', ${amount})" role="button" aria-label="Lihat ${safe}">
+            <span class="nt-ico"><i class="fas ${icon}" style="font-size:20px;color:${color}"></i></span>
+            <div class="nt-rt"><b>${safe}</b><span class="font-semibold text-sm text-red-500 whitespace-nowrap">- ${formatRp(amount)}</span></div>
+            <button class="nt-go" aria-hidden="true"><svg class="nt-i" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
+          </div>`;
+        }).join('');
       return;
     }
 

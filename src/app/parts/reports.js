@@ -114,7 +114,7 @@
         percent: expense ? Math.round(amount / expense * 100) : 0
       }))
     };
-    reportOtherCategoryKeys = (dimension === 'category') ? otherCategoryKeys : null;
+    reportOtherCategoryKeys = otherCategoryKeys;
     const donut = document.getElementById('repDonutChart');
     const donutSvgEl = document.getElementById('repDonutSvg');
     const donutHole = donut ? donut.querySelector('.donut-chart-hole') : null;
