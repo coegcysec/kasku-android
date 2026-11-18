@@ -1878,8 +1878,8 @@ Data lama tidak dihapus diam-diam: file akan dicadangkan lebih dulu sebelum stor
       d.classList.toggle("filled", i < value.length);
     });
   }
-  function getPeriodInfo() {
-    const now = /* @__PURE__ */ new Date();
+  function getPeriodInfo(refDate) {
+    const now = refDate || /* @__PURE__ */ new Date();
     const makePayday = (year, month) => {
       const lastDay = new Date(year, month + 1, 0).getDate();
       return new Date(year, month, Math.min(payday, lastDay));
@@ -2947,7 +2947,78 @@ Data lama tidak dihapus diam-diam: file akan dicadangkan lebih dulu sebelum stor
       percent: totalExpense ? Math.round(item.amount / totalExpense * 100) : 0
     }));
   }
-  async function exportTransactions() {
+  var exportPeriodState = { year: null, periods: [] };
+  function buildExportPeriods() {
+    const currentEnd = getPeriodInfo().endKey;
+    const byKey = /* @__PURE__ */ new Map();
+    sampleTx.forEach((tx) => {
+      const date = String(tx?.date || "").slice(0, 10);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
+      const ref = /* @__PURE__ */ new Date(`${date}T12:00:00`);
+      if (Number.isNaN(ref.getTime())) return;
+      const period = getPeriodInfo(ref);
+      if (period.startKey > currentEnd) return;
+      if (!byKey.has(period.startKey)) {
+        byKey.set(period.startKey, {
+          startKey: period.startKey,
+          endKey: period.endKey,
+          label: period.label,
+          year: Number(period.endKey.slice(0, 4)),
+          count: 0
+        });
+      }
+      byKey.get(period.startKey).count += 1;
+    });
+    return [...byKey.values()].sort((a, b) => b.startKey.localeCompare(a.startKey));
+  }
+  function openExportPeriodSheet() {
+    const periods = buildExportPeriods();
+    const currentYear = Number(getPeriodInfo().endKey.slice(0, 4));
+    const years = [...new Set(periods.map((p) => p.year))].sort((a, b) => b - a);
+    exportPeriodState = {
+      year: years.includes(currentYear) ? currentYear : years[0] || null,
+      periods
+    };
+    const errorEl = document.getElementById("exportCustomError");
+    if (errorEl) {
+      errorEl.textContent = "";
+      errorEl.classList.add("hidden");
+    }
+    renderExportPeriodSheet();
+    document.getElementById("exportPeriodModal")?.classList.add("show");
+  }
+  function closeExportPeriodSheet() {
+    document.getElementById("exportPeriodModal")?.classList.remove("show");
+  }
+  function setExportPeriodYear(year) {
+    exportPeriodState.year = Number(year);
+    renderExportPeriodSheet();
+  }
+  function renderExportPeriodSheet() {
+    const yearsEl = document.getElementById("exportPeriodYears");
+    const listEl = document.getElementById("exportPeriodList");
+    if (!yearsEl || !listEl) return;
+    const { year, periods } = exportPeriodState;
+    yearsEl.innerHTML = [...new Set(periods.map((p) => p.year))].sort((a, b) => b - a).map((y) => `<button type="button" class="date-chip${y === year ? " active" : ""}" onclick="setExportPeriodYear(${y})">${y}</button>`).join("");
+    const items = periods.filter((p) => p.year === year).map(
+      (p) => `<button type="button" class="export-period-item" onclick="exportTransactionsInRange('${p.startKey}', '${p.endKey}')">
+        <span class="export-period-info"><b>${escapeHTML(p.label)}</b><span>${p.count} transaksi</span></span>
+        <i class="fas fa-chevron-right export-period-arrow" aria-hidden="true"></i>
+      </button>`
+    ).join("");
+    listEl.innerHTML = `<button type="button" class="export-period-item export-period-all" onclick="exportTransactionsInRange('', '')">
+        <span class="export-period-info"><b>Semua data</b><span>${sampleTx.length} transaksi</span></span>
+        <i class="fas fa-chevron-right export-period-arrow" aria-hidden="true"></i>
+      </button>` + items;
+  }
+  async function exportTransactionsInRange(startKey, endKey) {
+    const filtered = startKey && endKey ? sampleTx.filter((tx) => String(tx.date || "").slice(0, 10) >= startKey && String(tx.date || "").slice(0, 10) <= endKey) : sampleTx.slice();
+    if (!filtered.length) {
+      await window.alert("Tidak ada transaksi di periode ini");
+      return;
+    }
+    closeExportPeriodSheet();
+    const filename = startKey && endKey ? `kasku-transaksi-${startKey}_${endKey}.csv` : void 0;
     const __busyBtn = window.getActionButton ? window.getActionButton() : null;
     if (window.setButtonBusy) window.setButtonBusy(__busyBtn, true);
     try {
@@ -2956,7 +3027,7 @@ Data lama tidak dihapus diam-diam: file akan dicadangkan lebih dulu sebelum stor
         return;
       }
       try {
-        const result = await window.KasKuReportExport.exportCsv(sampleTx);
+        const result = await window.KasKuReportExport.exportCsv(filtered, filename);
         await window.alert(result.location === "download" ? `File CSV berhasil disimpan di folder Download perangkat.
 Lokasi: ${result.displayPath}` : `File CSV diunduh: ${result.filename}`);
       } catch (error) {
@@ -2966,6 +3037,32 @@ Lokasi: ${result.displayPath}` : `File CSV diunduh: ${result.filename}`);
     } finally {
       if (window.setButtonBusy) window.setButtonBusy(__busyBtn, false);
     }
+  }
+  async function exportTransactionsCustom() {
+    const startKey = document.getElementById("exportCustomStart")?.value || "";
+    const endKey = document.getElementById("exportCustomEnd")?.value || "";
+    const errorEl = document.getElementById("exportCustomError");
+    const showError = (message) => {
+      if (!errorEl) return;
+      errorEl.textContent = message;
+      errorEl.classList.remove("hidden");
+    };
+    if (!startKey || !endKey) {
+      showError("Pilih tanggal mulai dan akhir.");
+      return;
+    }
+    if (startKey > endKey) {
+      showError("Tanggal mulai harus sama atau lebih awal dari tanggal akhir.");
+      return;
+    }
+    if (errorEl) {
+      errorEl.textContent = "";
+      errorEl.classList.add("hidden");
+    }
+    await exportTransactionsInRange(startKey, endKey);
+  }
+  async function exportTransactions() {
+    openExportPeriodSheet();
   }
   async function exportReportPdf() {
     const __busyBtn = window.getActionButton ? window.getActionButton() : null;
@@ -5701,6 +5798,13 @@ Data lama tetap disimpan.`,
     renderReports,
     buildExpenseSummary,
     exportTransactions,
+    openExportPeriodSheet,
+    buildExportPeriods,
+    renderExportPeriodSheet,
+    closeExportPeriodSheet,
+    setExportPeriodYear,
+    exportTransactionsInRange,
+    exportTransactionsCustom,
     exportReportPdf,
     parseDelimitedCsv,
     moneyKeypadRoot,

@@ -899,6 +899,82 @@ input[type="date"] {
 .phone-frame.dark-mode .autolock-option .fa-check { color: #5eead4; }
 
 
+
+/* Export Transaksi: pemilih periode gajian */
+.export-period-sheet {
+  width: 100%; max-height: 86vh; display: flex; flex-direction: column;
+  padding: 8px 18px 18px; border-radius: 22px 22px 0 0;
+  background: #f7f8f7; color: #0f172a;
+  box-shadow: 0 -12px 40px rgba(15,23,42,0.22);
+}
+.export-period-handle {
+  width: 40px; height: 4px; border-radius: 99px; background: #cbd5e1;
+  margin: 0 auto 12px; flex: none;
+}
+.export-period-head {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 12px; margin-bottom: 12px; flex: none;
+}
+.export-period-head h3 { font-size: 18px; font-weight: 700; color: #0f172a; }
+.export-period-head button {
+  width: 36px; height: 36px; border-radius: 50%; background: #e2e8f0; color: #475569;
+  display: grid; place-items: center; flex: none;
+}
+.export-period-years { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; flex: none; }
+.export-period-list {
+  min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+  border-top: 1px solid #e2e8f0;
+}
+.export-period-item {
+  display: flex; width: 100%; align-items: center; gap: 10px; text-align: left;
+  padding: 12px 2px; border-bottom: 1px solid #e2e8f0;
+}
+.export-period-item:active { opacity: .7; }
+.export-period-info { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 2px; }
+.export-period-info b { font-size: 14px; font-weight: 600; color: #0f172a; }
+.export-period-info span { font-size: 11px; color: #64748b; }
+.export-period-arrow { color: #94a3b8; font-size: 12px; flex: none; }
+.export-period-all b { color: #0d9488; }
+.export-period-custom {
+  flex: none; border-top: 1px solid #e2e8f0; margin-top: 14px; padding-top: 12px;
+}
+.export-period-custom-title {
+  font-size: 12px; font-weight: 700; color: #64748b;
+  text-transform: uppercase; letter-spacing: .05em; margin-bottom: 8px;
+}
+.export-period-custom-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.export-period-custom-row label {
+  display: flex; flex-direction: column; gap: 4px; font-size: 11px; color: #64748b;
+}
+.export-period-custom-row input[type="date"] {
+  width: 100%; padding: 8px; border: 1px solid #cbd5e1; border-radius: 10px;
+  background: #fff; color: #0f172a; font-size: 13px;
+}
+.export-period-error { color: #dc2626; font-size: 11px; margin-top: 6px; }
+.export-period-error.hidden { display: none; }
+.export-period-custom-btn {
+  width: 100%; margin-top: 10px; padding: 11px; border-radius: 12px;
+  background: #0d9488; color: #fff; font-size: 13px; font-weight: 600;
+}
+.phone-frame.dark-mode .export-period-sheet {
+  background: #1e293b; color: #e2e8f0; box-shadow: 0 -12px 40px rgba(0,0,0,.4);
+}
+.phone-frame.dark-mode .export-period-handle { background: #475569; }
+.phone-frame.dark-mode .export-period-head h3,
+.phone-frame.dark-mode .export-period-info b { color: #f1f5f9; }
+.phone-frame.dark-mode .export-period-head button { background: #334155; color: #cbd5e1; }
+.phone-frame.dark-mode .export-period-list,
+.phone-frame.dark-mode .export-period-custom,
+.phone-frame.dark-mode .export-period-item { border-color: #334155; }
+.phone-frame.dark-mode .export-period-info span,
+.phone-frame.dark-mode .export-period-custom-title,
+.phone-frame.dark-mode .export-period-custom-row label { color: #94a3b8; }
+.phone-frame.dark-mode .export-period-arrow { color: #64748b; }
+.phone-frame.dark-mode .export-period-all b { color: #5eead4; }
+.phone-frame.dark-mode .export-period-custom-row input[type="date"] {
+  background: #0f172a; color: #f1f5f9; border-color: #475569; color-scheme: dark;
+}
+.phone-frame.dark-mode .export-period-error { color: #f87171; }
 /* ==================== IMPORT CSV PREVIEW ==================== */
 #screen-import.active {
   display: flex; flex-direction: column; padding-bottom: 0; overflow: hidden;

@@ -382,6 +382,27 @@
       <div id="transferAccountOptions" class="transfer-account-options" role="listbox" aria-label="Daftar akun"></div>
     </div>
   </div>
+
+  <div id="exportPeriodModal" class="modal-overlay" onclick="closeExportPeriodSheet()">
+    <div class="export-period-sheet" role="dialog" aria-modal="true" aria-labelledby="exportPeriodTitle" onclick="event.stopPropagation()">
+      <div class="export-period-handle" aria-hidden="true"></div>
+      <div class="export-period-head">
+        <h3 id="exportPeriodTitle">Export Transaksi</h3>
+        <button type="button" onclick="closeExportPeriodSheet()" aria-label="Tutup"><i class="fas fa-times"></i></button>
+      </div>
+      <div id="exportPeriodYears" class="export-period-years"></div>
+      <div id="exportPeriodList" class="export-period-list" role="listbox" aria-label="Pilih periode export"></div>
+      <div class="export-period-custom">
+        <p class="export-period-custom-title">Periode kustom</p>
+        <div class="export-period-custom-row">
+          <label><span>Mulai</span><input id="exportCustomStart" type="date" /></label>
+          <label><span>Akhir</span><input id="exportCustomEnd" type="date" /></label>
+        </div>
+        <p id="exportCustomError" class="export-period-error hidden" role="alert"></p>
+        <button type="button" class="export-period-custom-btn" onclick="exportTransactionsCustom()">Ekspor periode kustom</button>
+      </div>
+    </div>
+  </div>
 </div>
 
 

@@ -69,8 +69,8 @@
     });
   }
 
-  function getPeriodInfo() {
-    const now = new Date();
+  function getPeriodInfo(refDate) {
+    const now = refDate || new Date();
     const makePayday = (year, month) => {
       const lastDay = new Date(year, month + 1, 0).getDate();
       return new Date(year, month, Math.min(payday, lastDay));
