@@ -2,7 +2,7 @@
 
 KasKu adalah aplikasi pencatat keuangan pribadi berbasis **Capacitor** (WebView + plugin native Android). Aplikasi berjalan **offline-first** di perangkat, ditujukan untuk penggunaan personal tanpa backend/cloud wajib.
 
-- **Versi aplikasi:** `1.8.1` (`versionCode` 35, Android)
+- **Versi aplikasi:** `1.9.0` (`versionCode` 36, Android)
 - **Package:** `com.kasku.app`
 - **Platform target:** Android (Capacitor 8, compileSdk 36, minSdk/targetSdk sesuai `android/variables.gradle`)
 
@@ -14,8 +14,8 @@ KasKu adalah aplikasi pencatat keuangan pribadi berbasis **Capacitor** (WebView 
 - **Beranda:** ringkasan saldo/periode gajian, jatah per hari, kartu akun, ringkasan budget, carousel ringkasan, daftar transaksi terbaru.
 - **Transaksi:** catat Pengeluaran/Pemasukan/Transfer (termasuk biaya admin transfer), kategori/sub-kategori, akun, merchant/catatan/tanggal (Hari ini/Kemarin/Atur tanggal), pencarian & filter rentang tanggal, edit/hapus, tampilan daftar per jenis.
 - **Budget:** budget total periode & budget per kategori, progres terpakai/sisa/lebih, peringatan bila total kategori melebihi budget total (periode mengikuti tanggal gajian).
-- **Laporan (Pengeluaran):** ringkasan periode (mengikuti periode gajian), breakdown Kategori/Akun/Merchant, donut & tren, drill-down ke sub-kategori/merchant/akun hingga daftar transaksi, filter rentang tanggal, ekspor (PDF; CSV sesuai kemampuan yang tersedia).
-- **Akun & pengaturan:** kelola akun & saldo/penyesuaian, tema (terang/gelap/sistem), kategori/sub-kategori, tanggal gajian, impor/ekspor data, undo impor, hapus data (dengan konfirmasi).
+- **Laporan (Pengeluaran):** ringkasan periode (mengikuti periode gajian), breakdown Kategori/Akun/Merchant (ikon kartu mengikuti kategori, jenis akun, atau toko untuk merchant), donut & tren, drill-down ke sub-kategori/merchant/akun hingga daftar transaksi, filter rentang tanggal, ekspor (PDF; CSV sesuai kemampuan yang tersedia).
+- **Akun & pengaturan:** kelola akun & saldo/penyesuaian, tema (terang/gelap/sistem), kelola kategori & sub-kategori (tambah/ubah nama, sub, dan ikon dari pilihan yang tersedia; kategori bawaan & buatan sendiri; transaksi/budget lama ikut termigrasi saat nama diubah), tanggal gajian, impor/ekspor data, undo impor, hapus data (dengan konfirmasi).
 - **Impor CSV:** pratinjau impor (ringkasan, pemetaan akun/tujuan, penyesuaian saldo/saldo awal, deteksi duplikat, konfirmasi atomik) — termasuk format contoh di `sample data/`.
 - **Scan Struk (OCR on-device):** alur ambil/pilih foto & baca teks via ML Kit (best-effort parsing nominal/merchant/tanggal) untuk membantu isi form transaksi — **perlu verifikasi akurasi di perangkat**.
 - **Penyimpanan:** SQLite native (plugin Capacitor, enkripsi didukung di Android) dengan fallback/mekanisme recovery penyimpanan; aset web lokal (Tailwind CSS & Font Awesome dibundel lokal).
@@ -59,7 +59,7 @@ npm install
 # siapkan/bundle aset web (Tailwind, Font Awesome, JS bundle)
 npm run web:build
 
-# validasi kontrak global (262 fungsi, 85 handler HTML, 8 variabel shared)
+# validasi kontrak global (274 fungsi, 87 handler HTML, 8 variabel shared)
 npm run check:globals
 
 # sinkronkan ke proyek Android
@@ -93,7 +93,7 @@ Signing rilis dibaca dari `android/keystore.properties` (tidak di-commit, lihat 
 
 ## Artefak APK
 
-- APK build terbaru yang disertakan di repo: lihat folder [`output/`](output/) (mis. `KasKu-1.8.1-debug.apk` untuk versi saat ini, bila tersedia).
+- APK build terbaru yang disertakan di repo: lihat folder [`output/`](output/) (`KasKu-1.9.0-debug.apk` untuk versi saat ini).
 
 ## CI/CD
 
@@ -106,7 +106,7 @@ Signing rilis dibaca dari `android/keystore.properties` (tidak di-commit, lihat 
 - **Keamanan:** PIN tidak disimpan plaintext (hash PBKDF2). Penyimpanan bersifat lokal; evaluasi kebutuhan keamanan Anda sebelum menyimpan data sensitif. Keystore/secret tidak boleh di-commit.
 - **Scan struk (OCR):** fitur OCR struk adalah best-effort; hasil bergantung kualitas foto — verifikasi sebelum diandalkan.
 - **Data & migrasi:** lakukan backup/ekspor berkala. Perubahan skema/data mengikuti evolusi aplikasi (lihat `docs/VERSIONING.md`).
-- **Verifikasi:** beberapa perubahan versi `1.8.x` (termasuk 1.8.1) masih berstatus *perlu verifikasi* di perangkat nyata — lihat riwayat di `docs/VERSIONING.md`.
+- **Verifikasi:** perubahan `1.9.0` (edit kategori & sub-kategori, pemilih ikon, ikon kartu laporan) sudah diuji di perangkat fisik; status tiap fitur tetap tercatat di `docs/VERSIONING.md`.
 
 ## Dokumentasi terkait
 
