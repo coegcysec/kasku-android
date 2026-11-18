@@ -181,6 +181,7 @@
     filtered.forEach(tx => { if (!days.has(tx.date)) days.set(tx.date, []); days.get(tx.date).push(tx); });
     const html = [...days.entries()].map(([date, transactions]) => {
       const dayLabel = capFirst(new Date(date + 'T12:00:00').toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }));
+      const dayTotalText = sumDayTotal(transactions, 'expense');
       const cards = transactions.map(tx => {
         const icon = transactionIconInfo(tx);
         const amtClass = tx.type === 'income' ? '' : ' text-red-600';
@@ -195,7 +196,7 @@
           <span class="nt-amt${amtClass}">${sign}${formatRp(Number(tx.amount)||0)}</span>
         </div>`;
       }).join('');
-      return `<div class="nt-grp"><span>${escapeHTML(dayLabel)}</span></div><div class="nt-tx-list">${cards}</div>`;
+      return `<div class="nt-grp"><span>${escapeHTML(dayLabel)}</span>${dayTotalText ? `<b class="tx-day-total expense">${escapeHTML(dayTotalText)}</b>` : ''}</div><div class="nt-tx-list">${cards}</div>`;
     }).join('');
     listEl.innerHTML = html;
   }

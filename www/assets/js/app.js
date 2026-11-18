@@ -5315,6 +5315,7 @@ Data lama tetap disimpan.`,
     });
     const html = [...days.entries()].map(([date, transactions]) => {
       const dayLabel = capFirst((/* @__PURE__ */ new Date(date + "T12:00:00")).toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" }));
+      const dayTotalText = sumDayTotal(transactions, "expense");
       const cards = transactions.map((tx) => {
         const icon = transactionIconInfo(tx);
         const amtClass = tx.type === "income" ? "" : " text-red-600";
@@ -5329,7 +5330,7 @@ Data lama tetap disimpan.`,
           <span class="nt-amt${amtClass}">${sign}${formatRp(Number(tx.amount) || 0)}</span>
         </div>`;
       }).join("");
-      return `<div class="nt-grp"><span>${escapeHTML(dayLabel)}</span></div><div class="nt-tx-list">${cards}</div>`;
+      return `<div class="nt-grp"><span>${escapeHTML(dayLabel)}</span>${dayTotalText ? `<b class="tx-day-total expense">${escapeHTML(dayTotalText)}</b>` : ""}</div><div class="nt-tx-list">${cards}</div>`;
     }).join("");
     listEl.innerHTML = html;
   }
