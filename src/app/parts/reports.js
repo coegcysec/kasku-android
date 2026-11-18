@@ -118,7 +118,7 @@
     const donut = document.getElementById('repDonutChart');
     const donutSvgEl = document.getElementById('repDonutSvg');
     const donutHole = donut ? donut.querySelector('.donut-chart-hole') : null;
-    const chartColors = ['#0d9488', '#f97316', '#3b82f6', '#a855f7', '#e11d48', '#f59e0b'];
+    const chartColors = ['#2563eb', '#f97316', '#3b82f6', '#a855f7', '#e11d48', '#f59e0b'];
     // Donut chart: agregasi 5 teratas + "Lainnya" hanya untuk grafik (daftar kartu & data/export tetap).
     if (donutSvgEl) {
       renderReportDonut({
@@ -150,7 +150,7 @@
       });
     }
     if (donut) donut.setAttribute('aria-label', expense ? `Komposisi pengeluaran ${formatRp(expense)}` : 'Belum ada pengeluaran');
-    const cardPalette = ['#0d9488', '#f97316', '#3b82f6', '#a855f7', '#e11d48', '#f59e0b', '#6366f1', '#14b8a6'];
+    const cardPalette = ['#2563eb', '#f97316', '#3b82f6', '#a855f7', '#e11d48', '#f59e0b', '#6366f1', '#60a5fa'];
     if (breakdown.length) {
       document.getElementById('repBreakdown').innerHTML = breakdown.map(([key, amount], index) => {
         const color = cardPalette[index % cardPalette.length];
@@ -207,7 +207,7 @@
       };
     });
     const trendSeries = [
-      { name: 'Masuk', key: 'income', color: '#10b981' },
+      { name: 'Masuk', key: 'income', color: '#3b82f6' },
       { name: 'Keluar', key: 'expense', color: '#e11d48' }
     ];
     const hasTrendData = monthlyTotals.some(item => item.income > 0 || item.expense > 0);

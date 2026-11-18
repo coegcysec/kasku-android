@@ -1,7 +1,8 @@
   function budgetProgressColor(percent) {
-    const progress = Math.min(100, Math.max(0, Number(percent) || 0));
-    const hue = Math.round(120 - progress * 1.2);
-    return `hsl(${hue} 72% 45%)`;
+    const value = Number(percent) || 0;
+    if (value > 100) return '#ef4444';
+    if (value >= 80) return '#f97316';
+    return '#3b82f6';
   }
 
   function budgetCategoryKey(category) {

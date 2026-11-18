@@ -18,9 +18,9 @@
     }
     const accountType = type || inferAccountType(name) || 'Bank';
     const backgrounds = {
-      Cash: '#10b981',
+      Cash: '#3b82f6',
       Bank: '#64748b',
-      'Bank Digital': '#0d9488',
+      'Bank Digital': '#1d4ed8',
       'E-Wallet': '#2563eb',
       'E-Money': '#d97706',
       Investasi: '#7c3aed'

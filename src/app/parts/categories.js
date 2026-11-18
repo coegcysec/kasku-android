@@ -63,7 +63,7 @@
     document.querySelectorAll('.category-type-btn').forEach(button => {
       const active = button.dataset.type === type;
       button.className = active
-        ? `category-type-btn flex-1 py-2.5 rounded-lg text-sm font-semibold bg-white shadow ${type === 'income' ? 'text-emerald-500' : 'text-red-500'}`
+        ? `category-type-btn flex-1 py-2.5 rounded-lg text-sm font-semibold bg-white shadow ${type === 'income' ? 'text-blue-500' : 'text-red-500'}`
         : 'category-type-btn flex-1 py-2.5 rounded-lg text-sm font-medium text-slate-500';
     });
     resetCategoryForm();

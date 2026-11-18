@@ -51,7 +51,7 @@
 /* Kartu kategori laporan (clickable) */
 .nt-row { display:flex; align-items:center; gap:12px; border:1px solid var(--nt-line); border-left:5px solid var(--c); border-radius:10px; padding:12px 12px 12px 10px; background:var(--nt-card, #fff); cursor:pointer; margin-bottom:10px; }
 .nt-row:last-child { margin-bottom:0; }
-.nt-row:active { background: rgba(13,148,136,0.08); }
+.nt-row:active { background: rgba(37,99,235,0.08); }
 .nt-row .nt-ico { width:44px; height:44px; border-radius:50%; border:1px solid var(--nt-line); display:grid; place-items:center; font-size:22px; flex:none; background:var(--nt-card, #fff); }
 .nt-row .nt-rt { flex:1; min-width:0; }
 .nt-row .nt-rt b { display:block; font-size:16px; font-weight:600; color: var(--nt-ink, var(--kasku-on-surface)); }
@@ -297,7 +297,7 @@
 @supports not (background: color-mix(in srgb, black 10%, white)) {
   .phone-frame.dark-mode #screen-reports #repFilter.rep-tabs-underline .filter-btn.active,
   .phone-frame.dark-mode #screen-transactions #txTabs.rep-tabs-underline .filter-btn.active,
-  .phone-frame.dark-mode #screen-transactions #txTabs.rep-tabs-underline .tx-tab.active { background: rgba(20,184,166,0.18); }
+  .phone-frame.dark-mode #screen-transactions #txTabs.rep-tabs-underline .tx-tab.active { background: rgba(59,130,246,0.18); }
 }
 @media print {
   #screen-reports #repFilter.rep-tabs-underline,
@@ -349,10 +349,10 @@
   line-height: 1.2;
 }
 .tx-day-total.expense { color: var(--kasku-danger, #dc2626); opacity: 0.85; }
-.tx-day-total.income { color: #059669; opacity: 0.9; }
+.tx-day-total.income { color: #2563eb; opacity: 0.9; }
 .tx-day-total.transfer { color: var(--nt-sub, #64748b); }
 .phone-frame.dark-mode .tx-day-total.expense { color: #f87171; opacity: 0.9; }
-.phone-frame.dark-mode .tx-day-total.income { color: #34d399; opacity: 0.9; }
+.phone-frame.dark-mode .tx-day-total.income { color: #60a5fa; opacity: 0.9; }
 .phone-frame.dark-mode .tx-day-total.transfer { color: #94a3b8; }
 
 /* Status loading/busy umum untuk tombol async (indikasi delay) */

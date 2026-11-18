@@ -57,7 +57,7 @@
           const icon = transactionIconInfo(tx);
           const isTransfer = tx.type === 'transfer';
           const amountColor = isTransfer ? 'text-indigo-500' :
-            (tx.type === 'income' ? 'text-emerald-500' : 'text-red-500');
+            (tx.type === 'income' ? 'text-blue-500' : 'text-red-500');
           return `
             <div class="card p-3 flex items-center gap-3 tx-item" onclick="openEdit(${Number(tx.id)})">
               <div class="w-10 h-10 rounded-xl ${icon.color} flex items-center justify-center">

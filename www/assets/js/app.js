@@ -284,7 +284,7 @@ Data lama tidak dihapus diam-diam: file akan dicadangkan lebih dulu sebelum stor
     if (root) {
       root.classList.toggle("theme-dark", isDark);
       root.classList.toggle("theme-light", !isDark);
-      root.style.backgroundColor = isDark ? "#0f172a" : "#edf1f0";
+      root.style.backgroundColor = isDark ? "#0f172a" : "#eef3fa";
     }
     persistThemePreference(mode);
     syncNativeTheme(isDark);
@@ -323,7 +323,7 @@ Data lama tidak dihapus diam-diam: file akan dicadangkan lebih dulu sebelum stor
         });
       }
       if (typeof statusBar.setBackgroundColor === "function") {
-        Promise.resolve(statusBar.setBackgroundColor({ color: isDark ? "#0f172a" : "#edf1f0" })).catch(() => {
+        Promise.resolve(statusBar.setBackgroundColor({ color: isDark ? "#0f172a" : "#eef3fa" })).catch(() => {
         });
       }
     } catch (error) {
@@ -492,17 +492,17 @@ Data lama tidak dihapus diam-diam: file akan dicadangkan lebih dulu sebelum stor
       { name: "Tagihan & utilitas", icon: "fa-bolt", color: "bg-slate-500", sub: ["Listrik", "Air", "Telepon, HP & internet", "Sewa"] },
       { name: "Kesehatan", icon: "fa-heart", color: "bg-pink-500", sub: ["Obat", "Dokter", "Rumah sakit"] },
       { name: "Keluarga", icon: "fa-users", color: "bg-rose-500", sub: ["Pasangan", "Orang tua", "Anak"] },
-      { name: "Kebutuhan rumah", icon: "fa-home", color: "bg-emerald-500", sub: ["Laundry", "Perlengkapan rumah"] },
+      { name: "Kebutuhan rumah", icon: "fa-home", color: "bg-blue-500", sub: ["Laundry", "Perlengkapan rumah"] },
       { name: "Hiburan", icon: "fa-gamepad", color: "bg-indigo-500", sub: ["Film", "Game", "Hobi"] },
       { name: "Donasi & hadiah", icon: "fa-gift", color: "bg-amber-500", sub: ["Donasi", "Hadiah"] },
       { name: "Pinjaman", icon: "fa-hand-holding-dollar", color: "bg-cyan-600", sub: ["Utang", "Cicilan"] },
-      { name: "Pengeluaran Keuangan Lainnya", icon: "fa-building-columns", color: "bg-teal-600", sub: ["Biaya admin", "Top up", "Pajak"] },
-      { name: "Lainnya", icon: "fa-ellipsis-h", color: "bg-teal-500", sub: [] }
+      { name: "Pengeluaran Keuangan Lainnya", icon: "fa-building-columns", color: "bg-blue-600", sub: ["Biaya admin", "Top up", "Pajak"] },
+      { name: "Lainnya", icon: "fa-ellipsis-h", color: "bg-blue-500", sub: [] }
     ],
     income: [
-      { name: "Pemasukan", icon: "fa-wallet", color: "bg-emerald-500", sub: ["Gaji", "Bonus", "Lembur", "Refund", "Hadiah"] },
+      { name: "Pemasukan", icon: "fa-wallet", color: "bg-blue-500", sub: ["Gaji", "Bonus", "Lembur", "Refund", "Hadiah"] },
       { name: "Investasi", icon: "fa-chart-line", color: "bg-blue-500", sub: ["Dividen", "Bunga", "Penjualan aset"] },
-      { name: "Lainnya", icon: "fa-ellipsis-h", color: "bg-teal-500", sub: [] }
+      { name: "Lainnya", icon: "fa-ellipsis-h", color: "bg-blue-500", sub: [] }
     ]
   };
   function builtInCategoryKey(type, name) {
@@ -710,7 +710,7 @@ Data lama tidak dihapus diam-diam: file akan dicadangkan lebih dulu sebelum stor
     document.getElementById("customCategoryType").value = type;
     document.querySelectorAll(".category-type-btn").forEach((button) => {
       const active = button.dataset.type === type;
-      button.className = active ? `category-type-btn flex-1 py-2.5 rounded-lg text-sm font-semibold bg-white shadow ${type === "income" ? "text-emerald-500" : "text-red-500"}` : "category-type-btn flex-1 py-2.5 rounded-lg text-sm font-medium text-slate-500";
+      button.className = active ? `category-type-btn flex-1 py-2.5 rounded-lg text-sm font-semibold bg-white shadow ${type === "income" ? "text-blue-500" : "text-red-500"}` : "category-type-btn flex-1 py-2.5 rounded-lg text-sm font-medium text-slate-500";
     });
     resetCategoryForm();
   }
@@ -1364,9 +1364,9 @@ Data lama tidak dihapus diam-diam: file akan dicadangkan lebih dulu sebelum stor
     }
     const accountType = type || inferAccountType(name) || "Bank";
     const backgrounds = {
-      Cash: "#10b981",
+      Cash: "#3b82f6",
       Bank: "#64748b",
-      "Bank Digital": "#0d9488",
+      "Bank Digital": "#1d4ed8",
       "E-Wallet": "#2563eb",
       "E-Money": "#d97706",
       Investasi: "#7c3aed"
@@ -2066,7 +2066,7 @@ Data lama tidak dihapus diam-diam: file akan dicadangkan lebih dulu sebelum stor
     if (tx.type === "transfer") return { icon: "fa-exchange-alt", color: "bg-indigo-100 text-indigo-600" };
     const definition = categoryDefinition(tx.type, tx.category);
     if (definition) return { icon: definition.icon, color: `${definition.color} text-white` };
-    return tx.type === "income" ? { icon: "fa-wallet", color: "bg-emerald-500 text-white" } : { icon: "fa-receipt", color: "bg-slate-500 text-white" };
+    return tx.type === "income" ? { icon: "fa-wallet", color: "bg-blue-500 text-white" } : { icon: "fa-receipt", color: "bg-slate-500 text-white" };
   }
   function escapeHTML(value) {
     return String(value ?? "").replace(/[&<>"']/g, (character) => ({
@@ -2078,9 +2078,10 @@ Data lama tidak dihapus diam-diam: file akan dicadangkan lebih dulu sebelum stor
     })[character]);
   }
   function budgetProgressColor(percent) {
-    const progress = Math.min(100, Math.max(0, Number(percent) || 0));
-    const hue = Math.round(120 - progress * 1.2);
-    return `hsl(${hue} 72% 45%)`;
+    const value = Number(percent) || 0;
+    if (value > 100) return "#ef4444";
+    if (value >= 80) return "#f97316";
+    return "#3b82f6";
   }
   function budgetCategoryKey(category) {
     const key = String(category || "").trim().toLowerCase();
@@ -2273,11 +2274,11 @@ Data lama tidak dihapus diam-diam: file akan dicadangkan lebih dulu sebelum stor
         percent = 100;
         subText = "Pengeluaran tanpa pemasukan";
       } else {
-        ringColor = "#10b981";
+        ringColor = "#3b82f6";
         subText = "Belum ada pemasukan";
       }
     } else {
-      if (percent <= 50) ringColor = "#10b981";
+      if (percent <= 50) ringColor = "#3b82f6";
       else if (percent <= 75) ringColor = "#eab308";
       else if (percent <= 90) ringColor = "#f97316";
       else ringColor = "#ef4444";
@@ -2313,7 +2314,7 @@ Data lama tidak dihapus diam-diam: file akan dicadangkan lebih dulu sebelum stor
           <p class="font-medium text-slate-800 text-sm">${escapeHTML(tx.merchant || tx.category)}</p>
           <p class="text-xs text-slate-500">${escapeHTML(tx.date)} \u2022 ${escapeHTML(tx.account)}</p>
         </div>
-        <p class="font-semibold text-sm ${tx.type === "transfer" ? "text-indigo-500" : tx.type === "income" ? "text-emerald-500" : "text-red-500"}">
+        <p class="font-semibold text-sm ${tx.type === "transfer" ? "text-indigo-500" : tx.type === "income" ? "text-blue-500" : "text-red-500"}">
           ${formatTransactionAmount(tx)}
         </p>
       </div>
@@ -2476,7 +2477,7 @@ Data lama tidak dihapus diam-diam: file akan dicadangkan lebih dulu sebelum stor
         const cards = transactions.map((tx) => {
           const icon = transactionIconInfo(tx);
           const isTransfer = tx.type === "transfer";
-          const amountColor = isTransfer ? "text-indigo-500" : tx.type === "income" ? "text-emerald-500" : "text-red-500";
+          const amountColor = isTransfer ? "text-indigo-500" : tx.type === "income" ? "text-blue-500" : "text-red-500";
           return `
             <div class="card p-3 flex items-center gap-3 tx-item" onclick="openEdit(${Number(tx.id)})">
               <div class="w-10 h-10 rounded-xl ${icon.color} flex items-center justify-center">
@@ -2653,7 +2654,7 @@ Data lama tidak dihapus diam-diam: file akan dicadangkan lebih dulu sebelum stor
       { icon: "bg-blue-100 text-blue-500" },
       { icon: "bg-purple-100 text-purple-500" },
       { icon: "bg-rose-100 text-rose-500" },
-      { icon: "bg-teal-100 text-teal-500" },
+      { icon: "bg-blue-100 text-blue-500" },
       { icon: "bg-amber-100 text-amber-500" }
     ];
     const groupOrder = [];
@@ -2812,7 +2813,7 @@ Data lama tidak dihapus diam-diam: file akan dicadangkan lebih dulu sebelum stor
     const donut = document.getElementById("repDonutChart");
     const donutSvgEl = document.getElementById("repDonutSvg");
     const donutHole = donut ? donut.querySelector(".donut-chart-hole") : null;
-    const chartColors = ["#0d9488", "#f97316", "#3b82f6", "#a855f7", "#e11d48", "#f59e0b"];
+    const chartColors = ["#2563eb", "#f97316", "#3b82f6", "#a855f7", "#e11d48", "#f59e0b"];
     if (donutSvgEl) {
       renderReportDonut({
         svgContainer: donutSvgEl,
@@ -2842,7 +2843,7 @@ Data lama tidak dihapus diam-diam: file akan dicadangkan lebih dulu sebelum stor
       });
     }
     if (donut) donut.setAttribute("aria-label", expense ? `Komposisi pengeluaran ${formatRp(expense)}` : "Belum ada pengeluaran");
-    const cardPalette = ["#0d9488", "#f97316", "#3b82f6", "#a855f7", "#e11d48", "#f59e0b", "#6366f1", "#14b8a6"];
+    const cardPalette = ["#2563eb", "#f97316", "#3b82f6", "#a855f7", "#e11d48", "#f59e0b", "#6366f1", "#60a5fa"];
     if (breakdown.length) {
       document.getElementById("repBreakdown").innerHTML = breakdown.map(([key, amount], index) => {
         const color = cardPalette[index % cardPalette.length];
@@ -2890,7 +2891,7 @@ Data lama tidak dihapus diam-diam: file akan dicadangkan lebih dulu sebelum stor
       };
     });
     const trendSeries = [
-      { name: "Masuk", key: "income", color: "#10b981" },
+      { name: "Masuk", key: "income", color: "#3b82f6" },
       { name: "Keluar", key: "expense", color: "#e11d48" }
     ];
     const hasTrendData = monthlyTotals.some((item) => item.income > 0 || item.expense > 0);
@@ -4738,7 +4739,7 @@ Data lama tetap disimpan.`,
     });
     const active = document.getElementById("type-" + type);
     if (type === "expense") active.className = "flex-1 py-2.5 rounded-lg text-sm font-semibold bg-white shadow text-red-500";
-    if (type === "income") active.className = "flex-1 py-2.5 rounded-lg text-sm font-semibold bg-white shadow text-emerald-500";
+    if (type === "income") active.className = "flex-1 py-2.5 rounded-lg text-sm font-semibold bg-white shadow text-blue-500";
     if (type === "transfer") active.className = "flex-1 py-2.5 rounded-lg text-sm font-semibold bg-white shadow text-indigo-500";
   }
   function applyTypeSegment(type) {
@@ -4756,7 +4757,7 @@ Data lama tetap disimpan.`,
     }
     if (isEdit && label) {
       const text = type === "transfer" ? "Transfer" : type === "income" ? "Pemasukan" : "Pengeluaran";
-      const tone = type === "transfer" ? "text-indigo-500" : type === "income" ? "text-emerald-500" : "text-red-500";
+      const tone = type === "transfer" ? "text-indigo-500" : type === "income" ? "text-blue-500" : "text-red-500";
       label.textContent = text;
       label.className = `flex-1 py-2.5 rounded-lg text-sm font-semibold bg-white shadow text-center ${tone}`;
     }
@@ -5311,7 +5312,7 @@ Data lama tetap disimpan.`,
         subMap.set(sub, (subMap.get(sub) || 0) + tx.amount);
       });
       const ranked = [...subMap.entries()].sort((a, b) => b[1] - a[1]);
-      const cardPalette = ["#0d9488", "#f97316", "#3b82f6", "#a855f7", "#e11d48", "#f59e0b", "#6366f1", "#14b8a6"];
+      const cardPalette = ["#2563eb", "#f97316", "#3b82f6", "#a855f7", "#e11d48", "#f59e0b", "#6366f1", "#60a5fa"];
       const categoryIcon = categoryIconName(key);
       if (!ranked.length) {
         listEl.innerHTML = '<p class="text-slate-500 text-center py-10">Tidak ada sub kategori pada periode ini.</p>';
@@ -5325,7 +5326,7 @@ Data lama tetap disimpan.`,
       const donutLegend = document.getElementById("repDetailDonutLegend");
       if (donutWrap && donutEl && donutLabel) {
         const rTotal = ranked.reduce((sum, [, amount]) => sum + amount, 0);
-        const palette = ["#0d9488", "#f97316", "#3b82f6", "#a855f7", "#e11d48", "#f59e0b", "#6366f1", "#14b8a6"];
+        const palette = ["#2563eb", "#f97316", "#3b82f6", "#a855f7", "#e11d48", "#f59e0b", "#6366f1", "#60a5fa"];
         donutWrap.classList.remove("hidden");
         donutLabel.textContent = "Per Sub Kategori";
         if (donutTotal) donutTotal.textContent = formatRp(rTotal);
@@ -5376,7 +5377,7 @@ Data lama tetap disimpan.`,
       return;
     }
     if (level === 1 && Array.isArray(otherKeys) && otherKeys.length && dimension !== "category") {
-      const cardPalette = ["#0d9488", "#f97316", "#3b82f6", "#a855f7", "#e11d48", "#f59e0b", "#6366f1", "#14b8a6"];
+      const cardPalette = ["#2563eb", "#f97316", "#3b82f6", "#a855f7", "#e11d48", "#f59e0b", "#6366f1", "#60a5fa"];
       const grouped = new Map(otherKeys.map((name2) => [name2, 0]));
       base.forEach((tx) => {
         const value = String(tx[dimension] || "Lainnya");

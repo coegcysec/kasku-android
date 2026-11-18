@@ -2,16 +2,16 @@
 <resources>
     <!-- Token warna window/splash mengikuti mode sistem.
          Nilai gelap ada di values-night/colors.xml. -->
-    <color name="kasku_window_background">#edf1f0</color>
-    <color name="kasku_status_bar_background">#edf1f0</color>
-    <color name="kasku_navigation_bar_background">#edf1f0</color>
+    <color name="kasku_window_background">#eef3fa</color>
+    <color name="kasku_status_bar_background">#eef3fa</color>
+    <color name="kasku_navigation_bar_background">#eef3fa</color>
 
     <!-- Warna eksplisit (tidak bergantung night mode sistem) untuk tema yang
          dipilih user: terang atau gelap. -->
-    <color name="kasku_window_background_light">#edf1f0</color>
+    <color name="kasku_window_background_light">#eef3fa</color>
     <color name="kasku_window_background_dark">#0f172a</color>
 
     <!-- Latar splash mengikuti teal gelap ikon aplikasi (bagian bawah gradien
          ikon #14B8A6 -> #0B5F58) supaya tidak ada kilatan warna saat app dibuka. -->
-    <color name="kasku_splash_background">#0B5F58</color>
+    <color name="kasku_splash_background">#1E3A8A</color>
 </resources>

@@ -269,7 +269,7 @@
     const definition = categoryDefinition(tx.type, tx.category);
     if (definition) return { icon: definition.icon, color: `${definition.color} text-white` };
     return tx.type === 'income'
-      ? { icon: 'fa-wallet', color: 'bg-emerald-500 text-white' }
+      ? { icon: 'fa-wallet', color: 'bg-blue-500 text-white' }
       : { icon: 'fa-receipt', color: 'bg-slate-500 text-white' };
   }
 

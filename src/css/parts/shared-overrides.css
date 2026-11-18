@@ -31,13 +31,13 @@
 }
 
 .dark-card .text-sky-200 { color: #334155 !important; }
-.dark-card [class~="text-sky-200/80"] { color: #0d9488 !important; }
+.dark-card [class~="text-sky-200/80"] { color: #2563eb !important; }
 .dark-card [class~="text-sky-100"] { color: #334155 !important; }
-.dark-card .text-emerald-300 { color: #047857 !important; }
+.dark-card .text-blue-300 { color: #1d4ed8 !important; }
 .dark-card .text-rose-300 { color: #be123c !important; }
 .dark-card :not(button).text-white { color: #0f172a !important; }
 .dark-card [class~="bg-white/10"] { background: rgba(255,255,255,0.5) !important; }
-.dark-card .ring-progress::before { background: #dce8e7; }
+.dark-card .ring-progress::before { background: #dce8f8; }
 .dark-card .ring-progress span { color: #0f172a; }
 
 .phone-frame.dark-mode { background: #0f172a; }
@@ -47,8 +47,8 @@
 .phone-frame.dark-mode .dark-card .text-sky-200 { color: #bae6fd !important; }
 .phone-frame.dark-mode .dark-card [class~="text-sky-200/80"] { color: #bae6fd !important; }
 .phone-frame.dark-mode .dark-card [class~="text-sky-100"] { color: #e0f2fe !important; }
-.phone-frame.dark-mode .dark-card .text-teal-600 { color: #5eead4 !important; }
-.phone-frame.dark-mode .dark-card .text-emerald-300 { color: #6ee7b7 !important; }
+.phone-frame.dark-mode .dark-card .text-blue-600 { color: #93c5fd !important; }
+.phone-frame.dark-mode .dark-card .text-blue-300 { color: #93c5fd !important; }
 .phone-frame.dark-mode .dark-card .text-rose-300 { color: #fda4af !important; }
 .phone-frame.dark-mode .dark-card .text-white { color: white !important; }
 .phone-frame.dark-mode .dark-card [class~="bg-white/10"] { background: rgba(255,255,255,0.1) !important; }
@@ -60,7 +60,7 @@
 .phone-frame.dark-mode .home-account-tabs { background: #172437; }
 .phone-frame.dark-mode .home-account-tab { color: #cbd5e1; }
 .phone-frame.dark-mode .home-account-tab.active {
-  background: #0f172a; color: #5eead4; box-shadow: none;
+  background: #0f172a; color: #93c5fd; box-shadow: none;
 }
 .phone-frame.dark-mode .home-account-meta,
 .phone-frame.dark-mode .home-account-row-meta { color: #94a3b8; }
@@ -84,15 +84,15 @@
 .phone-frame.dark-mode .transfer-account-options,
 .phone-frame.dark-mode .transfer-account-option { border-color: #334155; }
 .phone-frame.dark-mode .transfer-account-option[aria-selected="true"] { background: #0f172a; }
-.phone-frame:not(.dark-mode) .screen { background: #edf1f0; }
-.phone-frame:not(.dark-mode) .screen::before { background: #edf1f0; }
+.phone-frame:not(.dark-mode) .screen { background: #eef3fa; }
+.phone-frame:not(.dark-mode) .screen::before { background: #eef3fa; }
 .phone-frame:not(.dark-mode) .card,
 .phone-frame:not(.dark-mode) .bottom-nav { background: #f7f8f7; }
 .phone-frame:not(.dark-mode) [class~="bg-white"] { background: #f7f8f7 !important; }
-.phone-frame:not(.dark-mode) .bg-slate-50 { background: #f4f6f5 !important; }
-.phone-frame:not(.dark-mode) .bg-slate-100 { background: #e9efee !important; }
-.phone-frame:not(.dark-mode) .bg-slate-200 { background: #dfe7e6 !important; }
-.phone-frame:not(.dark-mode) .search-box { background: #e9efee; }
+.phone-frame:not(.dark-mode) .bg-slate-50 { background: #eef4fc !important; }
+.phone-frame:not(.dark-mode) .bg-slate-100 { background: #e6eef8 !important; }
+.phone-frame:not(.dark-mode) .bg-slate-200 { background: #dbe7f7 !important; }
+.phone-frame:not(.dark-mode) .search-box { background: #e6eef8; }
 .phone-frame.dark-mode .status-bar { color: #e2e8f0; }
 .phone-frame.dark-mode .card {
   background: #1e293b;
@@ -114,7 +114,7 @@
 }
 .phone-frame.dark-mode .tx-range-field:not(.has-value) .tx-range-display-text { color: #64748b; }
 .phone-frame.dark-mode .tx-range-display-icon { color: #64748b; }
-.phone-frame.dark-mode .tx-range-field.is-active .tx-range-display { border-color: #14b8a6; }
+.phone-frame.dark-mode .tx-range-field.is-active .tx-range-display { border-color: #3b82f6; }
 .phone-frame.dark-mode .date-picker-card { background: #1e293b; border-color: #334155; }
 .phone-frame.dark-mode .date-picker-nav,
 .phone-frame.dark-mode .date-picker-action:not(.primary) { background: #334155; color: #e2e8f0; }
@@ -122,15 +122,15 @@
 .phone-frame.dark-mode .date-picker-weekdays { color: #94a3b8; }
 .phone-frame.dark-mode .calendar-day { color: #e2e8f0; }
 .phone-frame.dark-mode .calendar-day.outside { color: #64748b; }
-.phone-frame.dark-mode .calendar-day.today:not(.selected) { color: #5eead4; }
-.phone-frame.dark-mode .calendar-day.selected { background: #0d9488; color: #fff; }
-.phone-frame.dark-mode .calendar-day.in-range:not(.selected):not(:disabled) { background: rgba(20, 184, 166, 0.18); color: #99f6e4; }
+.phone-frame.dark-mode .calendar-day.today:not(.selected) { color: #93c5fd; }
+.phone-frame.dark-mode .calendar-day.selected { background: #2563eb; color: #fff; }
+.phone-frame.dark-mode .calendar-day.in-range:not(.selected):not(:disabled) { background: rgba(59, 130, 246, 0.18); color: #bfdbfe; }
 .phone-frame.dark-mode .date-picker-card .border-t { border-color: #334155 !important; }
 .phone-frame.dark-mode .donut-chart-hole, .phone-frame.dark-mode .donut-center { background: #1e293b; color: #94a3b8; }
 .phone-frame.dark-mode .donut-chart-hole strong, .phone-frame.dark-mode .donut-center .donut-center-value { color: #f1f5f9; }
 .phone-frame.dark-mode .bottom-nav { background: #1e293b; border-top-color: #334155; }
 .phone-frame.dark-mode .nav-item { color: #64748b; }
-.phone-frame.dark-mode .nav-item.active { color: #2dd4bf; }
+.phone-frame.dark-mode .nav-item.active { color: #60a5fa; }
 .phone-frame.dark-mode .fab { border-color: #0f172a; box-shadow: none; }
 .phone-frame.dark-mode .shadow,
 .phone-frame.dark-mode .shadow-sm,
@@ -156,13 +156,13 @@
 .phone-frame.dark-mode .text-black { color: #f1f5f9 !important; }
 .phone-frame.dark-mode .text-red-600 { color: #f87171 !important; }
 .phone-frame.dark-mode [class~="bg-white"] { background: #1e293b !important; }
-.phone-frame.dark-mode .bg-primary-100 { background: #134e4a !important; }
-.phone-frame.dark-mode .bg-primary-50 { background: #134e4a !important; }
-.phone-frame.dark-mode .text-primary-700 { color: #5eead4 !important; }
+.phone-frame.dark-mode .bg-primary-100 { background: #1e3a8a !important; }
+.phone-frame.dark-mode .bg-primary-50 { background: #1e3a8a !important; }
+.phone-frame.dark-mode .text-primary-700 { color: #93c5fd !important; }
 .phone-frame.dark-mode .bg-blue-100 { background: #1e3a8a !important; }
 .phone-frame.dark-mode .bg-purple-100 { background: #581c87 !important; }
 .phone-frame.dark-mode .bg-amber-100 { background: #78350f !important; }
-.phone-frame.dark-mode .bg-emerald-100 { background: #064e3b !important; }
+.phone-frame.dark-mode .bg-blue-100 { background: #1e3a8a !important; }
 .phone-frame.dark-mode .bg-red-50 { background: #7f1d1d !important; }
 .phone-frame.dark-mode .bg-slate-50,
 .phone-frame.dark-mode .bg-slate-100,
@@ -170,8 +170,9 @@
 .phone-frame.dark-mode .bg-slate-300 { background: #334155 !important; }
 .phone-frame.dark-mode .search-box { background: #1e293b; }
 .phone-frame.dark-mode .search-box input { color: #f1f5f9; }
+.phone-frame.dark-mode .search-box:focus-within { box-shadow: inset 0 0 0 2px #60a5fa; }
 .phone-frame.dark-mode .filter-btn { background: #1e293b; color: #94a3b8; }
-.phone-frame.dark-mode .filter-btn.active { background: #0d9488; color: white; }
+.phone-frame.dark-mode .filter-btn.active { background: #2563eb; color: white; }
 .phone-frame.dark-mode .progress-bar { background: #334155; }
 .phone-frame.dark-mode .budget-category-trigger,
 .phone-frame.dark-mode .budget-category-menu {
@@ -192,7 +193,7 @@
 }
 .phone-frame.dark-mode #screen-add .amount-input:focus,
 .phone-frame.dark-mode #screen-add .amount-input:focus-visible {
-  background: #0f172a !important; border-color: #334155 !important;
+  background: #0f172a !important; border-color: #60a5fa !important;
   outline: none !important; box-shadow: none !important;
 }
 .phone-frame.dark-mode .cat-btn {
@@ -214,7 +215,7 @@
 }
 .phone-frame.dark-mode .modal-sheet { background: #1e293b; }
 .phone-frame.dark-mode #screen-security label span { color: #e2e8f0 !important; }
-.phone-frame.dark-mode input[type="radio"] { accent-color: #2dd4bf; }
+.phone-frame.dark-mode input[type="radio"] { accent-color: #60a5fa; }
 .phone-frame.dark-mode .keypad-btn { background: #334155; color: #f1f5f9; }
 .phone-frame.dark-mode .keypad-btn:active { background: #475569; }
 .phone-frame.dark-mode .pin-dot { border-color: #64748b; }
@@ -251,7 +252,7 @@
   #screen-reports > div:first-child button,
   .bottom-nav, .fab, .notch, .status-bar { display: none !important; }
   #screen-reports .filter-btn { background: white !important; color: #334155 !important; border: 1px solid #cbd5e1; }
-  #screen-reports .filter-btn.active { background: #0d9488 !important; color: white !important; }
+  #screen-reports .filter-btn.active { background: #2563eb !important; color: white !important; }
   #screen-reports .card {
     break-inside: avoid;
     background: white !important;
@@ -288,8 +289,8 @@
   transition: background 0.15s, border-color 0.15s;
 }
 .option-picker-item:active { background: #f1f5f9; }
-.option-picker-item.selected { background: #f0fdfa; color: #0d9488; border-color: #0d9488; }
-.option-picker-item .fa-check { font-size: 11px; color: #0d9488; }
+.option-picker-item.selected { background: #eff6ff; color: #2563eb; border-color: #2563eb; }
+.option-picker-item .fa-check { font-size: 11px; color: #2563eb; }
 
 /* Auto-lock option rows */
 .autolock-option {
@@ -299,16 +300,16 @@
   transition: background 0.15s, border-color 0.15s;
 }
 .autolock-option:active { background: #f1f5f9; }
-.autolock-option .fa-check { font-size: 12px; color: #0d9488; opacity: 0; }
-.autolock-option.selected { background: #f0fdfa; color: #0d9488; border-color: #0d9488; }
+.autolock-option .fa-check { font-size: 12px; color: #2563eb; opacity: 0; }
+.autolock-option.selected { background: #eff6ff; color: #2563eb; border-color: #2563eb; }
 .autolock-option.selected .fa-check { opacity: 1; }
 
 .phone-frame.dark-mode .option-picker-item { background: #1e293b; color: #cbd5e1; }
-.phone-frame.dark-mode .option-picker-item.selected { background: #134e4a; color: #5eead4; border-color: #0d9488; }
-.phone-frame.dark-mode .option-picker-item .fa-check { color: #5eead4; }
+.phone-frame.dark-mode .option-picker-item.selected { background: #1e3a8a; color: #93c5fd; border-color: #2563eb; }
+.phone-frame.dark-mode .option-picker-item .fa-check { color: #93c5fd; }
 .phone-frame.dark-mode .autolock-option { background: #1e293b; color: #cbd5e1; }
-.phone-frame.dark-mode .autolock-option.selected { background: #134e4a; color: #5eead4; border-color: #0d9488; }
-.phone-frame.dark-mode .autolock-option .fa-check { color: #5eead4; }
+.phone-frame.dark-mode .autolock-option.selected { background: #1e3a8a; color: #93c5fd; border-color: #2563eb; }
+.phone-frame.dark-mode .autolock-option .fa-check { color: #93c5fd; }
 
 
 
@@ -346,7 +347,7 @@
 .export-period-info b { font-size: 14px; font-weight: 600; color: #0f172a; }
 .export-period-info span { font-size: 11px; color: #64748b; }
 .export-period-arrow { color: #94a3b8; font-size: 12px; flex: none; }
-.export-period-all b { color: #0d9488; }
+.export-period-all b { color: #2563eb; }
 .export-period-custom {
   flex: none; border-top: 1px solid #e2e8f0; margin-top: 14px; padding-top: 12px;
 }
@@ -366,7 +367,7 @@
 .export-period-error.hidden { display: none; }
 .export-period-custom-btn {
   width: 100%; margin-top: 10px; padding: 11px; border-radius: 12px;
-  background: #0d9488; color: #fff; font-size: 13px; font-weight: 600;
+  background: #2563eb; color: #fff; font-size: 13px; font-weight: 600;
 }
 .phone-frame.dark-mode .export-period-sheet {
   background: #1e293b; color: #e2e8f0; box-shadow: 0 -12px 40px rgba(0,0,0,.4);
@@ -382,7 +383,7 @@
 .phone-frame.dark-mode .export-period-custom-title,
 .phone-frame.dark-mode .export-period-custom-row label { color: #94a3b8; }
 .phone-frame.dark-mode .export-period-arrow { color: #64748b; }
-.phone-frame.dark-mode .export-period-all b { color: #5eead4; }
+.phone-frame.dark-mode .export-period-all b { color: #93c5fd; }
 .phone-frame.dark-mode .export-period-custom-row input[type="date"] {
   background: #0f172a; color: #f1f5f9; border-color: #475569; color-scheme: dark;
 }

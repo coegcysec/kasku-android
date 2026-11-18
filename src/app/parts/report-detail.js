@@ -68,7 +68,7 @@
         subMap.set(sub, (subMap.get(sub) || 0) + tx.amount);
       });
       const ranked = [...subMap.entries()].sort((a, b) => b[1] - a[1]);
-      const cardPalette = ['#0d9488', '#f97316', '#3b82f6', '#a855f7', '#e11d48', '#f59e0b', '#6366f1', '#14b8a6'];
+      const cardPalette = ['#2563eb', '#f97316', '#3b82f6', '#a855f7', '#e11d48', '#f59e0b', '#6366f1', '#60a5fa'];
       // Sub kategori memakai ikon kategori induknya (sama seperti Budget).
       const categoryIcon = categoryIconName(key);
       if (!ranked.length) {
@@ -84,7 +84,7 @@
       const donutLegend = document.getElementById('repDetailDonutLegend');
       if (donutWrap && donutEl && donutLabel) {
         const rTotal = ranked.reduce((sum, [, amount]) => sum + amount, 0);
-        const palette = ['#0d9488', '#f97316', '#3b82f6', '#a855f7', '#e11d48', '#f59e0b', '#6366f1', '#14b8a6'];
+        const palette = ['#2563eb', '#f97316', '#3b82f6', '#a855f7', '#e11d48', '#f59e0b', '#6366f1', '#60a5fa'];
         donutWrap.classList.remove('hidden');
         donutLabel.textContent = 'Per Sub Kategori';
         if (donutTotal) donutTotal.textContent = formatRp(rTotal);
@@ -138,7 +138,7 @@
 
     // Level 1 untuk kartu agregat Akun/Merchant: tampil daftar akun/merchant dulu.
     if (level === 1 && Array.isArray(otherKeys) && otherKeys.length && dimension !== 'category') {
-      const cardPalette = ['#0d9488', '#f97316', '#3b82f6', '#a855f7', '#e11d48', '#f59e0b', '#6366f1', '#14b8a6'];
+      const cardPalette = ['#2563eb', '#f97316', '#3b82f6', '#a855f7', '#e11d48', '#f59e0b', '#6366f1', '#60a5fa'];
       const grouped = new Map(otherKeys.map(name => [name, 0]));
       base.forEach(tx => {
         const value = String(tx[dimension] || 'Lainnya');

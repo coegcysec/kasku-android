@@ -39,22 +39,22 @@ textarea:-webkit-autofill {
    yang sudah dipakai komponen lain (.card, .bg-slate-100, .text-slate-700,
    --color-primary-600) agar tidak ada palet baru. */
 :root {
-  --kasku-surface-app: #edf1f0;
+  --kasku-surface-app: #eef3fa;
   --kasku-surface: #f7f8f7;
-  --kasku-surface-variant: #e9efee;
+  --kasku-surface-variant: #e6eef8;
   --kasku-on-surface: #334155;
   --kasku-on-surface-muted: #64748b;
-  --kasku-outline: #dbe3e2;
-  --kasku-primary: #0d9488;
+  --kasku-outline: #dbe6f2;
+  --kasku-primary: #2563eb;
   --kasku-on-primary: #ffffff;
   /* Chip bersama (tanggal, fee admin, sub kategori, kategori, segmen jenis). */
   --kasku-chip-surface: #f1f5f9;
   --kasku-chip-surface-pressed: #e2e8f0;
-  --kasku-chip-outline: #dbe3e2;
+  --kasku-chip-outline: #dbe6f2;
   --kasku-chip-on-surface: #475569;
-  --kasku-chip-selected-surface: #f0fdfa;
-  --kasku-chip-selected-outline: #0d9488;
-  --kasku-chip-selected-on-surface: #0d9488;
+  --kasku-chip-selected-surface: #eff6ff;
+  --kasku-chip-selected-outline: #2563eb;
+  --kasku-chip-selected-on-surface: #2563eb;
   /* Aksen bahaya (tombol "Hapus" pada form edit transaksi). */
   --kasku-danger: #dc2626;
   --kasku-danger-outline: #fca5a5;
@@ -71,16 +71,16 @@ textarea:-webkit-autofill {
   --kasku-on-surface: #e2e8f0;
   --kasku-on-surface-muted: #94a3b8;
   --kasku-outline: #334155;
-  --kasku-primary: #0d9488;
+  --kasku-primary: #2563eb;
   --kasku-on-primary: #ffffff;
   /* Isi chip sedikit lebih terang dari panel (.modal-sheet #1e293b) + outline terlihat. */
   --kasku-chip-surface: #334155;
   --kasku-chip-surface-pressed: #475569;
   --kasku-chip-outline: #475569;
   --kasku-chip-on-surface: #e2e8f0;
-  --kasku-chip-selected-surface: #134e4a;
-  --kasku-chip-selected-outline: #0d9488;
-  --kasku-chip-selected-on-surface: #5eead4;
+  --kasku-chip-selected-surface: #1e3a8a;
+  --kasku-chip-selected-outline: #2563eb;
+  --kasku-chip-selected-on-surface: #93c5fd;
   /* Aksen bahaya tetap terbaca di dark mode: teks terang, outline menyatu dengan panel. */
   --kasku-danger: #f87171;
   --kasku-danger-outline: #b91c1c;

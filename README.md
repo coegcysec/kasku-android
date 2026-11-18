@@ -2,7 +2,7 @@
 
 KasKu adalah aplikasi pencatat keuangan pribadi berbasis **Capacitor** (WebView + plugin native Android). Aplikasi berjalan **offline-first** di perangkat, ditujukan untuk penggunaan personal tanpa backend/cloud wajib.
 
-- **Versi aplikasi:** `1.9.1` (`versionCode` 37, Android)
+- **Versi aplikasi:** `1.9.2` (`versionCode` 38, Android)
 - **Package:** `com.kasku.app`
 - **Platform target:** Android (Capacitor 8, compileSdk 36, minSdk/targetSdk sesuai `android/variables.gradle`)
 
@@ -93,7 +93,7 @@ Signing rilis dibaca dari `android/keystore.properties` (tidak di-commit, lihat 
 
 ## Artefak APK
 
-- APK build terbaru yang disertakan di repo: lihat folder [`output/`](output/) (`KasKu-1.9.1-debug.apk` untuk versi saat ini).
+- APK build terbaru yang disertakan di repo: lihat folder [`output/`](output/) (`KasKu-1.9.2-debug.apk` untuk versi saat ini).
 
 ## CI/CD
 
@@ -106,7 +106,7 @@ Signing rilis dibaca dari `android/keystore.properties` (tidak di-commit, lihat 
 - **Keamanan:** PIN tidak disimpan plaintext (hash PBKDF2). Penyimpanan bersifat lokal; evaluasi kebutuhan keamanan Anda sebelum menyimpan data sensitif. Keystore/secret tidak boleh di-commit.
 - **Scan struk (OCR):** fitur OCR struk adalah best-effort; hasil bergantung kualitas foto — verifikasi sebelum diandalkan.
 - **Data & migrasi:** lakukan backup/ekspor berkala. Perubahan skema/data mengikuti evolusi aplikasi (lihat `docs/VERSIONING.md`).
-- **Verifikasi:** perubahan `1.9.1` (export transaksi dengan pemilih periode gajian) sudah diuji di perangkat fisik; status tiap fitur tetap tercatat di `docs/VERSIONING.md`.
+- **Verifikasi:** perubahan `1.9.2` (tema biru seluruh aplikasi) sudah diuji di perangkat fisik; status tiap fitur tetap tercatat di `docs/VERSIONING.md`.
 
 ## Dokumentasi terkait
 

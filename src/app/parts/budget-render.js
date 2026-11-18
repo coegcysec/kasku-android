@@ -41,7 +41,7 @@
       { icon: 'bg-blue-100 text-blue-500' },
       { icon: 'bg-purple-100 text-purple-500' },
       { icon: 'bg-rose-100 text-rose-500' },
-      { icon: 'bg-teal-100 text-teal-500' },
+      { icon: 'bg-blue-100 text-blue-500' },
       { icon: 'bg-amber-100 text-amber-500' }
     ];
     // Urutkan: budget kategori utama dulu, lalu budget sub kategorinya.

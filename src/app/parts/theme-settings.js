@@ -8,7 +8,7 @@
     if (root) {
       root.classList.toggle('theme-dark', isDark);
       root.classList.toggle('theme-light', !isDark);
-      root.style.backgroundColor = isDark ? '#0f172a' : '#edf1f0';
+      root.style.backgroundColor = isDark ? '#0f172a' : '#eef3fa';
     }
     persistThemePreference(mode);
     syncNativeTheme(isDark);
@@ -53,7 +53,7 @@
         Promise.resolve(statusBar.setStyle({ style: isDark ? 'DARK' : 'LIGHT' })).catch(() => {});
       }
       if (typeof statusBar.setBackgroundColor === 'function') {
-        Promise.resolve(statusBar.setBackgroundColor({ color: isDark ? '#0f172a' : '#edf1f0' })).catch(() => {});
+        Promise.resolve(statusBar.setBackgroundColor({ color: isDark ? '#0f172a' : '#eef3fa' })).catch(() => {});
       }
     } catch (error) {
       logAppError('KasKu native status bar sync failed', error);
@@ -224,17 +224,17 @@
       { name: 'Tagihan & utilitas', icon: 'fa-bolt', color: 'bg-slate-500', sub: ['Listrik', 'Air', 'Telepon, HP & internet', 'Sewa'] },
       { name: 'Kesehatan', icon: 'fa-heart', color: 'bg-pink-500', sub: ['Obat', 'Dokter', 'Rumah sakit'] },
       { name: 'Keluarga', icon: 'fa-users', color: 'bg-rose-500', sub: ['Pasangan', 'Orang tua', 'Anak'] },
-      { name: 'Kebutuhan rumah', icon: 'fa-home', color: 'bg-emerald-500', sub: ['Laundry', 'Perlengkapan rumah'] },
+      { name: 'Kebutuhan rumah', icon: 'fa-home', color: 'bg-blue-500', sub: ['Laundry', 'Perlengkapan rumah'] },
       { name: 'Hiburan', icon: 'fa-gamepad', color: 'bg-indigo-500', sub: ['Film', 'Game', 'Hobi'] },
       { name: 'Donasi & hadiah', icon: 'fa-gift', color: 'bg-amber-500', sub: ['Donasi', 'Hadiah'] },
       { name: 'Pinjaman', icon: 'fa-hand-holding-dollar', color: 'bg-cyan-600', sub: ['Utang', 'Cicilan'] },
-      { name: 'Pengeluaran Keuangan Lainnya', icon: 'fa-building-columns', color: 'bg-teal-600', sub: ['Biaya admin', 'Top up', 'Pajak'] },
-      { name: 'Lainnya', icon: 'fa-ellipsis-h', color: 'bg-teal-500', sub: [] }
+      { name: 'Pengeluaran Keuangan Lainnya', icon: 'fa-building-columns', color: 'bg-blue-600', sub: ['Biaya admin', 'Top up', 'Pajak'] },
+      { name: 'Lainnya', icon: 'fa-ellipsis-h', color: 'bg-blue-500', sub: [] }
     ],
     income: [
-      { name: 'Pemasukan', icon: 'fa-wallet', color: 'bg-emerald-500', sub: ['Gaji', 'Bonus', 'Lembur', 'Refund', 'Hadiah'] },
+      { name: 'Pemasukan', icon: 'fa-wallet', color: 'bg-blue-500', sub: ['Gaji', 'Bonus', 'Lembur', 'Refund', 'Hadiah'] },
       { name: 'Investasi', icon: 'fa-chart-line', color: 'bg-blue-500', sub: ['Dividen', 'Bunga', 'Penjualan aset'] },
-      { name: 'Lainnya', icon: 'fa-ellipsis-h', color: 'bg-teal-500', sub: [] }
+      { name: 'Lainnya', icon: 'fa-ellipsis-h', color: 'bg-blue-500', sub: [] }
     ]
   };
 

@@ -14,7 +14,7 @@ const config = {
     },
     SplashScreen: {
       // Latar splash teal gelap, sama dengan ikon (hindari kilatan putih).
-      backgroundColor: '#0B5F58',
+      backgroundColor: '#1E3A8A',
       launchShowDuration: 1500,
       // Splash native ditahan sampai tema & data awal siap (disembunyikan dari JS).
       launchAutoHide: false,
@@ -23,7 +23,7 @@ const config = {
     StatusBar: {
       // Warna & gaya status bar disinkronkan ke tema aplikasi saat runtime.
       style: 'DEFAULT',
-      backgroundColor: '#edf1f0'
+      backgroundColor: '#eef3fa'
     }
   }
 };
