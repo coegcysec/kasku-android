@@ -17,7 +17,7 @@
     });
     const active = document.getElementById('type-' + type);
     if (type === 'expense') active.className = 'flex-1 py-2.5 rounded-lg text-sm font-semibold bg-white shadow text-red-500';
-    if (type === 'income') active.className = 'flex-1 py-2.5 rounded-lg text-sm font-semibold bg-white shadow text-blue-500';
+    if (type === 'income') active.className = 'flex-1 py-2.5 rounded-lg text-sm font-semibold bg-white shadow text-emerald-600';
     if (type === 'transfer') active.className = 'flex-1 py-2.5 rounded-lg text-sm font-semibold bg-white shadow text-indigo-500';
   }
 
@@ -37,7 +37,7 @@
     }
     if (isEdit && label) {
       const text = type === 'transfer' ? 'Transfer' : (type === 'income' ? 'Pemasukan' : 'Pengeluaran');
-      const tone = type === 'transfer' ? 'text-indigo-500' : (type === 'income' ? 'text-blue-500' : 'text-red-500');
+      const tone = type === 'transfer' ? 'text-indigo-500' : (type === 'income' ? 'text-emerald-600' : 'text-red-500');
       label.textContent = text;
       label.className = `flex-1 py-2.5 rounded-lg text-sm font-semibold bg-white shadow text-center ${tone}`;
     }

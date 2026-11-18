@@ -763,7 +763,7 @@ import { installGlobals, bridgeGlobals } from './globals.js';
     document.querySelectorAll('.category-type-btn').forEach(button => {
       const active = button.dataset.type === type;
       button.className = active
-        ? `category-type-btn flex-1 py-2.5 rounded-lg text-sm font-semibold bg-white shadow ${type === 'income' ? 'text-blue-500' : 'text-red-500'}`
+        ? `category-type-btn flex-1 py-2.5 rounded-lg text-sm font-semibold bg-white shadow ${type === 'income' ? 'text-emerald-600' : 'text-red-500'}`
         : 'category-type-btn flex-1 py-2.5 rounded-lg text-sm font-medium text-slate-500';
     });
     resetCategoryForm();
@@ -2467,19 +2467,19 @@ import { installGlobals, bridgeGlobals } from './globals.js';
     if (p.income === 0) {
       // P4.2: pemasukan nol, hindari pembagian nol; donut penuh merah bila ada pengeluaran.
       if (p.expense > 0) {
-        ringColor = '#ef4444';
+        ringColor = '#fca5a5';
         percent = 100;
         subText = 'Pengeluaran tanpa pemasukan';
       } else {
-        ringColor = '#3b82f6';
+        ringColor = '#4ade80';
         subText = 'Belum ada pemasukan';
       }
     } else {
       // P4.1: warna donut per tingkat pemakaian.
-      if (percent <= 50) ringColor = '#3b82f6';
-      else if (percent <= 75) ringColor = '#eab308';
-      else if (percent <= 90) ringColor = '#f97316';
-      else ringColor = '#ef4444';
+      if (percent <= 50) ringColor = '#4ade80';
+      else if (percent <= 75) ringColor = '#fde047';
+      else if (percent <= 90) ringColor = '#fdba74';
+      else ringColor = '#fca5a5';
       subText = `Terpakai ${percent}% dari pemasukan`;
     }
     document.getElementById('sisaHariCard').textContent = p.sisaHari + ' hari';
@@ -2521,7 +2521,7 @@ import { installGlobals, bridgeGlobals } from './globals.js';
           <p class="font-medium text-slate-800 text-sm">${escapeHTML(tx.merchant || tx.category)}</p>
           <p class="text-xs text-slate-500">${escapeHTML(tx.date)} • ${escapeHTML(tx.account)}</p>
         </div>
-        <p class="font-semibold text-sm ${tx.type === 'transfer' ? 'text-indigo-500' : tx.type === 'income' ? 'text-blue-500' : 'text-red-500'}">
+        <p class="font-semibold text-sm ${tx.type === 'transfer' ? 'text-indigo-500' : tx.type === 'income' ? 'text-emerald-600' : 'text-red-500'}">
           ${formatTransactionAmount(tx)}
         </p>
       </div>
@@ -2725,7 +2725,7 @@ import { installGlobals, bridgeGlobals } from './globals.js';
           const icon = transactionIconInfo(tx);
           const isTransfer = tx.type === 'transfer';
           const amountColor = isTransfer ? 'text-indigo-500' :
-            (tx.type === 'income' ? 'text-blue-500' : 'text-red-500');
+            (tx.type === 'income' ? 'text-emerald-600' : 'text-red-500');
           return `
             <div class="card p-3 flex items-center gap-3 tx-item" onclick="openEdit(${Number(tx.id)})">
               <div class="w-10 h-10 rounded-xl ${icon.color} flex items-center justify-center">
@@ -5287,7 +5287,7 @@ import { installGlobals, bridgeGlobals } from './globals.js';
     });
     const active = document.getElementById('type-' + type);
     if (type === 'expense') active.className = 'flex-1 py-2.5 rounded-lg text-sm font-semibold bg-white shadow text-red-500';
-    if (type === 'income') active.className = 'flex-1 py-2.5 rounded-lg text-sm font-semibold bg-white shadow text-blue-500';
+    if (type === 'income') active.className = 'flex-1 py-2.5 rounded-lg text-sm font-semibold bg-white shadow text-emerald-600';
     if (type === 'transfer') active.className = 'flex-1 py-2.5 rounded-lg text-sm font-semibold bg-white shadow text-indigo-500';
   }
 
@@ -5307,7 +5307,7 @@ import { installGlobals, bridgeGlobals } from './globals.js';
     }
     if (isEdit && label) {
       const text = type === 'transfer' ? 'Transfer' : (type === 'income' ? 'Pemasukan' : 'Pengeluaran');
-      const tone = type === 'transfer' ? 'text-indigo-500' : (type === 'income' ? 'text-blue-500' : 'text-red-500');
+      const tone = type === 'transfer' ? 'text-indigo-500' : (type === 'income' ? 'text-emerald-600' : 'text-red-500');
       label.textContent = text;
       label.className = `flex-1 py-2.5 rounded-lg text-sm font-semibold bg-white shadow text-center ${tone}`;
     }
@@ -6040,7 +6040,7 @@ function renderReportDonut(config) {
       const dayTotalText = sumDayTotal(transactions, 'expense');
       const cards = transactions.map(tx => {
         const icon = transactionIconInfo(tx);
-        const amtClass = tx.type === 'income' ? '' : ' text-red-600';
+        const amtClass = tx.type === 'income' ? ' text-emerald-600' : ' text-red-600';
         const sign = tx.type === 'income' ? '+' : '- ';
         const itemTitle = (level === 2) ? (tx.sub || tx.category || tx.merchant || 'Transaksi') : (tx.category || tx.merchant || 'Transaksi');
         const account = tx.account || '-';

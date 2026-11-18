@@ -184,7 +184,7 @@
       const dayTotalText = sumDayTotal(transactions, 'expense');
       const cards = transactions.map(tx => {
         const icon = transactionIconInfo(tx);
-        const amtClass = tx.type === 'income' ? '' : ' text-red-600';
+        const amtClass = tx.type === 'income' ? ' text-emerald-600' : ' text-red-600';
         const sign = tx.type === 'income' ? '+' : '- ';
         const itemTitle = (level === 2) ? (tx.sub || tx.category || tx.merchant || 'Transaksi') : (tx.category || tx.merchant || 'Transaksi');
         const account = tx.account || '-';

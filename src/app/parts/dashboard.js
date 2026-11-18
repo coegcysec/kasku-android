@@ -21,19 +21,19 @@
     if (p.income === 0) {
       // P4.2: pemasukan nol, hindari pembagian nol; donut penuh merah bila ada pengeluaran.
       if (p.expense > 0) {
-        ringColor = '#ef4444';
+        ringColor = '#fca5a5';
         percent = 100;
         subText = 'Pengeluaran tanpa pemasukan';
       } else {
-        ringColor = '#3b82f6';
+        ringColor = '#4ade80';
         subText = 'Belum ada pemasukan';
       }
     } else {
       // P4.1: warna donut per tingkat pemakaian.
-      if (percent <= 50) ringColor = '#3b82f6';
-      else if (percent <= 75) ringColor = '#eab308';
-      else if (percent <= 90) ringColor = '#f97316';
-      else ringColor = '#ef4444';
+      if (percent <= 50) ringColor = '#4ade80';
+      else if (percent <= 75) ringColor = '#fde047';
+      else if (percent <= 90) ringColor = '#fdba74';
+      else ringColor = '#fca5a5';
       subText = `Terpakai ${percent}% dari pemasukan`;
     }
     document.getElementById('sisaHariCard').textContent = p.sisaHari + ' hari';
@@ -75,7 +75,7 @@
           <p class="font-medium text-slate-800 text-sm">${escapeHTML(tx.merchant || tx.category)}</p>
           <p class="text-xs text-slate-500">${escapeHTML(tx.date)} • ${escapeHTML(tx.account)}</p>
         </div>
-        <p class="font-semibold text-sm ${tx.type === 'transfer' ? 'text-indigo-500' : tx.type === 'income' ? 'text-blue-500' : 'text-red-500'}">
+        <p class="font-semibold text-sm ${tx.type === 'transfer' ? 'text-indigo-500' : tx.type === 'income' ? 'text-emerald-600' : 'text-red-500'}">
           ${formatTransactionAmount(tx)}
         </p>
       </div>

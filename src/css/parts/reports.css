@@ -349,10 +349,10 @@
   line-height: 1.2;
 }
 .tx-day-total.expense { color: var(--kasku-danger, #dc2626); opacity: 0.85; }
-.tx-day-total.income { color: #2563eb; opacity: 0.9; }
+.tx-day-total.income { color: #059669; opacity: 0.9; }
 .tx-day-total.transfer { color: var(--nt-sub, #64748b); }
 .phone-frame.dark-mode .tx-day-total.expense { color: #f87171; opacity: 0.9; }
-.phone-frame.dark-mode .tx-day-total.income { color: #60a5fa; opacity: 0.9; }
+.phone-frame.dark-mode .tx-day-total.income { color: #4ade80; opacity: 0.9; }
 .phone-frame.dark-mode .tx-day-total.transfer { color: #94a3b8; }
 
 /* Status loading/busy umum untuk tombol async (indikasi delay) */

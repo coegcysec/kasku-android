@@ -30,28 +30,32 @@
   .donut-chart { align-self: center; flex-basis: auto; width: 100%; max-width: 340px; height: auto; }
 }
 
-.dark-card .text-sky-200 { color: #334155 !important; }
-.dark-card [class~="text-sky-200/80"] { color: #2563eb !important; }
-.dark-card [class~="text-sky-100"] { color: #334155 !important; }
-.dark-card .text-blue-300 { color: #1d4ed8 !important; }
-.dark-card .text-rose-300 { color: #be123c !important; }
-.dark-card :not(button).text-white { color: #0f172a !important; }
-.dark-card [class~="bg-white/10"] { background: rgba(255,255,255,0.5) !important; }
-.dark-card .ring-progress::before { background: #dce8f8; }
-.dark-card .ring-progress span { color: #0f172a; }
+.dark-card .text-sky-200 { color: #ffffff !important; }
+.dark-card [class~="text-sky-200/80"] { color: #ffffff !important; }
+.dark-card [class~="text-sky-100"] { color: #ffffff !important; }
+.dark-card .text-blue-300 { color: #4ade80 !important; }
+.dark-card .text-rose-300 { color: #fda4af !important; }
+.dark-card :not(button).text-white { color: #ffffff !important; }
+.dark-card [class~="bg-white/10"] { background: rgba(15,23,42,0.38) !important; }
+.dark-card .ring-progress::before { background: #1e40af; }
+.dark-card .ring-progress span { color: #ffffff; }
+.dark-card .text-blue-600 { color: #ffffff !important; }
+.dark-card button.bg-primary-600 { background: #ffffff !important; color: #1e40af !important; }
 
 .phone-frame.dark-mode { background: #0f172a; }
 .phone-frame.dark-mode .screen { background: #0f172a; }
 .phone-frame.dark-mode .screen::before { background: #0f172a; }
-.phone-frame.dark-mode .dark-card { background: #1e3a5f; color: white; }
-.phone-frame.dark-mode .dark-card .text-sky-200 { color: #bae6fd !important; }
-.phone-frame.dark-mode .dark-card [class~="text-sky-200/80"] { color: #bae6fd !important; }
-.phone-frame.dark-mode .dark-card [class~="text-sky-100"] { color: #e0f2fe !important; }
-.phone-frame.dark-mode .dark-card .text-blue-600 { color: #93c5fd !important; }
-.phone-frame.dark-mode .dark-card .text-blue-300 { color: #93c5fd !important; }
+.phone-frame.dark-mode .dark-card { background: #1e3a5f; color: #ffffff; }
+.phone-frame.dark-mode .dark-card h2 { color: #ffffff !important; }
+.phone-frame.dark-mode .dark-card .text-sky-200 { color: #ffffff !important; }
+.phone-frame.dark-mode .dark-card [class~="text-sky-200/80"] { color: #ffffff !important; }
+.phone-frame.dark-mode .dark-card [class~="text-sky-100"] { color: #ffffff !important; }
+.phone-frame.dark-mode .dark-card .text-blue-600 { color: #ffffff !important; }
+.phone-frame.dark-mode .dark-card button.bg-primary-600 { background: #ffffff !important; color: #1e40af !important; }
+.phone-frame.dark-mode .dark-card .text-blue-300 { color: #4ade80 !important; }
 .phone-frame.dark-mode .dark-card .text-rose-300 { color: #fda4af !important; }
 .phone-frame.dark-mode .dark-card .text-white { color: white !important; }
-.phone-frame.dark-mode .dark-card [class~="bg-white/10"] { background: rgba(255,255,255,0.1) !important; }
+.phone-frame.dark-mode .dark-card [class~="bg-white/10"] { background: rgba(15,23,42,0.38) !important; }
 .phone-frame.dark-mode .dark-card .ring-progress::before { background: #1e3a5f; }
 .phone-frame.dark-mode .dark-card .ring-progress span { color: white; }
 .phone-frame.dark-mode .home-account-card {
@@ -155,6 +159,7 @@
 .phone-frame.dark-mode .text-slate-400 { color: #94a3b8 !important; }
 .phone-frame.dark-mode .text-black { color: #f1f5f9 !important; }
 .phone-frame.dark-mode .text-red-600 { color: #f87171 !important; }
+.phone-frame.dark-mode .text-emerald-600 { color: #4ade80 !important; }
 .phone-frame.dark-mode [class~="bg-white"] { background: #1e293b !important; }
 .phone-frame.dark-mode .bg-primary-100 { background: #1e3a8a !important; }
 .phone-frame.dark-mode .bg-primary-50 { background: #1e3a8a !important; }
