@@ -282,6 +282,7 @@
   const backOverlays = [
     ['appDialogOverlay', () => closeAppDialog(false), () => Boolean(appDialogResolver)],
     ['datePickerModal', () => closeDatePicker()],
+    ['exportPeriodModal', () => window.closeExportPeriodSheet()],
     ['optionPickerModal', () => closeOptionPicker()],
     ['changePinModal', () => closeSettingsModal(null, 'changePinModal')],
     ['categoryManagerModal', () => closeSettingsModal(null, 'categoryManagerModal')],

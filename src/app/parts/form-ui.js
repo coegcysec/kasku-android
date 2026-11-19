@@ -118,7 +118,7 @@
     initialValue = initialValue || input.min || input.max || toDatePickerKey(new Date());
     const initialDate = new Date(`${initialValue}T12:00:00`);
     datePickerMonth = new Date(initialDate.getFullYear(), initialDate.getMonth(), 1);
-    document.getElementById('datePickerClear').hidden = !(isRangeDisplay || inputId.startsWith('filterTx') || inputId.startsWith('repStart') || inputId.startsWith('repEnd'));
+    document.getElementById('datePickerClear').hidden = !(isRangeDisplay || inputId.startsWith('filterTx') || inputId.startsWith('repStart') || inputId.startsWith('repEnd') || inputId.startsWith('exportCustom'));
     renderDatePicker();
     const modal = document.getElementById('datePickerModal');
     modal.classList.add('show');
@@ -145,6 +145,11 @@
       const e = document.getElementById('repEndDate')?.value || '';
       return { start: getEffectiveRangeDate('repStartDate', s), end: getEffectiveRangeDate('repEndDate', e) };
     }
+    if (inputId === 'exportCustomStart' || inputId === 'exportCustomEnd') {
+      const s = document.getElementById('exportCustomStart')?.value || '';
+      const e = document.getElementById('exportCustomEnd')?.value || '';
+      return { start: s, end: e };
+    }
     return null;
   }
 
@@ -165,7 +170,7 @@
       Boolean(input.max && nextMonthStart > input.max);
 
     const pair = getDatePickerPairRange(datePickerInputId);
-    const selectedKey = input.value || (pair ? (datePickerInputId.endsWith('StartDate') ? pair.start : pair.end) : '');
+    const selectedKey = input.value || (pair ? ((datePickerInputId.endsWith('StartDate') || datePickerInputId === 'exportCustomStart') ? pair.start : pair.end) : '');
 
     const firstDay = new Date(year, month, 1);
     const gridStart = new Date(year, month, 1 - firstDay.getDay());
@@ -218,6 +223,12 @@
       const start = document.getElementById('repStartDate');
       const effStart = getEffectiveRangeDate('repStartDate', start ? start.value : '');
       if (start && effStart && dateKey < effStart) { start.value = dateKey; }
+    } else if (datePickerInputId === 'exportCustomStart' || datePickerInputId === 'exportCustomEnd') {
+      const isStart = datePickerInputId === 'exportCustomStart';
+      const other = document.getElementById(isStart ? 'exportCustomEnd' : 'exportCustomStart');
+      if (other && other.value && (isStart ? dateKey > other.value : dateKey < other.value)) other.value = dateKey;
+      const errorEl = document.getElementById('exportCustomError');
+      if (errorEl) { errorEl.textContent = ''; errorEl.classList.add('hidden'); }
     }
 
     if (datePickerInputId === 'txDate' || datePickerInputId === 'transferDate') {
@@ -239,12 +250,12 @@
   function clearDatePickerValue() {
     const input = document.getElementById(datePickerInputId);
     if (!input) return;
-    const isRange = datePickerInputId.startsWith('filterTx') || datePickerInputId.startsWith('repStart') || datePickerInputId.startsWith('repEnd');
+    const isRange = datePickerInputId.startsWith('filterTx') || datePickerInputId.startsWith('repStart') || datePickerInputId.startsWith('repEnd') || datePickerInputId.startsWith('exportCustom');
     if (!isRange) return;
     input.value = '';
     input.dispatchEvent(new Event('change', { bubbles: true }));
     if (datePickerInputId.startsWith('filterTx')) filterTransactions();
-    else filterReports();
+    else if (!datePickerInputId.startsWith('exportCustom')) filterReports();
     closeDatePicker();
   }
 

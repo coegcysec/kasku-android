@@ -395,8 +395,8 @@
       <div class="export-period-custom">
         <p class="export-period-custom-title">Periode kustom</p>
         <div class="export-period-custom-row">
-          <label><span>Mulai</span><input id="exportCustomStart" type="date" /></label>
-          <label><span>Akhir</span><input id="exportCustomEnd" type="date" /></label>
+          <label><span>Mulai</span><input id="exportCustomStart" type="date" readonly class="app-date-input" onclick="openDatePicker('exportCustomStart')" /></label>
+          <label><span>Akhir</span><input id="exportCustomEnd" type="date" readonly class="app-date-input" onclick="openDatePicker('exportCustomEnd')" /></label>
         </div>
         <p id="exportCustomError" class="export-period-error hidden" role="alert"></p>
         <button type="button" class="export-period-custom-btn" onclick="exportTransactionsCustom()">Ekspor periode kustom</button>
