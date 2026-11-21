@@ -69,6 +69,15 @@
     });
   }
 
+  // Transaksi lama tanpa penanda dianggap bulanan agar data existing tidak hilang.
+  function getTxPeriodMode(tx) {
+    return tx && tx.periodMode === 'weekly' ? 'weekly' : 'monthly';
+  }
+
+  function isTxInActivePeriod(tx) {
+    return getTxPeriodMode(tx) === paydayMode;
+  }
+
   function getPeriodInfo(refDate) {
     const now = refDate || new Date();
     const makePayday = (year, month) => {
@@ -76,15 +85,27 @@
       return new Date(year, month, Math.min(payday, lastDay));
     };
     const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    let start = makePayday(today.getFullYear(), today.getMonth());
-    if (today < start) start = makePayday(today.getFullYear(), today.getMonth() - 1);
-    const nextStart = makePayday(start.getFullYear(), start.getMonth() + 1);
-    const end = new Date(nextStart.getFullYear(), nextStart.getMonth(), nextStart.getDate() - 1);
+    let anchor = makePayday(today.getFullYear(), today.getMonth());
+    if (today < anchor) anchor = makePayday(today.getFullYear(), today.getMonth() - 1);
+    if (paydayMode === 'weekly') {
+      const daysSinceAnchor = Math.floor((today.getTime() - anchor.getTime()) / 86400000);
+      const weekJump = Math.ceil(daysSinceAnchor / 7) * 7;
+      anchor = new Date(anchor.getFullYear(), anchor.getMonth(), anchor.getDate() + weekJump);
+    }
+    const start = paydayMode === 'weekly'
+      ? new Date(anchor.getFullYear(), anchor.getMonth(), anchor.getDate() - 6)
+      : anchor;
+    const end = paydayMode === 'weekly'
+      ? anchor
+      : (() => {
+          const nextStart = makePayday(start.getFullYear(), start.getMonth() + 1);
+          return new Date(nextStart.getFullYear(), nextStart.getMonth(), nextStart.getDate() - 1);
+        })();
     const sisaHari = Math.max(1, Math.floor((end.getTime() - today.getTime()) / 86400000) + 1);
     const startKey = `${start.getFullYear()}-${String(start.getMonth() + 1).padStart(2, '0')}-${String(start.getDate()).padStart(2, '0')}`;
     const endKey = `${end.getFullYear()}-${String(end.getMonth() + 1).padStart(2, '0')}-${String(end.getDate()).padStart(2, '0')}`;
     const sisaSaldo = accounts.reduce((sum, account) => sum + Number(account.balance || 0), 0);
-    const periodTransactions = sampleTx.filter(tx => tx.date >= startKey && tx.date <= endKey);
+    const periodTransactions = sampleTx.filter(tx => isTxInActivePeriod(tx) && tx.date >= startKey && tx.date <= endKey);
     const income = periodTransactions.filter(tx =>
       tx.type === 'income' && !tx.transferGroupId && !isOpeningBalanceTx(tx)
     ).reduce((sum, tx) => sum + tx.amount, 0);

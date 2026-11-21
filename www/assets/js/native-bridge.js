@@ -105,13 +105,14 @@
     for (const tx of sampleTx) {
       set.push({
         statement: `INSERT INTO transactions
-            (id, type, amount, merchant, category, subcategory, account, date, time, note, from_account, to_account, fee, transfer_group_id, transfer_fee)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            (id, type, amount, merchant, category, subcategory, account, date, time, note, from_account, to_account, fee, transfer_group_id, transfer_fee, period_mode)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         values: [
           tx.id, tx.type, tx.amount, tx.merchant, tx.category, tx.sub || '',
           tx.account, tx.date, tx.time || '', tx.note || '',
           tx.fromAccount || null, tx.toAccount || null, tx.fee || 0,
-          tx.transferGroupId || null, tx.transferFee ? 1 : 0
+          tx.transferGroupId || null, tx.transferFee ? 1 : 0,
+          tx.periodMode === 'weekly' ? 'weekly' : 'monthly'
         ]
       });
     }
@@ -243,7 +244,8 @@
         to_account TEXT,
         fee INTEGER NOT NULL DEFAULT 0,
         transfer_group_id INTEGER,
-        transfer_fee INTEGER NOT NULL DEFAULT 0
+        transfer_fee INTEGER NOT NULL DEFAULT 0,
+        period_mode TEXT NOT NULL DEFAULT 'monthly'
       );
       CREATE TABLE IF NOT EXISTS accounts (
         name TEXT PRIMARY KEY COLLATE NOCASE,
@@ -278,6 +280,9 @@
         "UPDATE transactions SET transfer_fee = 1 WHERE transfer_group_id IS NOT NULL AND merchant = 'Biaya admin transfer'"
       );
     }
+    if (!transactionColumns.some(column => column.name === 'period_mode')) {
+      await run("ALTER TABLE transactions ADD COLUMN period_mode TEXT NOT NULL DEFAULT 'monthly'");
+    }
     // Migrasi budget: tambah sub kategori. Budget lama tetap valid dan menjadi
     // budget kategori utama (sub kategori kosong = kategori utama).
     const budgetColumns = await query('PRAGMA table_info(budgets)');
@@ -305,7 +310,7 @@
 
     logStorageInit('muat-data');
     const [savedTransactions, savedAccounts, savedBudgets] = await Promise.all([
-      query('SELECT id, type, amount, merchant, category, subcategory AS sub, account, date, time, note, from_account AS fromAccount, to_account AS toAccount, fee, transfer_group_id AS transferGroupId, transfer_fee AS transferFee FROM transactions ORDER BY date DESC, time DESC, id DESC'),
+      query('SELECT id, type, amount, merchant, category, subcategory AS sub, account, date, time, note, from_account AS fromAccount, to_account AS toAccount, fee, transfer_group_id AS transferGroupId, transfer_fee AS transferFee, period_mode AS periodMode FROM transactions ORDER BY date DESC, time DESC, id DESC'),
       query('SELECT name, type, balance FROM accounts ORDER BY name COLLATE NOCASE'),
       query('SELECT category, subcategory AS sub, amount FROM budgets ORDER BY category COLLATE NOCASE, subcategory COLLATE NOCASE')
     ]);
@@ -461,7 +466,8 @@
         fee: 0,
         date: transaction.date,
         time: transaction.time || '',
-        note: transaction.note || ''
+        note: transaction.note || '',
+        periodMode: transaction.periodMode || 'monthly'
       });
       changed = true;
     }
@@ -535,6 +541,7 @@
   }
 
   window.persistAndRender = persistAndRender;
+  window.renderAllViewsSafe = renderAllViewsSafe;
 
   async function rememberAccountUsage(updates) {
     try {
@@ -582,7 +589,8 @@
         account,
         date,
         time: new Date().toTimeString().slice(0, 5),
-        note: document.getElementById('txNote').value.trim()
+        note: document.getElementById('txNote').value.trim(),
+        periodMode: paydayMode === 'weekly' ? 'weekly' : 'monthly'
       };
       transactionSavePending = true;
       try {
@@ -778,7 +786,8 @@
               fee: 0,
               date,
               time: transfer.time || '',
-              note
+              note,
+              periodMode: transfer.periodMode || 'monthly'
             });
           }
         } else if (feeTx) {
@@ -1219,9 +1228,11 @@
         fee,
         date,
         time,
-        note
+        note,
+        periodMode: paydayMode === 'weekly' ? 'weekly' : 'monthly'
       };
       const incomingTransaction = {
+        periodMode: paydayMode === 'weekly' ? 'weekly' : 'monthly',
         id: nextTransactionId([transferId]),
         transferGroupId: transferId,
         type: 'income',
@@ -1258,7 +1269,8 @@
             fee: 0,
             date,
             time,
-            note: `Biaya admin transfer ${fromAccount} → ${toAccount}`
+            note: `Biaya admin transfer ${fromAccount} → ${toAccount}`,
+            periodMode: paydayMode === 'weekly' ? 'weekly' : 'monthly'
           };
           sampleTx.unshift(feeTransaction);
           // Saldo pengirim sudah dikurangi biaya admin via adjustBalance transfer (amount + fee);

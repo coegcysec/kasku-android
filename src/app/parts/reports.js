@@ -38,7 +38,7 @@
     rangeError.hidden = true;
     rangeError.classList.add('hidden');
     const rows = sampleTx.filter(tx =>
-      tx.type !== 'transfer' && !(tx.type === 'income' && tx.transferGroupId) && !isOpeningBalanceTx(tx) &&
+      isTxInActivePeriod(tx) && tx.type !== 'transfer' && !(tx.type === 'income' && tx.transferGroupId) && !isOpeningBalanceTx(tx) &&
       tx.date >= startDate && tx.date <= endDate
     );
     const income = rows.filter(tx => tx.type === 'income').reduce((sum, tx) => sum + tx.amount, 0);
@@ -56,7 +56,7 @@
     previousEnd.setDate(previousEnd.getDate() - 1);
     const previousStart = new Date(previousEnd);
     previousStart.setDate(previousStart.getDate() - periodDays + 1);
-    const previousExpense = sampleTx.filter(tx => tx.type === 'expense' && !isOpeningBalanceTx(tx) &&
+    const previousExpense = sampleTx.filter(tx => isTxInActivePeriod(tx) && tx.type === 'expense' && !isOpeningBalanceTx(tx) &&
       tx.date >= toISODate(previousStart) && tx.date <= toISODate(previousEnd)
     ).reduce((sum, tx) => sum + tx.amount, 0);
     const change = previousExpense ? Math.round((expense - previousExpense) / previousExpense * 100) : null;
@@ -196,7 +196,7 @@
       const fromDate = prefix === startDate.slice(0, 7) ? startDate : monthStart;
       const toDate = prefix === endDate.slice(0, 7) ? endDate : monthEnd;
       const items = sampleTx.filter(tx =>
-        tx.type !== 'transfer' && !(tx.type === 'income' && tx.transferGroupId) && !isOpeningBalanceTx(tx) &&
+        isTxInActivePeriod(tx) && tx.type !== 'transfer' && !(tx.type === 'income' && tx.transferGroupId) && !isOpeningBalanceTx(tx) &&
         tx.date >= fromDate && tx.date <= toDate
       );
       const monthExpenses = items.filter(tx => tx.type === 'expense');
@@ -283,6 +283,7 @@
     const currentEnd = getPeriodInfo().endKey;
     const byKey = new Map();
     sampleTx.forEach(tx => {
+      if (!isTxInActivePeriod(tx)) return;
       const date = String(tx?.date || '').slice(0, 10);
       if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
       const ref = new Date(`${date}T12:00:00`);
@@ -342,15 +343,16 @@
     ).join('');
     listEl.innerHTML =
       `<button type="button" class="export-period-item export-period-all" onclick="exportTransactionsInRange('', '')">
-        <span class="export-period-info"><b>Semua data</b><span>${sampleTx.length} transaksi</span></span>
+        <span class="export-period-info"><b>Semua data</b><span>${sampleTx.filter(isTxInActivePeriod).length} transaksi</span></span>
         <i class="fas fa-chevron-right export-period-arrow" aria-hidden="true"></i>
       </button>` + items;
   }
 
   async function exportTransactionsInRange(startKey, endKey) {
+    const inMode = sampleTx.filter(isTxInActivePeriod);
     const filtered = startKey && endKey
-      ? sampleTx.filter(tx => String(tx.date || '').slice(0, 10) >= startKey && String(tx.date || '').slice(0, 10) <= endKey)
-      : sampleTx.slice();
+      ? inMode.filter(tx => String(tx.date || '').slice(0, 10) >= startKey && String(tx.date || '').slice(0, 10) <= endKey)
+      : inMode.slice();
     if (!filtered.length) {
       await window.alert('Tidak ada transaksi di periode ini');
       return;

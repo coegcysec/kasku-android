@@ -1,3 +1,23 @@
+  function formatDashboardRp(value) {
+    return balanceVisible ? formatRp(value) : 'Rp ••••••';
+  }
+
+  function updateBalanceVisibilityIcon() {
+    const button = document.getElementById('toggleBalanceVisibility');
+    if (!button) return;
+    const icon = button.querySelector('i');
+    if (icon) icon.className = balanceVisible ? 'fas fa-eye text-sky-200 text-xs' : 'fas fa-eye-slash text-sky-200 text-xs';
+    button.setAttribute('aria-label', balanceVisible ? 'Sembunyikan saldo' : 'Tampilkan saldo');
+  }
+
+  function toggleBalanceVisibility() {
+    balanceVisible = !balanceVisible;
+    window.KasKuStore.setSetting(BALANCE_VISIBLE_KEY, balanceVisible ? 'visible' : 'hidden')
+      .catch(error => console.error('KasKu balance visibility could not be saved', error));
+    updateBalanceVisibilityIcon();
+    renderDashboard();
+  }
+
   function fitDashboardAmounts() {
     document.querySelectorAll('.dashboard-amount').forEach(element => {
       element.style.removeProperty('font-size');
@@ -21,7 +41,7 @@
     if (p.income === 0) {
       // P4.2: pemasukan nol, hindari pembagian nol; donut penuh merah bila ada pengeluaran.
       if (p.expense > 0) {
-        ringColor = '#fca5a5';
+        ringColor = '#f43f5e';
         percent = 100;
         subText = 'Pengeluaran tanpa pemasukan';
       } else {
@@ -33,36 +53,37 @@
       if (percent <= 50) ringColor = '#4ade80';
       else if (percent <= 75) ringColor = '#fde047';
       else if (percent <= 90) ringColor = '#fdba74';
-      else ringColor = '#fca5a5';
+      else ringColor = '#f43f5e';
       subText = `Terpakai ${percent}% dari pemasukan`;
     }
     document.getElementById('sisaHariCard').textContent = p.sisaHari + ' hari';
-    document.getElementById('jatahPerHariCard').textContent = p.saldoPeriode > 0 ? formatRp(p.jatah) : '-';
+    document.getElementById('jatahPerHariCard').textContent = p.saldoPeriode > 0 ? formatDashboardRp(p.jatah) : '-';
     document.getElementById('saldoPeriodeLabel').textContent = `Periode gajian · ${p.label}`;
-    document.getElementById('saldoPeriodeCard').textContent = formatRp(net);
+    document.getElementById('saldoPeriodeCard').textContent = formatDashboardRp(net);
     document.getElementById('saldoPeriodeSub').textContent = subText;
     document.getElementById('saldoPeriodePercent').textContent = `${percent}%`;
     document.querySelector('.ring-progress').style.background =
       `conic-gradient(${ringColor} 0% ${percent}%, rgba(255,255,255,0.15) ${percent}% 100%)`;
-    document.getElementById('pemasukanBulanCard').textContent = formatRp(p.income);
-    document.getElementById('pengeluaranBulanCard').textContent = formatRp(p.expense);
-    document.getElementById('totalSaldoCard').textContent = formatRp(p.sisaSaldo);
-    document.getElementById('sisaSaldoTerakhirCard').textContent = formatRp(p.sisaSaldo);
-    document.getElementById('saldoBulanIniCard').textContent = formatRp(net);
+    document.getElementById('pemasukanBulanCard').textContent = formatDashboardRp(p.income);
+    document.getElementById('pengeluaranBulanCard').textContent = formatDashboardRp(p.expense);
+    document.getElementById('totalSaldoCard').textContent = formatDashboardRp(p.sisaSaldo);
+    document.getElementById('sisaSaldoTerakhirCard').textContent = formatDashboardRp(p.sisaSaldo);
+    document.getElementById('saldoBulanIniCard').textContent = formatDashboardRp(net);
     fitDashboardAmounts();
+    updateBalanceVisibilityIcon();
     renderHomeAccountSummary();
 
     const budgetSummary = getBudgetTotals(p.startKey, p.endKey);
     document.getElementById('quickBudgetTotals').textContent = budgetSummary.total
-      ? `${formatRp(budgetSummary.spent)} / ${formatRp(budgetSummary.total)}`
+      ? `${formatDashboardRp(budgetSummary.spent)} / ${formatDashboardRp(budgetSummary.total)}`
       : 'Belum ada budget';
     const quickBudgetProgress = document.getElementById('quickBudgetProgress');
     quickBudgetProgress.style.width = `${Math.min(100, budgetSummary.percent)}%`;
     quickBudgetProgress.style.backgroundColor = budgetProgressColor(budgetSummary.percent);
-    document.getElementById('quickBudgetRemaining').textContent = formatRp(budgetSummary.remaining);
+    document.getElementById('quickBudgetRemaining').textContent = formatDashboardRp(budgetSummary.remaining);
 
     const recent = sampleTx
-      .filter(t => t.type !== 'transfer')
+      .filter(t => isTxInActivePeriod(t) && t.type !== 'transfer')
       .sort((a, b) => b.date.localeCompare(a.date) ||
         String(b.time || '').localeCompare(String(a.time || '')) || Number(b.id) - Number(a.id))
       .slice(0, 3);
@@ -114,7 +135,7 @@
       : typeLabels[homeAccountFilter] || homeAccountFilter;
     document.getElementById('homeAccountSummaryLabel').textContent =
       `Total ${selectedLabel} · ${visibleAccounts.length} akun`;
-    document.getElementById('homeAccountTotal').textContent = formatRp(total);
+    document.getElementById('homeAccountTotal').textContent = formatDashboardRp(total);
 
     if (homeAccountFilter === 'all') {
       document.getElementById('homeAccountRows').innerHTML = types.map(type => {
@@ -131,7 +152,7 @@
               <span class="home-account-row-title">${escapeHTML(typeLabels[type] || type)}</span>
               <span class="home-account-row-meta">${typeAccounts.length} akun</span>
             </span>
-            <span class="home-account-row-balance">${formatRp(balance)}</span>
+            <span class="home-account-row-balance">${formatDashboardRp(balance)}</span>
             <i class="fas fa-chevron-right home-account-chevron" aria-hidden="true"></i>
           </button>`;
       }).join('') || '<p class="home-account-empty">Belum ada akun.</p>';
@@ -151,7 +172,7 @@
             <span class="home-account-row-title">${escapeHTML(account.name)}</span>
             <span class="home-account-row-meta">${escapeHTML(typeLabels[type] || type)}</span>
           </span>
-          <span class="home-account-row-balance">${formatRp(account.balance)}</span>
+          <span class="home-account-row-balance">${formatDashboardRp(account.balance)}</span>
           <i class="fas fa-chevron-right home-account-chevron" aria-hidden="true"></i>
         </button>`;
     }).join('') || '<p class="home-account-empty">Belum ada akun.</p>';

@@ -1,4 +1,4 @@
-  function navigate(screen, pushHistory = true, animate = true) {
+  function navigate(screen, pushHistory = true, animate = true, skipRender = false) {
     // Hasil scan tidak boleh menempel saat pengguna keluar dari fitur Scan Struk.
     if (currentScreen === 'scan' && screen !== 'scan') resetReceiptScan();
     // Sesi pratinjau impor dibuang saat pengguna keluar dari layar impor.
@@ -36,13 +36,32 @@
     }
 
     setActiveNav(screen);
-    renderScreenContent(screen);
+    if (!skipRender) renderScreenContent(screen);
+    if (['dashboard', 'transactions', 'budget', 'reports'].includes(screen)) {
+      schedulePagerNeighborRender();
+    }
   }
 
   const pagerScreens = ['dashboard', 'transactions', 'budget', 'reports'];
   let pagerState = null;
   let pagerSettle = null;
   const renderedScreens = new Set(['dashboard']);
+
+  function schedulePagerNeighborRender() {
+    const renderNeighbors = () => {
+      if (!pagerScreens.includes(currentScreen)) return;
+      const index = pagerScreens.indexOf(currentScreen);
+      [index - 1, index + 1].forEach(neighborIndex => {
+        const name = pagerScreens[neighborIndex];
+        if (name && !renderedScreens.has(name)) {
+          renderScreenContent(name);
+          renderedScreens.add(name);
+        }
+      });
+    };
+    if (window.requestIdleCallback) window.requestIdleCallback(renderNeighbors, { timeout: 600 });
+    else setTimeout(renderNeighbors, 120);
+  }
 
   function pagerElement(name) {
     return document.getElementById('screen-' + name);
@@ -89,7 +108,7 @@
         to.classList.remove('pager-settling');
         to.style.transform = '';
       }
-      navigate(pagerScreens[targetIndex], advance, false);
+      navigate(pagerScreens[targetIndex], advance, false, true);
     };
     const timer = setTimeout(() => {
       pagerSettle = null;
@@ -124,7 +143,8 @@
       width: window.innerWidth || 360,
       lastX: event.touches[0].clientX,
       lastAt: event.timeStamp,
-      velocity: 0
+      velocity: 0,
+      navIndex: index
     };
   }, { passive: true });
 
@@ -185,7 +205,11 @@
     }
     state.fromEl.style.transform = `translate3d(${dx.toFixed(1)}px, 0, 0)`;
     state.toEl.style.transform = `translate3d(${(dx + direction * state.width).toFixed(1)}px, 0, 0)`;
-    setActiveNav(Math.abs(dx) > state.width / 2 ? pagerScreens[nextIndex] : pagerScreens[state.fromIndex]);
+    const navIndex = Math.abs(dx) > state.width / 2 ? nextIndex : state.fromIndex;
+    if (state.navIndex !== navIndex) {
+      state.navIndex = navIndex;
+      setActiveNav(pagerScreens[navIndex]);
+    }
   }, { passive: false });
 
   document.addEventListener('touchend', event => {

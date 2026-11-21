@@ -61,6 +61,8 @@
   var historyStack = [];
   var currentScreen = "onboard-name";
   var payday = 25;
+  var paydayMode = "monthly";
+  var balanceVisible = true;
   var totalBudget = 0;
   var editingId = null;
   var transactionFormMode = "add";
@@ -69,6 +71,8 @@
   var appReady = false;
   var THEME_KEY = "kasku.theme.v1";
   var PAYDAY_KEY = "kasku.payday.v1";
+  var PAYDAY_MODE_KEY = "kasku.payday.mode.v1";
+  var BALANCE_VISIBLE_KEY = "kasku.balance-visible.v1";
   var TOTAL_BUDGET_KEY = "kasku.total-budget.v1";
   var AUTO_LOCK_KEY = "kasku.auto-lock.v1";
   var CUSTOM_CATEGORIES_KEY = "kasku.custom-categories.v1";
@@ -368,6 +372,10 @@ Data lama tidak dihapus diam-diam: file akan dicadangkan lebih dulu sebelum stor
       applyTheme(["light", "dark", "system"].includes(savedTheme) ? savedTheme : "system");
       const savedPayday = Number(await window.KasKuStore.getSetting(PAYDAY_KEY));
       payday = Number.isInteger(savedPayday) && savedPayday >= 1 && savedPayday <= 31 ? savedPayday : 25;
+      const savedPaydayMode = await window.KasKuStore.getSetting(PAYDAY_MODE_KEY);
+      paydayMode = savedPaydayMode === "weekly" ? "weekly" : "monthly";
+      const savedBalanceVisible = await window.KasKuStore.getSetting(BALANCE_VISIBLE_KEY);
+      balanceVisible = savedBalanceVisible !== "hidden";
       updatePaydayStatus();
       const savedTotalBudget = Number(await window.KasKuStore.getSetting(TOTAL_BUDGET_KEY));
       totalBudget = Number.isFinite(savedTotalBudget) && savedTotalBudget > 0 ? Math.floor(savedTotalBudget) : 0;
@@ -554,9 +562,26 @@ Data lama tidak dihapus diam-diam: file akan dicadangkan lebih dulu sebelum stor
       }
     }
   }
+  var paydayEditorMode = "monthly";
   function updatePaydayStatus() {
     const status = document.getElementById("paydayStatus");
-    if (status) status.textContent = `Saat ini: tanggal ${payday}`;
+    if (!status) return;
+    status.textContent = paydayMode === "weekly" ? `Saat ini: mingguan \xB7 acuan tanggal ${payday}` : `Saat ini: tanggal ${payday}`;
+  }
+  function updatePaydayEditorMode() {
+    const monthlyBtn = document.getElementById("paydayModeMonthly");
+    const weeklyBtn = document.getElementById("paydayModeWeekly");
+    const label = document.getElementById("paydayInputLabel");
+    const hint = document.getElementById("paydayHint");
+    if (monthlyBtn) monthlyBtn.classList.toggle("active", paydayEditorMode === "monthly");
+    if (weeklyBtn) weeklyBtn.classList.toggle("active", paydayEditorMode === "weekly");
+    if (label) label.textContent = paydayEditorMode === "weekly" ? "Tanggal acuan setiap bulan" : "Tanggal setiap bulan";
+    if (hint) hint.textContent = paydayEditorMode === "weekly" ? "Periode 7 hari dihitung mundur dari tanggal acuan. Data mingguan terpisah dari data bulanan." : "Jika bulan lebih pendek, tanggal otomatis menyesuaikan ke hari terakhir.";
+  }
+  function setPaydayMode(mode) {
+    if (mode !== "monthly" && mode !== "weekly") return;
+    paydayEditorMode = mode;
+    updatePaydayEditorMode();
   }
   function closeSettingsModal(event, id) {
     if (!event || event.target.id === id) document.getElementById(id).classList.remove("show");
@@ -590,6 +615,8 @@ Data lama tidak dihapus diam-diam: file akan dicadangkan lebih dulu sebelum stor
   }
   function openPaydayEditor() {
     document.getElementById("paydayInput").value = String(payday);
+    paydayEditorMode = paydayMode;
+    updatePaydayEditorMode();
     document.getElementById("paydayEditorModal").classList.add("show");
   }
   async function savePayday() {
@@ -602,14 +629,19 @@ Data lama tidak dihapus diam-diam: file akan dicadangkan lebih dulu sebelum stor
         return;
       }
       const previousPayday = payday;
+      const previousMode = paydayMode;
       payday = nextPayday;
+      paydayMode = paydayEditorMode;
       try {
         await window.KasKuStore.setSetting(PAYDAY_KEY, payday);
+        await window.KasKuStore.setSetting(PAYDAY_MODE_KEY, paydayMode);
         updatePaydayStatus();
-        renderDashboard();
+        if (window.renderAllViewsSafe) window.renderAllViewsSafe();
+        else renderDashboard();
         closeSettingsModal(null, "paydayEditorModal");
       } catch (error) {
         payday = previousPayday;
+        paydayMode = previousMode;
         console.error("KasKu payday could not be saved", error);
         alert("Tanggal gajian gagal disimpan.");
       }
@@ -1468,7 +1500,7 @@ Data lama tidak dihapus diam-diam: file akan dicadangkan lebih dulu sebelum stor
       item.classList.toggle("active", item.dataset.screen === screen);
     });
   }
-  function navigate(screen, pushHistory = true, animate = true) {
+  function navigate(screen, pushHistory = true, animate = true, skipRender = false) {
     if (currentScreen === "scan" && screen !== "scan") resetReceiptScan();
     if (currentScreen === "import" && screen !== "import") resetImportPreview();
     if (isMoneyKeypadOpen()) closeMoneyKeypad();
@@ -1499,12 +1531,30 @@ Data lama tidak dihapus diam-diam: file akan dicadangkan lebih dulu sebelum stor
       element.classList.toggle("hidden", !isMain);
     }
     setActiveNav(screen);
-    renderScreenContent(screen);
+    if (!skipRender) renderScreenContent(screen);
+    if (["dashboard", "transactions", "budget", "reports"].includes(screen)) {
+      schedulePagerNeighborRender();
+    }
   }
   var pagerScreens = ["dashboard", "transactions", "budget", "reports"];
   var pagerState = null;
   var pagerSettle = null;
   var renderedScreens = /* @__PURE__ */ new Set(["dashboard"]);
+  function schedulePagerNeighborRender() {
+    const renderNeighbors = () => {
+      if (!pagerScreens.includes(currentScreen)) return;
+      const index = pagerScreens.indexOf(currentScreen);
+      [index - 1, index + 1].forEach((neighborIndex) => {
+        const name = pagerScreens[neighborIndex];
+        if (name && !renderedScreens.has(name)) {
+          renderScreenContent(name);
+          renderedScreens.add(name);
+        }
+      });
+    };
+    if (window.requestIdleCallback) window.requestIdleCallback(renderNeighbors, { timeout: 600 });
+    else setTimeout(renderNeighbors, 120);
+  }
   function pagerElement(name) {
     return document.getElementById("screen-" + name);
   }
@@ -1547,7 +1597,7 @@ Data lama tidak dihapus diam-diam: file akan dicadangkan lebih dulu sebelum stor
         to.classList.remove("pager-settling");
         to.style.transform = "";
       }
-      navigate(pagerScreens[targetIndex], advance, false);
+      navigate(pagerScreens[targetIndex], advance, false, true);
     };
     const timer = setTimeout(() => {
       pagerSettle = null;
@@ -1580,7 +1630,8 @@ Data lama tidak dihapus diam-diam: file akan dicadangkan lebih dulu sebelum stor
       width: window.innerWidth || 360,
       lastX: event.touches[0].clientX,
       lastAt: event.timeStamp,
-      velocity: 0
+      velocity: 0,
+      navIndex: index
     };
   }, { passive: true });
   document.addEventListener("touchmove", (event) => {
@@ -1640,7 +1691,11 @@ Data lama tidak dihapus diam-diam: file akan dicadangkan lebih dulu sebelum stor
     }
     state.fromEl.style.transform = `translate3d(${dx.toFixed(1)}px, 0, 0)`;
     state.toEl.style.transform = `translate3d(${(dx + direction * state.width).toFixed(1)}px, 0, 0)`;
-    setActiveNav(Math.abs(dx) > state.width / 2 ? pagerScreens[nextIndex] : pagerScreens[state.fromIndex]);
+    const navIndex = Math.abs(dx) > state.width / 2 ? nextIndex : state.fromIndex;
+    if (state.navIndex !== navIndex) {
+      state.navIndex = navIndex;
+      setActiveNav(pagerScreens[navIndex]);
+    }
   }, { passive: false });
   document.addEventListener("touchend", (event) => {
     const state = pagerState;
@@ -1879,6 +1934,12 @@ Data lama tidak dihapus diam-diam: file akan dicadangkan lebih dulu sebelum stor
       d.classList.toggle("filled", i < value.length);
     });
   }
+  function getTxPeriodMode(tx) {
+    return tx && tx.periodMode === "weekly" ? "weekly" : "monthly";
+  }
+  function isTxInActivePeriod(tx) {
+    return getTxPeriodMode(tx) === paydayMode;
+  }
   function getPeriodInfo(refDate) {
     const now = refDate || /* @__PURE__ */ new Date();
     const makePayday = (year, month) => {
@@ -1886,15 +1947,23 @@ Data lama tidak dihapus diam-diam: file akan dicadangkan lebih dulu sebelum stor
       return new Date(year, month, Math.min(payday, lastDay));
     };
     const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    let start = makePayday(today.getFullYear(), today.getMonth());
-    if (today < start) start = makePayday(today.getFullYear(), today.getMonth() - 1);
-    const nextStart = makePayday(start.getFullYear(), start.getMonth() + 1);
-    const end = new Date(nextStart.getFullYear(), nextStart.getMonth(), nextStart.getDate() - 1);
+    let anchor = makePayday(today.getFullYear(), today.getMonth());
+    if (today < anchor) anchor = makePayday(today.getFullYear(), today.getMonth() - 1);
+    if (paydayMode === "weekly") {
+      const daysSinceAnchor = Math.floor((today.getTime() - anchor.getTime()) / 864e5);
+      const weekJump = Math.ceil(daysSinceAnchor / 7) * 7;
+      anchor = new Date(anchor.getFullYear(), anchor.getMonth(), anchor.getDate() + weekJump);
+    }
+    const start = paydayMode === "weekly" ? new Date(anchor.getFullYear(), anchor.getMonth(), anchor.getDate() - 6) : anchor;
+    const end = paydayMode === "weekly" ? anchor : (() => {
+      const nextStart = makePayday(start.getFullYear(), start.getMonth() + 1);
+      return new Date(nextStart.getFullYear(), nextStart.getMonth(), nextStart.getDate() - 1);
+    })();
     const sisaHari = Math.max(1, Math.floor((end.getTime() - today.getTime()) / 864e5) + 1);
     const startKey = `${start.getFullYear()}-${String(start.getMonth() + 1).padStart(2, "0")}-${String(start.getDate()).padStart(2, "0")}`;
     const endKey = `${end.getFullYear()}-${String(end.getMonth() + 1).padStart(2, "0")}-${String(end.getDate()).padStart(2, "0")}`;
     const sisaSaldo = accounts.reduce((sum, account) => sum + Number(account.balance || 0), 0);
-    const periodTransactions = sampleTx.filter((tx) => tx.date >= startKey && tx.date <= endKey);
+    const periodTransactions = sampleTx.filter((tx) => isTxInActivePeriod(tx) && tx.date >= startKey && tx.date <= endKey);
     const income = periodTransactions.filter(
       (tx) => tx.type === "income" && !tx.transferGroupId && !isOpeningBalanceTx(tx)
     ).reduce((sum, tx) => sum + tx.amount, 0);
@@ -2109,7 +2178,7 @@ Data lama tidak dihapus diam-diam: file akan dicadangkan lebih dulu sebelum stor
   }
   function getBudgetTotals(startKey, endKey) {
     const periodExpenses = sampleTx.filter(
-      (tx) => tx.type === "expense" && !isOpeningBalanceTx(tx) && tx.date >= startKey && tx.date <= endKey
+      (tx) => isTxInActivePeriod(tx) && tx.type === "expense" && !isOpeningBalanceTx(tx) && tx.date >= startKey && tx.date <= endKey
     );
     const mainCategoryKeys = new Set(
       budgets.filter((budget) => !budgetSub(budget)).map((budget) => budgetCategoryKey(budget.category))
@@ -2250,6 +2319,22 @@ Data lama tidak dihapus diam-diam: file akan dicadangkan lebih dulu sebelum stor
       document.getElementById("budgetCategoryPickerButton")?.setAttribute("aria-expanded", "false");
     }
   });
+  function formatDashboardRp(value) {
+    return balanceVisible ? formatRp(value) : "Rp \u2022\u2022\u2022\u2022\u2022\u2022";
+  }
+  function updateBalanceVisibilityIcon() {
+    const button = document.getElementById("toggleBalanceVisibility");
+    if (!button) return;
+    const icon = button.querySelector("i");
+    if (icon) icon.className = balanceVisible ? "fas fa-eye text-sky-200 text-xs" : "fas fa-eye-slash text-sky-200 text-xs";
+    button.setAttribute("aria-label", balanceVisible ? "Sembunyikan saldo" : "Tampilkan saldo");
+  }
+  function toggleBalanceVisibility() {
+    balanceVisible = !balanceVisible;
+    window.KasKuStore.setSetting(BALANCE_VISIBLE_KEY, balanceVisible ? "visible" : "hidden").catch((error) => console.error("KasKu balance visibility could not be saved", error));
+    updateBalanceVisibilityIcon();
+    renderDashboard();
+  }
   function fitDashboardAmounts() {
     document.querySelectorAll(".dashboard-amount").forEach((element) => {
       element.style.removeProperty("font-size");
@@ -2271,7 +2356,7 @@ Data lama tidak dihapus diam-diam: file akan dicadangkan lebih dulu sebelum stor
     let subText;
     if (p.income === 0) {
       if (p.expense > 0) {
-        ringColor = "#fca5a5";
+        ringColor = "#f43f5e";
         percent = 100;
         subText = "Pengeluaran tanpa pemasukan";
       } else {
@@ -2282,30 +2367,31 @@ Data lama tidak dihapus diam-diam: file akan dicadangkan lebih dulu sebelum stor
       if (percent <= 50) ringColor = "#4ade80";
       else if (percent <= 75) ringColor = "#fde047";
       else if (percent <= 90) ringColor = "#fdba74";
-      else ringColor = "#fca5a5";
+      else ringColor = "#f43f5e";
       subText = `Terpakai ${percent}% dari pemasukan`;
     }
     document.getElementById("sisaHariCard").textContent = p.sisaHari + " hari";
-    document.getElementById("jatahPerHariCard").textContent = p.saldoPeriode > 0 ? formatRp(p.jatah) : "-";
+    document.getElementById("jatahPerHariCard").textContent = p.saldoPeriode > 0 ? formatDashboardRp(p.jatah) : "-";
     document.getElementById("saldoPeriodeLabel").textContent = `Periode gajian \xB7 ${p.label}`;
-    document.getElementById("saldoPeriodeCard").textContent = formatRp(net);
+    document.getElementById("saldoPeriodeCard").textContent = formatDashboardRp(net);
     document.getElementById("saldoPeriodeSub").textContent = subText;
     document.getElementById("saldoPeriodePercent").textContent = `${percent}%`;
     document.querySelector(".ring-progress").style.background = `conic-gradient(${ringColor} 0% ${percent}%, rgba(255,255,255,0.15) ${percent}% 100%)`;
-    document.getElementById("pemasukanBulanCard").textContent = formatRp(p.income);
-    document.getElementById("pengeluaranBulanCard").textContent = formatRp(p.expense);
-    document.getElementById("totalSaldoCard").textContent = formatRp(p.sisaSaldo);
-    document.getElementById("sisaSaldoTerakhirCard").textContent = formatRp(p.sisaSaldo);
-    document.getElementById("saldoBulanIniCard").textContent = formatRp(net);
+    document.getElementById("pemasukanBulanCard").textContent = formatDashboardRp(p.income);
+    document.getElementById("pengeluaranBulanCard").textContent = formatDashboardRp(p.expense);
+    document.getElementById("totalSaldoCard").textContent = formatDashboardRp(p.sisaSaldo);
+    document.getElementById("sisaSaldoTerakhirCard").textContent = formatDashboardRp(p.sisaSaldo);
+    document.getElementById("saldoBulanIniCard").textContent = formatDashboardRp(net);
     fitDashboardAmounts();
+    updateBalanceVisibilityIcon();
     renderHomeAccountSummary();
     const budgetSummary = getBudgetTotals(p.startKey, p.endKey);
-    document.getElementById("quickBudgetTotals").textContent = budgetSummary.total ? `${formatRp(budgetSummary.spent)} / ${formatRp(budgetSummary.total)}` : "Belum ada budget";
+    document.getElementById("quickBudgetTotals").textContent = budgetSummary.total ? `${formatDashboardRp(budgetSummary.spent)} / ${formatDashboardRp(budgetSummary.total)}` : "Belum ada budget";
     const quickBudgetProgress = document.getElementById("quickBudgetProgress");
     quickBudgetProgress.style.width = `${Math.min(100, budgetSummary.percent)}%`;
     quickBudgetProgress.style.backgroundColor = budgetProgressColor(budgetSummary.percent);
-    document.getElementById("quickBudgetRemaining").textContent = formatRp(budgetSummary.remaining);
-    const recent = sampleTx.filter((t) => t.type !== "transfer").sort((a, b) => b.date.localeCompare(a.date) || String(b.time || "").localeCompare(String(a.time || "")) || Number(b.id) - Number(a.id)).slice(0, 3);
+    document.getElementById("quickBudgetRemaining").textContent = formatDashboardRp(budgetSummary.remaining);
+    const recent = sampleTx.filter((t) => isTxInActivePeriod(t) && t.type !== "transfer").sort((a, b) => b.date.localeCompare(a.date) || String(b.time || "").localeCompare(String(a.time || "")) || Number(b.id) - Number(a.id)).slice(0, 3);
     document.getElementById("recentList").innerHTML = recent.map((tx) => `
       <div class="card p-3 flex items-center gap-3 tx-item" onclick="openEdit(${Number(tx.id)})">
         <div class="w-10 h-10 rounded-xl ${transactionIconInfo(tx).color} flex items-center justify-center">
@@ -2346,7 +2432,7 @@ Data lama tidak dihapus diam-diam: file akan dicadangkan lebih dulu sebelum stor
     const total = visibleAccounts.reduce((sum, account) => sum + (Number(account.balance) || 0), 0);
     const selectedLabel = homeAccountFilter === "all" ? "semua akun" : typeLabels[homeAccountFilter] || homeAccountFilter;
     document.getElementById("homeAccountSummaryLabel").textContent = `Total ${selectedLabel} \xB7 ${visibleAccounts.length} akun`;
-    document.getElementById("homeAccountTotal").textContent = formatRp(total);
+    document.getElementById("homeAccountTotal").textContent = formatDashboardRp(total);
     if (homeAccountFilter === "all") {
       document.getElementById("homeAccountRows").innerHTML = types.map((type) => {
         const typeAccounts = groups.get(type);
@@ -2360,7 +2446,7 @@ Data lama tidak dihapus diam-diam: file akan dicadangkan lebih dulu sebelum stor
               <span class="home-account-row-title">${escapeHTML(typeLabels[type] || type)}</span>
               <span class="home-account-row-meta">${typeAccounts.length} akun</span>
             </span>
-            <span class="home-account-row-balance">${formatRp(balance)}</span>
+            <span class="home-account-row-balance">${formatDashboardRp(balance)}</span>
             <i class="fas fa-chevron-right home-account-chevron" aria-hidden="true"></i>
           </button>`;
       }).join("") || '<p class="home-account-empty">Belum ada akun.</p>';
@@ -2377,7 +2463,7 @@ Data lama tidak dihapus diam-diam: file akan dicadangkan lebih dulu sebelum stor
             <span class="home-account-row-title">${escapeHTML(account.name)}</span>
             <span class="home-account-row-meta">${escapeHTML(typeLabels[type] || type)}</span>
           </span>
-          <span class="home-account-row-balance">${formatRp(account.balance)}</span>
+          <span class="home-account-row-balance">${formatDashboardRp(account.balance)}</span>
           <i class="fas fa-chevron-right home-account-chevron" aria-hidden="true"></i>
         </button>`;
     }).join("") || '<p class="home-account-empty">Belum ada akun.</p>';
@@ -2457,7 +2543,7 @@ Data lama tidak dihapus diam-diam: file akan dicadangkan lebih dulu sebelum stor
     rangeError.hidden = true;
     rangeError.classList.add("hidden");
     const filtered = sampleTx.filter(
-      (tx) => tx.type === txFilterType && tx.date >= startDate && tx.date <= endDate && (!q || String(tx.merchant || "").toLowerCase().includes(q) || String(tx.category || "").toLowerCase().includes(q) || String(tx.sub || "").toLowerCase().includes(q) || String(tx.account || "").toLowerCase().includes(q))
+      (tx) => isTxInActivePeriod(tx) && tx.type === txFilterType && tx.date >= startDate && tx.date <= endDate && (!q || String(tx.merchant || "").toLowerCase().includes(q) || String(tx.category || "").toLowerCase().includes(q) || String(tx.sub || "").toLowerCase().includes(q) || String(tx.account || "").toLowerCase().includes(q))
     ).sort(
       (a, b) => b.date.localeCompare(a.date) || String(b.time || "").localeCompare(String(a.time || "")) || Number(b.id) - Number(a.id)
     );
@@ -2628,7 +2714,7 @@ Data lama tidak dihapus diam-diam: file akan dicadangkan lebih dulu sebelum stor
   function renderBudgets() {
     const period = getPeriodInfo();
     const periodExpenses = sampleTx.filter(
-      (tx) => tx.type === "expense" && !isOpeningBalanceTx(tx) && tx.date >= period.startKey && tx.date <= period.endKey
+      (tx) => isTxInActivePeriod(tx) && tx.type === "expense" && !isOpeningBalanceTx(tx) && tx.date >= period.startKey && tx.date <= period.endKey
     );
     const summary = getBudgetTotals(period.startKey, period.endKey);
     const periodLabel = document.getElementById("budgetPeriodLabel");
@@ -2743,7 +2829,7 @@ Data lama tidak dihapus diam-diam: file akan dicadangkan lebih dulu sebelum stor
     rangeError.hidden = true;
     rangeError.classList.add("hidden");
     const rows = sampleTx.filter(
-      (tx) => tx.type !== "transfer" && !(tx.type === "income" && tx.transferGroupId) && !isOpeningBalanceTx(tx) && tx.date >= startDate && tx.date <= endDate
+      (tx) => isTxInActivePeriod(tx) && tx.type !== "transfer" && !(tx.type === "income" && tx.transferGroupId) && !isOpeningBalanceTx(tx) && tx.date >= startDate && tx.date <= endDate
     );
     const income = rows.filter((tx) => tx.type === "income").reduce((sum, tx) => sum + tx.amount, 0);
     const expense = rows.filter((tx) => tx.type === "expense").reduce((sum, tx) => sum + tx.amount, 0);
@@ -2760,7 +2846,7 @@ Data lama tidak dihapus diam-diam: file akan dicadangkan lebih dulu sebelum stor
     const previousStart = new Date(previousEnd);
     previousStart.setDate(previousStart.getDate() - periodDays + 1);
     const previousExpense = sampleTx.filter(
-      (tx) => tx.type === "expense" && !isOpeningBalanceTx(tx) && tx.date >= toISODate(previousStart) && tx.date <= toISODate(previousEnd)
+      (tx) => isTxInActivePeriod(tx) && tx.type === "expense" && !isOpeningBalanceTx(tx) && tx.date >= toISODate(previousStart) && tx.date <= toISODate(previousEnd)
     ).reduce((sum, tx) => sum + tx.amount, 0);
     const change = previousExpense ? Math.round((expense - previousExpense) / previousExpense * 100) : null;
     const trendLabel = change === null ? "Belum ada data" : `${change > 0 ? "+" : ""}${change}% vs periode sebelumnya`;
@@ -2882,7 +2968,7 @@ Data lama tidak dihapus diam-diam: file akan dicadangkan lebih dulu sebelum stor
       const fromDate = prefix === startDate.slice(0, 7) ? startDate : monthStart;
       const toDate = prefix === endDate.slice(0, 7) ? endDate : monthEnd;
       const items = sampleTx.filter(
-        (tx) => tx.type !== "transfer" && !(tx.type === "income" && tx.transferGroupId) && !isOpeningBalanceTx(tx) && tx.date >= fromDate && tx.date <= toDate
+        (tx) => isTxInActivePeriod(tx) && tx.type !== "transfer" && !(tx.type === "income" && tx.transferGroupId) && !isOpeningBalanceTx(tx) && tx.date >= fromDate && tx.date <= toDate
       );
       const monthExpenses = items.filter((tx) => tx.type === "expense");
       return {
@@ -2954,6 +3040,7 @@ Data lama tidak dihapus diam-diam: file akan dicadangkan lebih dulu sebelum stor
     const currentEnd = getPeriodInfo().endKey;
     const byKey = /* @__PURE__ */ new Map();
     sampleTx.forEach((tx) => {
+      if (!isTxInActivePeriod(tx)) return;
       const date = String(tx?.date || "").slice(0, 10);
       if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
       const ref = /* @__PURE__ */ new Date(`${date}T12:00:00`);
@@ -3009,12 +3096,13 @@ Data lama tidak dihapus diam-diam: file akan dicadangkan lebih dulu sebelum stor
       </button>`
     ).join("");
     listEl.innerHTML = `<button type="button" class="export-period-item export-period-all" onclick="exportTransactionsInRange('', '')">
-        <span class="export-period-info"><b>Semua data</b><span>${sampleTx.length} transaksi</span></span>
+        <span class="export-period-info"><b>Semua data</b><span>${sampleTx.filter(isTxInActivePeriod).length} transaksi</span></span>
         <i class="fas fa-chevron-right export-period-arrow" aria-hidden="true"></i>
       </button>` + items;
   }
   async function exportTransactionsInRange(startKey, endKey) {
-    const filtered = startKey && endKey ? sampleTx.filter((tx) => String(tx.date || "").slice(0, 10) >= startKey && String(tx.date || "").slice(0, 10) <= endKey) : sampleTx.slice();
+    const inMode = sampleTx.filter(isTxInActivePeriod);
+    const filtered = startKey && endKey ? inMode.filter((tx) => String(tx.date || "").slice(0, 10) >= startKey && String(tx.date || "").slice(0, 10) <= endKey) : inMode.slice();
     if (!filtered.length) {
       await window.alert("Tidak ada transaksi di periode ini");
       return;
@@ -4437,6 +4525,9 @@ Data lama tetap disimpan.`,
         });
       }
       for (const record of records) window.adjustAccountBalance(record, 1);
+      records.forEach((record) => {
+        record.periodMode = paydayMode === "weekly" ? "weekly" : "monthly";
+      });
       sampleTx.unshift(...records);
       sampleTxPushed = true;
       for (const repair of repairSnapshot) {
@@ -5313,6 +5404,7 @@ Data lama tetap disimpan.`,
     const start = startDate || "";
     const end = endDate || "";
     const base = sampleTx.filter((tx) => {
+      if (!isTxInActivePeriod(tx)) return false;
       if (tx.type !== "expense" || isOpeningBalanceTx(tx)) return false;
       if (start && tx.date < start) return false;
       if (end && tx.date > end) return false;
@@ -5697,6 +5789,8 @@ Data lama tetap disimpan.`,
     initializeApp,
     loadCustomCategories,
     updatePaydayStatus,
+    updatePaydayEditorMode,
+    setPaydayMode,
     closeSettingsModal,
     openProfileEditor,
     saveProfileChanges,
@@ -5755,6 +5849,7 @@ Data lama tetap disimpan.`,
     renderScreenContent,
     setActiveNav,
     navigate,
+    schedulePagerNeighborRender,
     pagerElement,
     clearPagerTransforms,
     finishPagerSettle,
@@ -5772,9 +5867,14 @@ Data lama tetap disimpan.`,
     pressConfirm,
     deleteConfirm,
     updatePinDots,
+    getTxPeriodMode,
+    isTxInActivePeriod,
     getPeriodInfo,
     formatDate,
     formatRp,
+    formatDashboardRp,
+    toggleBalanceVisibility,
+    updateBalanceVisibilityIcon,
     formatCurrencyInput,
     formatBudgetAmountInput,
     formatMoneyInput,
@@ -5963,6 +6063,9 @@ Data lama tetap disimpan.`,
     } },
     editingId: { get: () => editingId, set: (value) => {
       editingId = value;
+    } },
+    paydayMode: { get: () => paydayMode, set: (value) => {
+      paydayMode = value;
     } },
     historyStack: { get: () => historyStack, set: (value) => {
       historyStack = value;

@@ -130,12 +130,16 @@
   <div id="paydayEditorModal" class="modal-overlay" onclick="closeSettingsModal(event, 'paydayEditorModal')">
     <div class="modal-sheet" onclick="event.stopPropagation()">
       <div class="flex items-center justify-between mb-5">
-        <h2 class="text-lg font-bold text-slate-800">Tanggal Gajian</h2>
+        <h2 class="text-lg font-bold text-slate-800">Atur Tanggal</h2>
         <button type="button" class="text-slate-400" onclick="closeSettingsModal(null, 'paydayEditorModal')" aria-label="Tutup"><i class="fas fa-times"></i></button>
       </div>
-      <label class="block text-sm font-medium text-slate-700 mb-2" for="paydayInput">Tanggal setiap bulan</label>
+      <div class="flex gap-2 mb-4">
+        <button type="button" id="paydayModeMonthly" class="date-chip flex-1" onclick="setPaydayMode('monthly')">Bulanan</button>
+        <button type="button" id="paydayModeWeekly" class="date-chip flex-1" onclick="setPaydayMode('weekly')">Mingguan</button>
+      </div>
+      <label id="paydayInputLabel" class="block text-sm font-medium text-slate-700 mb-2" for="paydayInput">Tanggal setiap bulan</label>
       <input id="paydayInput" type="text" inputmode="numeric" autocomplete="off" class="w-full rounded-xl border border-slate-200 px-4 py-3 mb-5">
-      <p class="text-xs text-slate-500 mb-4">Jika bulan lebih pendek, tanggal otomatis menyesuaikan ke hari terakhir.</p>
+      <p id="paydayHint" class="text-xs text-slate-500 mb-4">Jika bulan lebih pendek, tanggal otomatis menyesuaikan ke hari terakhir.</p>
       <button type="button" onclick="savePayday()" class="w-full py-3 rounded-xl bg-primary-600 text-white font-semibold">Simpan</button>
     </div>
   </div>

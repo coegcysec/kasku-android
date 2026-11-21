@@ -624,7 +624,7 @@ input[type="date"] {
 .dark-card [class~="text-sky-200/80"] { color: #ffffff !important; }
 .dark-card [class~="text-sky-100"] { color: #ffffff !important; }
 .dark-card .text-blue-300 { color: #4ade80 !important; }
-.dark-card .text-rose-300 { color: #fda4af !important; }
+.dark-card .text-rose-300 { color: #f43f5e !important; }
 .dark-card :not(button).text-white { color: #ffffff !important; }
 .dark-card [class~="bg-white/10"] { background: rgba(15,23,42,0.38) !important; }
 .dark-card .ring-progress::before { background: #1e40af; }
@@ -643,7 +643,7 @@ input[type="date"] {
 .phone-frame.dark-mode .dark-card .text-blue-600 { color: #ffffff !important; }
 .phone-frame.dark-mode .dark-card button.bg-primary-600 { background: #ffffff !important; color: #1e40af !important; }
 .phone-frame.dark-mode .dark-card .text-blue-300 { color: #4ade80 !important; }
-.phone-frame.dark-mode .dark-card .text-rose-300 { color: #fda4af !important; }
+.phone-frame.dark-mode .dark-card .text-rose-300 { color: #f43f5e !important; }
 .phone-frame.dark-mode .dark-card .text-white { color: white !important; }
 .phone-frame.dark-mode .dark-card [class~="bg-white/10"] { background: rgba(15,23,42,0.38) !important; }
 .phone-frame.dark-mode .dark-card .ring-progress::before { background: #1e3a5f; }

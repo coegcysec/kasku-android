@@ -10,6 +10,7 @@
     "build:css": "node scripts/build-css.mjs",
     "build:html": "node scripts/build-html.mjs",
     "check:globals": "node scripts/check-globals.mjs",
+    "test": "node --test tests/*.test.mjs",
     "version:check": "node scripts/check-version.mjs",
     "android:init": "npx cap add android",
     "android:sync": "npm run web:build && npx cap sync android",

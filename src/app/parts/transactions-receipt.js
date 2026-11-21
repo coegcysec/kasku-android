@@ -22,7 +22,7 @@
     rangeError.hidden = true;
     rangeError.classList.add('hidden');
     const filtered = sampleTx.filter(tx =>
-      tx.type === txFilterType &&
+      isTxInActivePeriod(tx) && tx.type === txFilterType &&
       tx.date >= startDate &&
       tx.date <= endDate &&
       (!q ||

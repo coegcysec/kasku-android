@@ -48,7 +48,7 @@
   //   bila tidak, hanya pengeluaran kategori yang punya budget.
   function getBudgetTotals(startKey, endKey) {
     const periodExpenses = sampleTx.filter(tx =>
-      tx.type === 'expense' && !isOpeningBalanceTx(tx) &&
+      isTxInActivePeriod(tx) && tx.type === 'expense' && !isOpeningBalanceTx(tx) &&
       tx.date >= startKey && tx.date <= endKey
     );
     // Asumsi total budget: budget sub kategori adalah pembagian dari budget

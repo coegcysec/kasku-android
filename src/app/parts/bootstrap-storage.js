@@ -47,6 +47,8 @@
   let historyStack = [];
   let currentScreen = 'onboard-name';
   let payday = 25;
+  let paydayMode = 'monthly';
+  let balanceVisible = true;
   // Budget total periode (diinput user). 0 berarti belum diatur; saat itu nilai
   // total diturunkan dari jumlah budget kategori agar perilaku lama tetap jalan.
   let totalBudget = 0;
@@ -59,6 +61,8 @@
   let appReady = false;
   const THEME_KEY = 'kasku.theme.v1';
   const PAYDAY_KEY = 'kasku.payday.v1';
+  const PAYDAY_MODE_KEY = 'kasku.payday.mode.v1';
+  const BALANCE_VISIBLE_KEY = 'kasku.balance-visible.v1';
   const TOTAL_BUDGET_KEY = 'kasku.total-budget.v1';
   const AUTO_LOCK_KEY = 'kasku.auto-lock.v1';
   const CUSTOM_CATEGORIES_KEY = 'kasku.custom-categories.v1';

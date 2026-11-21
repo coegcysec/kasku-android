@@ -260,6 +260,9 @@
         });
       }
       for (const record of records) window.adjustAccountBalance(record, 1);
+      records.forEach(record => {
+        record.periodMode = paydayMode === 'weekly' ? 'weekly' : 'monthly';
+      });
       sampleTx.unshift(...records);
       sampleTxPushed = true;
       // Lengkapi sub kategori transaksi lama yang cocok dengan CSV.

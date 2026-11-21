@@ -102,6 +102,10 @@
       applyTheme(['light', 'dark', 'system'].includes(savedTheme) ? savedTheme : 'system');
       const savedPayday = Number(await window.KasKuStore.getSetting(PAYDAY_KEY));
       payday = Number.isInteger(savedPayday) && savedPayday >= 1 && savedPayday <= 31 ? savedPayday : 25;
+      const savedPaydayMode = await window.KasKuStore.getSetting(PAYDAY_MODE_KEY);
+      paydayMode = savedPaydayMode === 'weekly' ? 'weekly' : 'monthly';
+      const savedBalanceVisible = await window.KasKuStore.getSetting(BALANCE_VISIBLE_KEY);
+      balanceVisible = savedBalanceVisible !== 'hidden';
       updatePaydayStatus();
       const savedTotalBudget = Number(await window.KasKuStore.getSetting(TOTAL_BUDGET_KEY));
       totalBudget = Number.isFinite(savedTotalBudget) && savedTotalBudget > 0 ? Math.floor(savedTotalBudget) : 0;
@@ -301,9 +305,34 @@
     }
   }
 
+  let paydayEditorMode = 'monthly';
+
   function updatePaydayStatus() {
     const status = document.getElementById('paydayStatus');
-    if (status) status.textContent = `Saat ini: tanggal ${payday}`;
+    if (!status) return;
+    status.textContent = paydayMode === 'weekly'
+      ? `Saat ini: mingguan · acuan tanggal ${payday}`
+      : `Saat ini: tanggal ${payday}`;
+  }
+
+  function updatePaydayEditorMode() {
+    const monthlyBtn = document.getElementById('paydayModeMonthly');
+    const weeklyBtn = document.getElementById('paydayModeWeekly');
+    const label = document.getElementById('paydayInputLabel');
+    const hint = document.getElementById('paydayHint');
+    if (monthlyBtn) monthlyBtn.classList.toggle('active', paydayEditorMode === 'monthly');
+    if (weeklyBtn) weeklyBtn.classList.toggle('active', paydayEditorMode === 'weekly');
+    if (label) label.textContent = paydayEditorMode === 'weekly'
+      ? 'Tanggal acuan setiap bulan' : 'Tanggal setiap bulan';
+    if (hint) hint.textContent = paydayEditorMode === 'weekly'
+      ? 'Periode 7 hari dihitung mundur dari tanggal acuan. Data mingguan terpisah dari data bulanan.'
+      : 'Jika bulan lebih pendek, tanggal otomatis menyesuaikan ke hari terakhir.';
+  }
+
+  function setPaydayMode(mode) {
+    if (mode !== 'monthly' && mode !== 'weekly') return;
+    paydayEditorMode = mode;
+    updatePaydayEditorMode();
   }
 
   function closeSettingsModal(event, id) {
@@ -341,6 +370,8 @@
 
   function openPaydayEditor() {
     document.getElementById('paydayInput').value = String(payday);
+    paydayEditorMode = paydayMode;
+    updatePaydayEditorMode();
     document.getElementById('paydayEditorModal').classList.add('show');
   }
 
@@ -354,14 +385,18 @@
         return;
       }
       const previousPayday = payday;
+      const previousMode = paydayMode;
       payday = nextPayday;
+      paydayMode = paydayEditorMode;
       try {
         await window.KasKuStore.setSetting(PAYDAY_KEY, payday);
+        await window.KasKuStore.setSetting(PAYDAY_MODE_KEY, paydayMode);
         updatePaydayStatus();
-        renderDashboard();
+        if (window.renderAllViewsSafe) window.renderAllViewsSafe(); else renderDashboard();
         closeSettingsModal(null, 'paydayEditorModal');
       } catch (error) {
         payday = previousPayday;
+        paydayMode = previousMode;
         console.error('KasKu payday could not be saved', error);
         alert('Tanggal gajian gagal disimpan.');
       }

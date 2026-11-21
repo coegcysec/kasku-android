@@ -20,8 +20,13 @@
             <h2 class="dashboard-amount dashboard-amount-primary text-3xl font-bold tracking-tight" data-min-font-size="15" id="saldoPeriodeCard">Rp0</h2>
             <p class="text-sky-200/80 text-xs mt-1" id="saldoPeriodeSub">Pemasukan dikurangi pengeluaran</p>
           </div>
-          <div class="ring-progress">
-            <span id="saldoPeriodePercent">0%</span>
+          <div class="flex items-center gap-2">
+            <button type="button" id="toggleBalanceVisibility" onclick="toggleBalanceVisibility()" aria-label="Sembunyikan saldo" class="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center">
+              <i class="fas fa-eye text-sky-200 text-xs"></i>
+            </button>
+            <div class="ring-progress">
+              <span id="saldoPeriodePercent">0%</span>
+            </div>
           </div>
         </div>
         <div class="grid grid-cols-2 gap-3 mt-4">

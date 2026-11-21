@@ -52,6 +52,7 @@
     const start = startDate || '';
     const end = endDate || '';
     const base = sampleTx.filter(tx => {
+      if (!isTxInActivePeriod(tx)) return false;
       if (tx.type !== 'expense' || isOpeningBalanceTx(tx)) return false;
       if (start && tx.date < start) return false;
       if (end && tx.date > end) return false;

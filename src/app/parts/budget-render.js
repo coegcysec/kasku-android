@@ -1,7 +1,7 @@
   function renderBudgets() {
     const period = getPeriodInfo();
     const periodExpenses = sampleTx.filter(tx =>
-      tx.type === 'expense' && !isOpeningBalanceTx(tx) &&
+      isTxInActivePeriod(tx) && tx.type === 'expense' && !isOpeningBalanceTx(tx) &&
       tx.date >= period.startKey && tx.date <= period.endKey
     );
     const summary = getBudgetTotals(period.startKey, period.endKey);

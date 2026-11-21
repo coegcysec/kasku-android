@@ -166,8 +166,13 @@
             <h2 class="dashboard-amount dashboard-amount-primary text-3xl font-bold tracking-tight" data-min-font-size="15" id="saldoPeriodeCard">Rp0</h2>
             <p class="text-sky-200/80 text-xs mt-1" id="saldoPeriodeSub">Pemasukan dikurangi pengeluaran</p>
           </div>
-          <div class="ring-progress">
-            <span id="saldoPeriodePercent">0%</span>
+          <div class="flex items-center gap-2">
+            <button type="button" id="toggleBalanceVisibility" onclick="toggleBalanceVisibility()" aria-label="Sembunyikan saldo" class="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center">
+              <i class="fas fa-eye text-sky-200 text-xs"></i>
+            </button>
+            <div class="ring-progress">
+              <span id="saldoPeriodePercent">0%</span>
+            </div>
           </div>
         </div>
         <div class="grid grid-cols-2 gap-3 mt-4">
@@ -786,7 +791,7 @@
       <button type="button" class="card p-4 flex items-center gap-3 w-full text-left" onclick="openPaydayEditor()">
         <div class="w-10 h-10 rounded-xl bg-amber-100 flex items-center justify-center text-amber-600"><i class="fas fa-calendar-alt"></i></div>
         <div class="flex-1">
-          <p class="font-medium text-slate-800">Tanggal Gajian</p>
+          <p class="font-medium text-slate-800">Atur Tanggal</p>
           <p class="text-xs text-slate-500" id="paydayStatus">Saat ini: tanggal 25</p>
         </div>
         <i class="fas fa-chevron-right text-slate-400 text-sm"></i>
@@ -1064,12 +1069,16 @@
   <div id="paydayEditorModal" class="modal-overlay" onclick="closeSettingsModal(event, 'paydayEditorModal')">
     <div class="modal-sheet" onclick="event.stopPropagation()">
       <div class="flex items-center justify-between mb-5">
-        <h2 class="text-lg font-bold text-slate-800">Tanggal Gajian</h2>
+        <h2 class="text-lg font-bold text-slate-800">Atur Tanggal</h2>
         <button type="button" class="text-slate-400" onclick="closeSettingsModal(null, 'paydayEditorModal')" aria-label="Tutup"><i class="fas fa-times"></i></button>
       </div>
-      <label class="block text-sm font-medium text-slate-700 mb-2" for="paydayInput">Tanggal setiap bulan</label>
+      <div class="flex gap-2 mb-4">
+        <button type="button" id="paydayModeMonthly" class="date-chip flex-1" onclick="setPaydayMode('monthly')">Bulanan</button>
+        <button type="button" id="paydayModeWeekly" class="date-chip flex-1" onclick="setPaydayMode('weekly')">Mingguan</button>
+      </div>
+      <label id="paydayInputLabel" class="block text-sm font-medium text-slate-700 mb-2" for="paydayInput">Tanggal setiap bulan</label>
       <input id="paydayInput" type="text" inputmode="numeric" autocomplete="off" class="w-full rounded-xl border border-slate-200 px-4 py-3 mb-5">
-      <p class="text-xs text-slate-500 mb-4">Jika bulan lebih pendek, tanggal otomatis menyesuaikan ke hari terakhir.</p>
+      <p id="paydayHint" class="text-xs text-slate-500 mb-4">Jika bulan lebih pendek, tanggal otomatis menyesuaikan ke hari terakhir.</p>
       <button type="button" onclick="savePayday()" class="w-full py-3 rounded-xl bg-primary-600 text-white font-semibold">Simpan</button>
     </div>
   </div>
