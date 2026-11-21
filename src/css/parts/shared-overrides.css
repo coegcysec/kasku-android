@@ -42,7 +42,7 @@
 .dark-card .text-blue-600 { color: #ffffff !important; }
 .dark-card button.bg-primary-600 { background: #ffffff !important; color: #1e40af !important; }
 
-.phone-frame.dark-mode { background: #0f172a; }
+.phone-frame.dark-mode { background: var(--kasku-surface-app, #0f172a); }
 .phone-frame.dark-mode .screen { background: #0f172a; }
 .phone-frame.dark-mode .screen::before { background: #0f172a; }
 .phone-frame.dark-mode .dark-card { background: #1e3a5f; color: #ffffff; }

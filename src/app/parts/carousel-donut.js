@@ -1,6 +1,66 @@
   // ===== Carousel dashboard =====
+  const carouselState = new WeakMap();
+  let carouselSettleTimer = 0;
+  const carouselMotionQuery = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+
+  function updateCarouselVisual(c) {
+    let state = carouselState.get(c);
+    if (!state) {
+      state = { slides: Array.from(c.querySelectorAll('.carousel-slide')), step: 0 };
+      carouselState.set(c, state);
+    }
+    const slides = state.slides;
+    if (!slides.length) return;
+    // Semua pembacaan layout sebelum penulisan style: hindari forced reflow per frame.
+    if (!state.step) {
+      state.step = (slides.length > 1 ? slides[1].offsetLeft - slides[0].offsetLeft : 0) || c.clientWidth || 1;
+    }
+    const pos = c.scrollLeft / state.step;
+    const reduce = Boolean(carouselMotionQuery && carouselMotionQuery.matches);
+    const effects = slides.map((slide, i) => {
+      const p = Math.min(1, Math.abs(i - pos));
+      return {
+        slide,
+        opacity: reduce ? '1' : (1 - p).toFixed(3),
+        transform: reduce ? '' : `scale(${(1 - 0.05 * p).toFixed(4)})`
+      };
+    });
+    effects.forEach(effect => {
+      effect.slide.style.opacity = effect.opacity;
+      effect.slide.style.transform = effect.transform;
+    });
+  }
+
+  // Penulisan langsung di event scroll: rAF menambah latency satu frame.
+  function applyCarouselVisual(c) {
+    if (!c) return;
+    c.classList.add('carousel-swiping');
+    updateCarouselVisual(c);
+    clearTimeout(carouselSettleTimer);
+    carouselSettleTimer = setTimeout(() => {
+      carouselSettleTimer = 0;
+      c.classList.remove('carousel-swiping');
+      const state = carouselState.get(c);
+      (state ? state.slides : c.querySelectorAll('.carousel-slide')).forEach(slide => {
+        slide.style.transform = '';
+        slide.style.opacity = '';
+      });
+      // Cache step dibuang saat diam supaya perubahan ukuran layar terbaca di gesture berikutnya.
+      carouselState.delete(c);
+    }, 300);
+  }
+
+  // Promosi layer dilakukan sejak touchstart, bukan saat scroll pertama,
+  // supaya tidak ada jeda kompositor di frame awal geseran.
+  document.addEventListener('touchstart', event => {
+    const c = event.target instanceof Element ? event.target.closest('#cardCarousel') : null;
+    if (c) applyCarouselVisual(c);
+  }, { passive: true });
+
   function updateCarouselDots() {
     const c = document.getElementById('cardCarousel');
+    if (!c) return;
+    applyCarouselVisual(c);
     const idx = Math.round(c.scrollLeft / c.clientWidth);
     document.querySelectorAll('#carouselDots .dot').forEach((d, i) => d.classList.toggle('active', i === idx));
   }

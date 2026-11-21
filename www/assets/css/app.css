@@ -8,7 +8,7 @@ html.theme-dark body { background: #0f172a; }
 .phone-frame {
   width: 100vw; height: 100dvh; border-radius: 0; overflow: hidden;
   box-shadow: none; border: 0;
-  position: relative; background: #eef3fa;
+  position: relative; background: var(--kasku-surface-app, #eef3fa);
 }
 .status-bar {
   height: 44px; display: flex; justify-content: space-between; align-items: center;
@@ -64,10 +64,11 @@ html.theme-dark body { background: #0f172a; }
   pointer-events: none;
 }
 .screen.active.screen-enter { animation: kaskuScreenIn 0.22s ease-out; }
-.screen.pager-dragging { animation: none; will-change: transform; }
+.screen.pager-dragging { animation: none; will-change: opacity, transform; }
 .screen.pager-settling {
-  animation: none; will-change: transform;
-  transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: none; will-change: opacity, transform;
+  transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+              opacity 0.26s cubic-bezier(0.22, 1, 0.36, 1);
 }
 @media (prefers-reduced-motion: reduce) {
   .screen.active.screen-enter { animation: none; }
@@ -300,6 +301,7 @@ input[type="date"] {
 }
 .carousel::-webkit-scrollbar { display: none; }
 .carousel-slide { flex: 0 0 100%; scroll-snap-align: center; min-height: 140px; }
+.carousel.carousel-swiping .carousel-slide { will-change: opacity, transform; }
 .dot { width: 6px; height: 6px; border-radius: 99px; background: #cbd5e1; transition: all 0.2s; }
 .dot.active { width: 18px; background: #2563eb; }
 .filter-row { display: flex; gap: 8px; width: 100%; }
@@ -632,7 +634,7 @@ input[type="date"] {
 .dark-card .text-blue-600 { color: #ffffff !important; }
 .dark-card button.bg-primary-600 { background: #ffffff !important; color: #1e40af !important; }
 
-.phone-frame.dark-mode { background: #0f172a; }
+.phone-frame.dark-mode { background: var(--kasku-surface-app, #0f172a); }
 .phone-frame.dark-mode .screen { background: #0f172a; }
 .phone-frame.dark-mode .screen::before { background: #0f172a; }
 .phone-frame.dark-mode .dark-card { background: #1e3a5f; color: #ffffff; }

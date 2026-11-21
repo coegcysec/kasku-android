@@ -13,16 +13,22 @@
     }
     if (pagerSettle) {
       clearTimeout(pagerSettle.timer);
+      if (pagerSettle.raf) cancelAnimationFrame(pagerSettle.raf);
       pagerSettle = null;
       clearPagerTransforms();
     }
+    const pagerTabFrom = animate && pushHistory && screen !== currentScreen &&
+      pagerScreens.includes(screen) && pagerScreens.includes(currentScreen)
+      ? pagerElement(currentScreen) : null;
     if (pushHistory && currentScreen !== screen) {
       if (historyStack[historyStack.length - 1] !== currentScreen) historyStack.push(currentScreen);
       if (historyStack.length > 25) historyStack.shift();
     }
     document.querySelectorAll('.screen').forEach(s => s.classList.remove('active', 'screen-enter'));
     const el = document.getElementById('screen-' + screen);
-    if (el) {
+    if (pagerTabFrom && el) {
+      startPagerTabTransition(pagerTabFrom, el, pagerScreens.indexOf(currentScreen), pagerScreens.indexOf(screen));
+    } else if (el) {
       el.classList.add('active');
       if (animate) el.classList.add('screen-enter');
     }
@@ -67,24 +73,66 @@
     return document.getElementById('screen-' + name);
   }
 
+  const pagerMotionQuery = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+
+  function pagerReduceMotion() {
+    return Boolean(pagerMotionQuery && pagerMotionQuery.matches);
+  }
+
+  function pagerEffect(index, position) {
+    const distance = Math.min(1, Math.abs(index - position));
+    if (pagerReduceMotion()) return { opacity: '1', scale: '' };
+    return {
+      opacity: (1 - distance).toFixed(3),
+      scale: ` scale(${(1 - 0.05 * distance).toFixed(4)})`
+    };
+  }
+
+  function setPagerVisual(el, x, position, index) {
+    if (!el) return;
+    const effect = pagerEffect(index, position);
+    el.style.transform = `translate3d(${x}px, 0, 0)${effect.scale}`;
+    el.style.opacity = effect.opacity;
+  }
+
+  function clearPagerVisual(el) {
+    if (!el) return;
+    el.style.transform = '';
+    el.style.opacity = '';
+  }
+
+  // Tulis langsung di handler sentuh (seperti sebelum efek ditambahkan):
+  // menunda ke rAF menambah latency satu frame yang terasa saat menggeser.
+  function updatePagerVisual(state) {
+    if (pagerState !== state) return;
+    if (state.bounds || !state.toEl) {
+      setPagerVisual(state.fromEl, (state.dx * 0.3).toFixed(1), state.fromIndex, state.fromIndex);
+      return;
+    }
+    const position = state.fromIndex - state.dx / state.width;
+    setPagerVisual(state.fromEl, state.dx.toFixed(1), position, state.fromIndex);
+    setPagerVisual(state.toEl, (state.dx + state.direction * state.width).toFixed(1), position, state.toIndex);
+  }
+
   function clearPagerTransforms() {
     pagerScreens.forEach(name => {
       const el = pagerElement(name);
       if (!el) return;
       el.classList.remove('pager-dragging', 'pager-settling', 'screen-enter');
-      el.style.transform = '';
+      clearPagerVisual(el);
     });
   }
 
   function finishPagerSettle() {
     if (!pagerSettle) return;
     clearTimeout(pagerSettle.timer);
+    if (pagerSettle.raf) cancelAnimationFrame(pagerSettle.raf);
     const finalize = pagerSettle.finalize;
     pagerSettle = null;
     finalize();
   }
 
-  function settlePager(state, advance) {
+  function settlePager(state, advance, skipHistory = false) {
     const width = state.width;
     const direction = state.direction || (state.dx < 0 ? 1 : -1);
     const from = state.fromEl;
@@ -98,23 +146,51 @@
     }
     setActiveNav(pagerScreens[targetIndex]);
     requestAnimationFrame(() => {
-      from.style.transform = `translate3d(${advance ? -direction * width : 0}px, 0, 0)`;
-      if (to) to.style.transform = `translate3d(${advance ? 0 : direction * width}px, 0, 0)`;
+      setPagerVisual(from, advance ? -direction * width : 0, targetIndex, state.fromIndex);
+      if (to) setPagerVisual(to, advance ? 0 : direction * width, targetIndex, state.toIndex);
     });
     const finalize = () => {
       from.classList.remove('pager-settling');
-      from.style.transform = '';
+      clearPagerVisual(from);
       if (to) {
         to.classList.remove('pager-settling');
-        to.style.transform = '';
+        clearPagerVisual(to);
       }
-      navigate(pagerScreens[targetIndex], advance, false, true);
+      navigate(pagerScreens[targetIndex], advance && !skipHistory, false, true);
     };
     const timer = setTimeout(() => {
       pagerSettle = null;
       finalize();
     }, 280);
     pagerSettle = { timer, finalize };
+  }
+
+  function startPagerTabTransition(fromEl, toEl, fromIndex, toIndex) {
+    const direction = toIndex > fromIndex ? 1 : -1;
+    const width = window.innerWidth || 360;
+    fromEl.classList.add('active', 'pager-dragging');
+    toEl.classList.add('active', 'pager-dragging');
+    setPagerVisual(fromEl, 0, fromIndex, fromIndex);
+    setPagerVisual(toEl, direction * width, fromIndex, toIndex);
+    const state = {
+      width, direction, fromIndex, toIndex,
+      fromEl, toEl, dx: -direction * width, navIndex: toIndex
+    };
+    const raf = requestAnimationFrame(() => {
+      if (!pagerSettle || pagerSettle.raf !== raf) return;
+      pagerSettle.raf = 0;
+      settlePager(state, true, true);
+    });
+    pagerSettle = {
+      timer: 0,
+      raf,
+      finalize: () => {
+        clearPagerVisual(fromEl);
+        clearPagerVisual(toEl);
+        fromEl.classList.remove('active', 'pager-dragging', 'pager-settling');
+        toEl.classList.remove('pager-dragging', 'pager-settling');
+      }
+    };
   }
 
   document.addEventListener('touchstart', event => {
@@ -144,7 +220,8 @@
       lastX: event.touches[0].clientX,
       lastAt: event.timeStamp,
       velocity: 0,
-      navIndex: index
+      navIndex: index,
+      bounds: false
     };
   }, { passive: true });
 
@@ -173,24 +250,28 @@
     state.dx = dx;
     const direction = dx < 0 ? 1 : -1;
     state.direction = direction;
+    state.bounds = false;
     const nextIndex = state.fromIndex + direction;
     if (nextIndex < 0 || nextIndex >= pagerScreens.length) {
       if (state.toEl) {
         state.toEl.classList.remove('active', 'pager-dragging');
-        state.toEl.style.transform = '';
+        clearPagerVisual(state.toEl);
         state.toEl = null;
         state.toIndex = null;
       }
-      state.fromEl.style.transform = `translate3d(${(dx * 0.3).toFixed(1)}px, 0, 0)`;
+      state.bounds = true;
+      updatePagerVisual(state);
       return;
     }
     if (state.toIndex !== nextIndex) {
       if (state.toEl) {
         state.toEl.classList.remove('active', 'pager-dragging');
-        state.toEl.style.transform = '';
+        clearPagerVisual(state.toEl);
       }
       const neighbor = pagerElement(pagerScreens[nextIndex]);
       if (!neighbor) {
+            state.fromEl.classList.remove('pager-dragging');
+        clearPagerVisual(state.fromEl);
         pagerState = null;
         return;
       }
@@ -199,12 +280,11 @@
         renderedScreens.add(pagerScreens[nextIndex]);
       }
       neighbor.classList.add('active', 'pager-dragging');
-      neighbor.style.transform = `translate3d(${(direction * state.width).toFixed(1)}px, 0, 0)`;
+      setPagerVisual(neighbor, (direction * state.width).toFixed(1), state.fromIndex, nextIndex);
       state.toEl = neighbor;
       state.toIndex = nextIndex;
     }
-    state.fromEl.style.transform = `translate3d(${dx.toFixed(1)}px, 0, 0)`;
-    state.toEl.style.transform = `translate3d(${(dx + direction * state.width).toFixed(1)}px, 0, 0)`;
+    updatePagerVisual(state);
     const navIndex = Math.abs(dx) > state.width / 2 ? nextIndex : state.fromIndex;
     if (state.navIndex !== navIndex) {
       state.navIndex = navIndex;
@@ -217,8 +297,8 @@
     pagerState = null;
     if (!state) return;
     if (state.axis !== 'x') {
-      state.fromEl.classList.remove('pager-dragging');
-      state.fromEl.style.transform = '';
+        state.fromEl.classList.remove('pager-dragging');
+      clearPagerVisual(state.fromEl);
       return;
     }
     const flick = Math.abs(state.velocity) > 0.45 && Math.sign(state.velocity) === Math.sign(state.dx);
@@ -231,10 +311,10 @@
     pagerState = null;
     if (!state) return;
     state.fromEl.classList.remove('pager-dragging');
-    state.fromEl.style.transform = '';
+    clearPagerVisual(state.fromEl);
     if (state.toEl) {
       state.toEl.classList.remove('active', 'pager-dragging');
-      state.toEl.style.transform = '';
+      clearPagerVisual(state.toEl);
     }
     setActiveNav(currentScreen);
   }, { passive: true });
