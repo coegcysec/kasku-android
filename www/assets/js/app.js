@@ -1535,7 +1535,8 @@ Data lama tidak dihapus diam-diam: file akan dicadangkan lebih dulu sebelum stor
       element.classList.toggle("hidden", !isMain);
     }
     setActiveNav(screen);
-    if (!skipRender) renderScreenContent(screen);
+    const dataScreen = ["dashboard", "transactions", "budget", "reports", "accounts", "import", "add", "report-detail"].includes(screen);
+    if (!skipRender || dataScreen) renderScreenContent(screen);
     if (["dashboard", "transactions", "budget", "reports"].includes(screen)) {
       schedulePagerNeighborRender();
     }
@@ -1756,10 +1757,8 @@ Data lama tidak dihapus diam-diam: file akan dicadangkan lebih dulu sebelum stor
         pagerState = null;
         return;
       }
-      if (!renderedScreens.has(pagerScreens[nextIndex])) {
-        renderScreenContent(pagerScreens[nextIndex]);
-        renderedScreens.add(pagerScreens[nextIndex]);
-      }
+      renderScreenContent(pagerScreens[nextIndex]);
+      renderedScreens.add(pagerScreens[nextIndex]);
       neighbor.classList.add("active", "pager-dragging");
       setPagerVisual(neighbor, (direction * state.width).toFixed(1), state.fromIndex, nextIndex);
       state.toEl = neighbor;
@@ -5701,16 +5700,26 @@ Data lama tetap disimpan.`,
     const fromSelect = document.getElementById("transferFrom");
     const toSelect = document.getElementById("transferTo");
     const lastUsed = window.getLastUsedAccounts();
-    const fromAccount = accounts.find(
-      (account) => account.name === lastUsed.transferFrom || account.name === lastUsed.transaction
-    ) || accounts[0];
+    const fromAccount = accounts.find((account) => account.name === lastUsed.transferFrom) || accounts.find((account) => account.name === lastUsed.transaction) || accounts[0];
     const toAccount = accounts.find(
       (account) => account.name === lastUsed.transferTo && account.name !== fromAccount.name
-    ) || accounts.find((account) => account.name !== fromAccount.name);
-    fromSelect.value = fromAccount.name;
-    toSelect.value = toAccount.name;
-    renderTransferAccountButton("from", fromAccount);
-    renderTransferAccountButton("to", toAccount);
+    ) || accounts.find((account) => account.name !== fromAccount.name) || accounts[0];
+    const fromMissing = lastUsed.transferFrom && !accounts.some((a) => a.name === lastUsed.transferFrom);
+    const toMissing = lastUsed.transferTo && !accounts.some((a) => a.name === lastUsed.transferTo);
+    const resolvedFrom = fromMissing ? null : fromAccount;
+    const resolvedTo = toMissing || resolvedFrom && toAccount.name === resolvedFrom.name && accounts.length < 2 ? null : toAccount;
+    fromSelect.value = resolvedFrom ? resolvedFrom.name : "";
+    toSelect.value = resolvedTo ? resolvedTo.name : "";
+    if (resolvedFrom) renderTransferAccountButton("from", resolvedFrom);
+    else {
+      const l = document.getElementById("transferFromLabel");
+      if (l) l.textContent = "Pilih akun";
+    }
+    if (resolvedTo) renderTransferAccountButton("to", resolvedTo);
+    else {
+      const l = document.getElementById("transferToLabel");
+      if (l) l.textContent = "Pilih akun";
+    }
     document.getElementById("transferAmount").value = "Rp 0";
     scheduleNominalCaretSync();
     document.getElementById("transferNote").value = "";
@@ -5724,6 +5733,12 @@ Data lama tetap disimpan.`,
       custom.hidden = true;
       custom.classList.add("hidden");
     }
+  }
+  function clearTransferFormForNextEntry() {
+    document.getElementById("transferAmount").value = "Rp 0";
+    scheduleNominalCaretSync();
+    const note = document.getElementById("transferNote");
+    if (note) note.value = "";
   }
   function renderTransferAccountButton(direction, account) {
     const type = inferAccountType(account.name) || account.type;
@@ -6185,6 +6200,7 @@ Data lama tetap disimpan.`,
     openAddSheet,
     closeAddSheet,
     prepareTransferForm,
+    clearTransferFormForNextEntry,
     renderTransferAccountButton,
     setAdminFee
   });

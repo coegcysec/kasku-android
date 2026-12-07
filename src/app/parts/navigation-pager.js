@@ -42,7 +42,9 @@
     }
 
     setActiveNav(screen);
-    if (!skipRender) renderScreenContent(screen);
+    // Selalu render layar data agar saldo/daftar transaksi segar setelah mutasi.
+    const dataScreen = ['dashboard','transactions','budget','reports','accounts','import','add','report-detail'].includes(screen);
+    if (!skipRender || dataScreen) renderScreenContent(screen);
     if (['dashboard', 'transactions', 'budget', 'reports'].includes(screen)) {
       schedulePagerNeighborRender();
     }
@@ -275,10 +277,8 @@
         pagerState = null;
         return;
       }
-      if (!renderedScreens.has(pagerScreens[nextIndex])) {
-        renderScreenContent(pagerScreens[nextIndex]);
-        renderedScreens.add(pagerScreens[nextIndex]);
-      }
+      renderScreenContent(pagerScreens[nextIndex]);
+      renderedScreens.add(pagerScreens[nextIndex]);
       neighbor.classList.add('active', 'pager-dragging');
       setPagerVisual(neighbor, (direction * state.width).toFixed(1), state.fromIndex, nextIndex);
       state.toEl = neighbor;

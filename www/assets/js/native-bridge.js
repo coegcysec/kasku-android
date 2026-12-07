@@ -1278,7 +1278,7 @@
         }
         if (!await persistStateOnly()) return;
         if (keepOpen) {
-          prepareTransferForm();
+          clearTransferFormForNextEntry();
           finalizeAddSave();
           showAppToast('Transfer tersimpan');
           setTimeout(() => {

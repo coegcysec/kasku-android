@@ -295,6 +295,7 @@ installGlobals({
   openAddSheet,
   closeAddSheet,
   prepareTransferForm,
+  clearTransferFormForNextEntry,
   renderTransferAccountButton,
   setAdminFee,
 });

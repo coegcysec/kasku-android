@@ -18,16 +18,27 @@
     const fromSelect = document.getElementById('transferFrom');
     const toSelect = document.getElementById('transferTo');
     const lastUsed = window.getLastUsedAccounts();
-    const fromAccount = accounts.find(account =>
-      account.name === lastUsed.transferFrom || account.name === lastUsed.transaction
-    ) || accounts[0];
+    const fromAccount = accounts.find(account => account.name === lastUsed.transferFrom)
+      || accounts.find(account => account.name === lastUsed.transaction)
+      || accounts[0];
     const toAccount = accounts.find(account =>
       account.name === lastUsed.transferTo && account.name !== fromAccount.name
-    ) || accounts.find(account => account.name !== fromAccount.name);
-    fromSelect.value = fromAccount.name;
-    toSelect.value = toAccount.name;
-    renderTransferAccountButton('from', fromAccount);
-    renderTransferAccountButton('to', toAccount);
+    ) || accounts.find(account => account.name !== fromAccount.name) || accounts[0];
+    // Jika akun terakhir tersimpan sudah dihapus, kosongkan pilihan (user pilih ulang).
+    const fromMissing = lastUsed.transferFrom && !accounts.some(a => a.name === lastUsed.transferFrom);
+    const toMissing = lastUsed.transferTo && !accounts.some(a => a.name === lastUsed.transferTo);
+    const resolvedFrom = fromMissing ? null : fromAccount;
+    const resolvedTo = (toMissing || (resolvedFrom && toAccount.name === resolvedFrom.name && accounts.length < 2)) ? null : toAccount;
+    fromSelect.value = resolvedFrom ? resolvedFrom.name : '';
+    toSelect.value = resolvedTo ? resolvedTo.name : '';
+    if (resolvedFrom) renderTransferAccountButton('from', resolvedFrom);
+    else {
+      const l = document.getElementById('transferFromLabel'); if (l) l.textContent = 'Pilih akun';
+    }
+    if (resolvedTo) renderTransferAccountButton('to', resolvedTo);
+    else {
+      const l = document.getElementById('transferToLabel'); if (l) l.textContent = 'Pilih akun';
+    }
     document.getElementById('transferAmount').value = 'Rp 0';
     scheduleNominalCaretSync();
     document.getElementById('transferNote').value = '';
@@ -41,6 +52,15 @@
       custom.hidden = true;
       custom.classList.add('hidden');
     }
+  }
+
+  // Reset ringan untuk "Simpan & Tambah Lagi" pada transfer: pertahankan tanggal
+  // (termasuk custom), akun Dari/Ke, dan biaya admin; hanya nominal + catatan.
+  function clearTransferFormForNextEntry() {
+    document.getElementById('transferAmount').value = 'Rp 0';
+    scheduleNominalCaretSync();
+    const note = document.getElementById('transferNote');
+    if (note) note.value = '';
   }
   function renderTransferAccountButton(direction, account) {
     const type = inferAccountType(account.name) || account.type;
